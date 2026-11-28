@@ -1,0 +1,52 @@
+// The erg layer: one interface, several implementations (simulated now, real PM5 in milestone 2).
+// The game logic only ever sees ErgSample and StrokeEvent, never Bluetooth bytes.
+
+export type Slot = 1 | 2 | 3 | 4;
+export const SLOTS: Slot[] = [1, 2, 3, 4];
+
+/** Normalised status update, emitted every ~500 ms. */
+export interface ErgSample {
+  slot: Slot;
+  t: number;              // performance.now() ms when received
+  elapsedS: number;       // erg elapsed time (s)
+  distanceM: number;
+  strokeRate: number;     // spm as reported by the monitor (averaged, lags 2-3 strokes)
+  instRate?: number;      // our own rate from the last stroke: 60 / (drive + recovery)
+  paceS500?: number;      // current split, seconds per 500 m
+  strokePowerW?: number;
+  strokeCount?: number;
+  strokeState?: number;
+  heartRate?: number;
+}
+
+/** Fires once per stroke. */
+export interface StrokeEvent {
+  slot: Slot;
+  t: number;
+  strokeCount: number;
+  driveTimeS: number;
+  recoveryTimeS: number;
+  powerW: number;
+  paceS500: number;
+  instRate: number;
+}
+
+export type ErgStatus = 'disconnected' | 'connecting' | 'connected' | 'lost';
+
+export interface ErgAdapter {
+  connect(): Promise<void>;
+  disconnect(): void;
+  onSample(cb: (s: ErgSample) => void): void;
+  onStroke(cb: (e: StrokeEvent) => void): void;
+  status: ErgStatus;
+  label: string;
+}
+
+/**
+ * What the current round wants rowers to do. Bots read this to "follow the call".
+ * Real rowers hear it from the voice and the screen instead.
+ */
+export interface Intent {
+  targetRate?: number;
+  easy?: boolean;
+}

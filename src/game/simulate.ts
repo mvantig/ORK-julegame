@@ -1,0 +1,46 @@
+// Runs a whole game without a browser, as fast as the computer can. Used by tests.
+import { ErgManager } from '../erg/manager';
+import { GameMachine, type BotKind, type Settings } from './machine';
+import { seededRng } from './rng';
+import type { Effect } from './types';
+
+export function simulateGame(opts: {
+  seed: number;
+  bots: BotKind[];                  // one per slot, up to 4
+  settings?: Partial<Settings>;
+  fast?: boolean;
+  maxMinutes?: number;
+}) {
+  const rng = seededRng(opts.seed);
+  const game = new GameMachine({ rng, fast: opts.fast, settings: opts.settings });
+  const ergs = new ErgManager(game, rng);
+  opts.bots.forEach((k, i) => game.setSlot((i + 1) as 1 | 2 | 3 | 4, { mode: 'bot', botKind: k }));
+  ergs.sync();
+
+  const effects: Effect[] = [];
+  let now = 1000;
+  const stepMs = 100;
+  const run = (ms: number) => {
+    const end = now + ms;
+    while (now < end) {
+      now += stepMs;
+      ergs.step(now);
+      game.tick(now);
+      effects.push(...game.drainEffects());
+    }
+  };
+
+  game.tick(now);
+  game.press('space'); // title -> lobby
+  run(15000);          // bots row their 3 join strokes
+  game.press('space'); // lobby -> settings
+  game.press('space'); // settings -> game
+  const limit = (opts.maxMinutes ?? 60) * 60000;
+  let waited = 0;
+  while (game.phase !== 'podium' && waited < limit) {
+    run(1000);
+    waited += 1000;
+  }
+  run(10000); // podium reveal
+  return { game, effects, elapsedMs: waited };
+}
