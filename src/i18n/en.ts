@@ -43,7 +43,7 @@ export const en = {
     difficulties: { easy: 'Easy (±2 spm)', normal: 'Normal (±1 spm)', hard: 'Hard (±0.5 spm)' } as Record<string, string>,
     voice: 'Voice calls',
     music: 'Music',
-    musicHint: 'Play the ORK playlist in the Spotify app at about 50% volume.',
+    musicHint: 'On: a little jingle in the lobby. For the ORK playlist, play it in the Spotify app at about 50% volume.',
     voicePick: 'Voice',
     voiceDefault: 'Automatic (English)',
     latency: 'Speaker delay (Bluetooth)',

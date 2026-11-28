@@ -44,7 +44,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  length: 'session', difficulty: 'normal', voiceOn: true, musicOn: false,
+  length: 'session', difficulty: 'normal', voiceOn: true, musicOn: true,
   voiceName: '', latencyMs: 200, layout: 'grid', roundTypes: ['hitTheRate'],
 };
 

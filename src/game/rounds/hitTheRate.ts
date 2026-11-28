@@ -23,7 +23,8 @@ export function createHitTheRate(opts: { target?: number } = {}): RoundType {
   let nowMs = 0;
   // We score on our own per-stroke rate (instRate), which reacts within one stroke.
   // The monitor's averaged rate lags 2-3 strokes. (config.scoreOnInstRate; the PM5 option arrives in milestone 2.)
-  const rateOf = (e: StrokeEvent) => e.instRate;
+  // Rounded to whole strokes per minute, so what players see on screen is exactly what is scored.
+  const rateOf = (e: StrokeEvent) => Math.round(e.instRate);
 
   return {
     id: 'hitTheRate',
@@ -43,10 +44,10 @@ export function createHitTheRate(opts: { target?: number } = {}): RoundType {
     onStroke(e) {
       const s = state[e.slot];
       if (!s) return;
-      // Ignore strokes from before GO (they belong to the countdown).
+      s.last = e; // shown on screen straight away
+      // Strokes from before GO (the countdown) are not scored.
       if (e.t < ctx.startMs) return;
       s.strokes.push({ t: e.t, rate: rateOf(e) });
-      s.last = e;
     },
 
     onTick(now) {
@@ -68,10 +69,10 @@ export function createHitTheRate(opts: { target?: number } = {}): RoundType {
       const fresh = !!last && nowMs - last.t < 5000;
       const score = s ? scoreRateStretch(s.strokes, ctx.startMs, target, ctx.tolerance, cfg.reactionZeroS) : null;
       return {
-        rate: fresh ? last!.instRate : undefined,
+        rate: fresh ? rateOf(last!) : undefined,
         paceS500: fresh ? last!.paceS500 : undefined,
         powerW: fresh ? last!.powerW : undefined,
-        status: fresh ? rateStatus(last!.instRate, target, ctx.tolerance, ctx.closeBand) : 'idle',
+        status: fresh ? rateStatus(rateOf(last!), target, ctx.tolerance, ctx.closeBand) : 'idle',
         badge: score && score.reactionS !== null ? t.round.hitIn(score.reactionS) : undefined,
       };
     },

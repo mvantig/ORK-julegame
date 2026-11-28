@@ -1,0 +1,55 @@
+import { config } from '../../config';
+import { formatSplit } from '../../erg/physics';
+import type { GameMachine } from '../../game/machine';
+import { t } from '../../i18n';
+import { AVATAR_EMOJI, colourVar } from '../theme';
+
+export function Live({ game }: { game: GameMachine }) {
+  const r = game.round!;
+  const left = game.liveRemainingS;
+  const pct = (left / game.roundDurationS) * 100;
+  return (
+    <div className="screen live">
+      <h1 className="call" key={r.call()}>{r.call()}</h1>
+      <div className={`timebar ${left < 5 ? 'low' : ''}`}>
+        <div style={{ width: `${pct}%` }} />
+      </div>
+      <div className={`lanes layout-${game.settings.layout}`}>
+        {game.activeSlots.map((slot) => {
+          const p = game.slotInfo(slot);
+          const v = r.liveView(slot);
+          // Optionally show the monitor's steadier averaged rate on screen (scoring still uses instRate).
+          // Until the first stroke after GO, show the player's last stroke from before.
+          const prev = game.lastStroke[slot];
+          const shownRate = config.showMonitorRate ? game.latest[slot]?.strokeRate : v.rate ?? (prev && Math.round(prev.instRate));
+          const pace = v.paceS500 ?? prev?.paceS500;
+          const power = v.powerW ?? prev?.powerW;
+          return (
+            <div key={slot} className={`lane ${v.status}`} style={colourVar(slot)}>
+              <div className="lane-head">
+                <span className="dot" />
+                <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
+                <span className="nm">{p.names}</span>
+              </div>
+              {v.badge && <div className="lane-badge">✓ {v.badge}</div>}
+              {v.status === 'on' && (
+                <>
+                  <span className="sparkle" style={{ left: '8%', top: '35%' }}>✨</span>
+                  <span className="sparkle" style={{ right: '10%', top: '55%', animationDelay: '0.6s' }}>❄️</span>
+                </>
+              )}
+              <div className="lane-main">
+                <span className="lane-rate">{shownRate ? Math.round(shownRate) : '–'}</span>
+                <span className="lane-unit">{t.round.rate}</span>
+              </div>
+              <div className="lane-sub">
+                <span>{formatSplit(pace)}<small>/500</small></span>
+                <span>{power ?? '–'}<small>{t.round.watts}</small></span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

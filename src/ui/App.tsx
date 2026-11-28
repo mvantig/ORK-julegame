@@ -1,0 +1,181 @@
+// The app shell: creates the game, runs the 10 Hz game loop, handles the coach's keyboard,
+// plays sounds/voice from the game's effects, and shows the screen for the current phase.
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { parseUrlFlags } from '../config';
+import { ErgManager } from '../erg/manager';
+import type { Slot } from '../erg/types';
+import { GameMachine } from '../game/machine';
+import type { Effect } from '../game/types';
+import { setMusicLevel, volumes } from '../audio/mixer';
+import { playSfx, startJingle, stopJingle } from '../audio/sfx';
+import { say, setVoice, stopVoice } from '../audio/voice';
+import { t } from '../i18n';
+import { DebugOverlay } from './components/DebugOverlay';
+import { ManualPanel } from './components/ManualPanel';
+import { Snow } from './components/Snow';
+import { Intro, Countdown } from './screens/Intro';
+import { Leaderboard } from './screens/Leaderboard';
+import { Live } from './screens/Live';
+import { Lobby } from './screens/Lobby';
+import { Podium } from './screens/Podium';
+import { Result } from './screens/Result';
+import { Settings } from './screens/Settings';
+import { Title } from './screens/Title';
+import { load, save } from './storage';
+
+export function App() {
+  const flags = useMemo(() => parseUrlFlags(window.location.search), []);
+  const gameRef = useRef<GameMachine>(null as unknown as GameMachine);
+  const ergsRef = useRef<ErgManager>(null as unknown as ErgManager);
+  if (!gameRef.current) {
+    const g = new GameMachine({ fast: flags.fast });
+    load(g);
+    for (const s of flags.simSlots) g.setSlot(s as Slot, { mode: 'bot' });
+    gameRef.current = g;
+    ergsRef.current = new ErgManager(g);
+    ergsRef.current.sync();
+  }
+  const game = gameRef.current;
+  if (import.meta.env.DEV) (window as unknown as { __game: GameMachine }).__game = game; // handy for debugging
+  const ergs = ergsRef.current;
+  const [, redraw] = useReducer((x: number) => x + 1, 0);
+  const [debug, setDebug] = useState(flags.debug);
+  const [jingleWanted, setJingleWanted] = useState(false);
+
+  const changed = () => {
+    ergs.sync();
+    save(game);
+    setVoice(game.settings.voiceName);
+    redraw();
+  };
+
+  // ---- Effects from the game: sounds, voice, music level ----
+  const runEffect = (e: Effect) => {
+    if (e.kind === 'sfx') playSfx(e.name);
+    else if (e.kind === 'voice') game.settings.voiceOn && say(e.text, e.interrupt);
+    else if (e.kind === 'music') {
+      // Level 0 music: our own little jingle in the lobby. Spotify control arrives in milestone 5.
+      setJingleWanted(e.level === 'normal' && (game.phase === 'lobby' || game.phase === 'settings'));
+      setMusicLevel(e.level === 'loud' ? volumes.jingle * 1.5 : e.level === 'duck' ? volumes.jingle * 0.3 : volumes.jingle);
+    }
+  };
+
+  useEffect(() => {
+    if (jingleWanted && game.settings.musicOn) startJingle();
+    else stopJingle();
+  });
+
+  // ---- The game loop: 10 times a second ----
+  useEffect(() => {
+    setVoice(game.settings.voiceName);
+    const id = window.setInterval(() => {
+      const now = performance.now();
+      ergs.step(now);
+      game.tick(now);
+      game.drainEffects().forEach(runEffect);
+      redraw();
+    }, 100);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ---- Coach keyboard ----
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      const el = ev.target as HTMLElement;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) {
+        if (ev.key === 'Escape' || ev.key === 'Enter') el.blur();
+        if ((el as HTMLInputElement).type !== 'range' && (el as HTMLInputElement).type !== 'checkbox') return;
+      }
+      const k = ev.key;
+      const manual = ergs.manual(1) ?? ergs.manual(2) ?? ergs.manual(3) ?? ergs.manual(4);
+      const before = game.phase;
+      switch (k.toLowerCase()) {
+        case ' ':
+          ev.preventDefault();
+          game.press('space');
+          break;
+        case 'p': game.press('pause'); break;
+        case 's': game.press('skip'); break;
+        case 'escape': stopVoice(); game.press('escape'); break;
+        case 'm': game.updateSettings({ musicOn: !game.settings.musicOn }); save(game); break;
+        case 'v':
+          game.updateSettings({ voiceOn: !game.settings.voiceOn });
+          if (!game.settings.voiceOn) stopVoice();
+          save(game);
+          break;
+        case 'd': setDebug((d) => !d); break;
+        case 'f':
+          if (document.fullscreenElement) void document.exitFullscreen();
+          else void document.documentElement.requestFullscreen?.();
+          break;
+        case '1': case '2': case '3': case '4':
+          if (['title', 'lobby', 'settings'].includes(game.phase)) {
+            const slot = Number(k) as Slot;
+            game.setSlot(slot, { mode: game.slotInfo(slot).mode === 'bot' ? 'off' : 'bot' });
+            changed();
+          }
+          break;
+        // Manual rower keys
+        case 'arrowup': if (manual) { ev.preventDefault(); manual.manual.rate = Math.min(36, manual.manual.rate + 1); } break;
+        case 'arrowdown': if (manual) { ev.preventDefault(); manual.manual.rate = Math.max(16, manual.manual.rate - 1); } break;
+        case 'arrowright': if (manual) manual.manual.powerW = Math.min(400, manual.manual.powerW + 10); break;
+        case 'arrowleft': if (manual) manual.manual.powerW = Math.max(40, manual.manual.powerW - 10); break;
+        case 'e': if (manual) manual.manual.easy = true; break;
+        case 'r': if (manual) manual.manual.rowing = !manual.manual.rowing; break;
+      }
+      if (before === 'title' && game.phase === 'lobby') setJingleWanted(true);
+      game.drainEffects().forEach(runEffect);
+      redraw();
+    };
+    const onUp = (ev: KeyboardEvent) => {
+      if (ev.key.toLowerCase() === 'e') {
+        for (const s of [1, 2, 3, 4] as Slot[]) {
+          const m = ergs.manual(s);
+          if (m) m.manual.easy = false;
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onUp);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onUp);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const manualSlot = ([1, 2, 3, 4] as Slot[]).find((s) => ergs.manual(s));
+  const manual = manualSlot ? ergs.manual(manualSlot) : null;
+
+  let screen: React.ReactNode;
+  switch (game.phase) {
+    case 'title': screen = <Title />; break;
+    case 'lobby': screen = <Lobby game={game} onChange={changed} />; break;
+    case 'settings': screen = <Settings game={game} onChange={changed} />; break;
+    case 'intro': screen = <Intro game={game} />; break;
+    case 'countdown': screen = <Countdown game={game} />; break;
+    case 'live': screen = <Live game={game} />; break;
+    case 'result': screen = <Result game={game} key={`res-${game.roundIndex}`} />; break;
+    case 'leaderboard': screen = <Leaderboard game={game} key={`lb-${game.roundIndex}`} />; break;
+    case 'podium': screen = <Podium game={game} onAgain={() => { game.press('escape'); redraw(); }} />; break;
+  }
+
+  return (
+    <>
+      <Snow />
+      <div key={game.phase} style={{ display: 'contents' }}>{screen}</div>
+      {game.paused && (
+        <div className="pause">
+          <div>
+            <h1>{t.round.paused}</h1>
+            <p>{t.round.pausedHint}</p>
+          </div>
+        </div>
+      )}
+      {manual && <ManualPanel sim={manual} onChange={redraw} />}
+      {debug && <DebugOverlay game={game} ergs={ergs} now={performance.now()} />}
+      <div className="keys-hint">{t.keys}</div>
+    </>
+  );
+}

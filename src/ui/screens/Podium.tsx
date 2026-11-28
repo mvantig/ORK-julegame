@@ -1,0 +1,65 @@
+import { resultsCsv } from '../../game/csv';
+import type { GameMachine } from '../../game/machine';
+import { t } from '../../i18n';
+import { Confetti } from '../components/Confetti';
+import { Star } from '../components/Star';
+import { AVATAR_EMOJI, colourVar } from '../theme';
+
+function downloadCsv(game: GameMachine) {
+  const blob = new Blob([resultsCsv(game)], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ork-jule-erg-${game.gameDate.slice(0, 16).replace(/[:T]/g, '-')}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => void }) {
+  const order = game.ranksEntries();
+  const step = game.podiumStep;
+  // Visual order on the podium: 2nd, 1st, 3rd. Reveal 3rd first (step 1), then 2nd, then 1st.
+  const places = [
+    { place: 2, slot: order[1], show: step >= 2, height: '24vh' },
+    { place: 1, slot: order[0], show: step >= 3, height: '32vh' },
+    { place: 3, slot: order[2], show: step >= 1, height: '17vh' },
+  ].filter((p) => p.slot !== undefined);
+  return (
+    <div className="screen">
+      {step >= 3 && <Confetti />}
+      <Star className="pod-star" />
+      <h1 className="heading">{t.podium.heading}</h1>
+      <div className="podium">
+        {places.map(({ place, slot, show, height }) => {
+          const p = game.slotInfo(slot);
+          return (
+            <div key={slot} className={`pod ${show ? 'show' : ''}`} style={colourVar(slot)}>
+              <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
+              <span className="nm">{p.names}</span>
+              <span className="ttl">{t.titles[game.titles[slot]]}</span>
+              <div className="block" style={{ height }}>
+                <span className="place">{place}</span>
+                <span className="score">{game.totals[slot]} {t.podium.pts}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {order.length > 3 && (
+        <div className={`others ${step >= 3 ? 'show' : ''}`}>
+          {order.slice(3).map((slot, i) => (
+            <span key={slot}>
+              {i + 4}. {AVATAR_EMOJI[game.slotInfo(slot).avatar]} {game.slotInfo(slot).names} · {game.totals[slot]} {t.podium.pts} ·{' '}
+              <span className="ttl">{t.titles[game.titles[slot]]}</span>
+            </span>
+          ))}
+        </div>
+      )}
+      {step >= 3 && (
+        <div className="lobby-foot">
+          <button className="btn big gold" onClick={() => downloadCsv(game)}>💾 {t.podium.save}</button>
+          <button className="btn big red" onClick={onAgain}>{t.podium.again}</button>
+        </div>
+      )}
+    </div>
+  );
+}
