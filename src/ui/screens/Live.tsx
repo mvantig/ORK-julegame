@@ -4,7 +4,7 @@ import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
 import { AVATAR_EMOJI, colourVar } from '../theme';
 
-export function Live({ game }: { game: GameMachine }) {
+export function Live({ game, onReconnect }: { game: GameMachine; onReconnect: (slot: 1 | 2 | 3 | 4) => void }) {
   const r = game.round!;
   const left = game.liveRemainingS;
   const pct = (left / game.roundDurationS) * 100;
@@ -32,7 +32,13 @@ export function Live({ game }: { game: GameMachine }) {
                 <span className="nm">{p.names}</span>
               </div>
               {v.badge && <div className="lane-badge">✓ {v.badge}</div>}
-              {!game.online[slot] && <div className="lane-lost">📡 {t.lane.lost}<small>{t.lane.lostHint}</small></div>}
+              {!game.online[slot] && (
+                <div className="lane-lost">
+                  📡 {t.lane.lost}
+                  <small>{t.lane.lostHint}</small>
+                  <button className="btn gold" onClick={() => onReconnect(slot)}>{t.lobby.reconnect}</button>
+                </div>
+              )}
               {v.status === 'on' && (
                 <>
                   <span className="sparkle" style={{ left: '8%', top: '35%' }}>✨</span>

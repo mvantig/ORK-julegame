@@ -65,14 +65,15 @@ Manual rower keys (when one tile is set to Manual): **↑ ↓** rate, **← →*
 
 ## Connecting a real PM5 (Bluetooth)
 
-1. Start the game with bots on ergs 2-4: open http://127.0.0.1:5173/?sim=2,3,4 in **Chrome or Edge**.
+1. Double-click **`start-game-my-erg.bat`** (bots on ergs 2-4, erg 1 free for you), or open
+   http://127.0.0.1:5173/?sim=2,3,4 in **Chrome or Edge**.
 2. Make sure the PM5 is not connected to anything else: close ErgData / the Concept2 app on your phone
    (a PM5 talks to only one app at a time). Press a button on the PM5 to wake it.
 3. In the lobby, click **Connect erg** on tile 1. A box opens listing nearby devices: pick **PM5 4xxxxxxxx**
    and click **Pair** / **Connect**.
 4. Row 3 strokes: the tile says **Ready!**. On the PM5 just use **Just Row**.
-5. If it drops out, the game tries to reconnect by itself for about a minute. If that fails, press
-   ESC to go to the lobby and click **Reconnect** on the tile.
+5. If it drops out, the lane shows "Connection lost" and the game tries to reconnect by itself for
+   about a minute. You can also click **Reconnect** in that lane. The game keeps going meanwhile.
 
 If Windows struggles with 4 ergs at the club, a cheap USB Bluetooth 5.x dongle usually fixes it.
 
@@ -87,7 +88,7 @@ Put it in `tests/fixtures/` (renamed to start with `pm5-`) and the tests check i
 Add these after the address, for example `http://127.0.0.1:5173/?sim=all&fast=1`:
 
 - `?sim=all`: all 4 ergs are bots.
-- `?sim=2,3,4`: bots on ergs 2-4, erg 1 left free for you (the real PM5 in milestone 2).
+- `?sim=2,3,4`: bots on ergs 2-4, erg 1 left free for your real PM5.
 - `fast=1`: rounds are 3 times shorter, for quick testing.
 - `debug=1`: show the debug numbers from the start.
 
