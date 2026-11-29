@@ -33,6 +33,7 @@ export function App() {
     for (const s of flags.simSlots) g.setSlot(s as Slot, { mode: 'bot' });
     gameRef.current = g;
     ergsRef.current = new ErgManager(g);
+    ergsRef.current.sampleRate = g.settings.pm5SampleRate; // used when a PM5 connects
     ergsRef.current.sync();
   }
   const game = gameRef.current;
@@ -43,6 +44,7 @@ export function App() {
   const [jingleWanted, setJingleWanted] = useState(false);
 
   const changed = () => {
+    ergs.setSampleRate(game.settings.pm5SampleRate);
     ergs.sync();
     save(game);
     setVoice(game.settings.voiceName);
@@ -151,11 +153,11 @@ export function App() {
   let screen: React.ReactNode;
   switch (game.phase) {
     case 'title': screen = <Title />; break;
-    case 'lobby': screen = <Lobby game={game} onChange={changed} />; break;
+    case 'lobby': screen = <Lobby game={game} ergs={ergs} onChange={changed} />; break;
     case 'settings': screen = <Settings game={game} onChange={changed} />; break;
     case 'intro': screen = <Intro game={game} />; break;
     case 'countdown': screen = <Countdown game={game} />; break;
-    case 'live': screen = <Live game={game} />; break;
+    case 'live': screen = <Live game={game} ergs={ergs} onReconnect={(slot) => void ergs.pm5(slot)?.reconnect().catch(() => {})} />; break;
     case 'result': screen = <Result game={game} key={`res-${game.roundIndex}`} />; break;
     case 'leaderboard': screen = <Leaderboard game={game} key={`lb-${game.roundIndex}`} />; break;
     case 'podium': screen = <Podium game={game} onAgain={() => { game.press('escape'); redraw(); }} />; break;
@@ -174,7 +176,7 @@ export function App() {
         </div>
       )}
       {manual && <ManualPanel sim={manual} onChange={redraw} />}
-      {debug && <DebugOverlay game={game} ergs={ergs} now={performance.now()} />}
+      {debug && <DebugOverlay game={game} ergs={ergs} now={performance.now()} onChange={redraw} />}
       <div className="keys-hint">{t.keys}</div>
     </>
   );

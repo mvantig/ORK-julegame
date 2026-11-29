@@ -6,7 +6,7 @@ import type { Slot, StrokeEvent } from '../../erg/types';
 import { config } from '../../config';
 import { t } from '../../i18n';
 import { numberWords } from '../words';
-import { rateStatus, scoreRateStretch, withParticipation } from '../scoring';
+import { livePoints, rateStatus, scoreRateStretch, withParticipation } from '../scoring';
 import type { LaneView, RoundContext, RoundResult, RoundType } from '../types';
 
 interface SlotState {
@@ -21,10 +21,11 @@ export function createHitTheRate(opts: { target?: number } = {}): RoundType {
   const state: Record<number, SlotState> = {};
 
   let nowMs = 0;
-  // We score on our own per-stroke rate (instRate), which reacts within one stroke.
-  // The monitor's averaged rate lags 2-3 strokes. (config.scoreOnInstRate; the PM5 option arrives in milestone 2.)
+  // We score on our own per-stroke rate (instRate = 60 / (drive + recovery)), which reacts within one
+  // stroke. The monitor's averaged rate lags 2-3 strokes; config.scoreOnInstRate = false switches to it.
   // Rounded to whole strokes per minute, so what players see on screen is exactly what is scored.
-  const rateOf = (e: StrokeEvent) => Math.round(e.instRate);
+  const rateOf = (e: StrokeEvent) =>
+    Math.round(config.scoreOnInstRate || e.monitorRate === undefined ? e.instRate : e.monitorRate);
 
   return {
     id: 'hitTheRate',
@@ -74,6 +75,8 @@ export function createHitTheRate(opts: { target?: number } = {}): RoundType {
         powerW: fresh ? last!.powerW : undefined,
         status: fresh ? rateStatus(rateOf(last!), target, ctx.tolerance, ctx.closeBand) : 'idle',
         badge: score && score.reactionS !== null ? t.round.hitIn(score.reactionS) : undefined,
+        points: score ? livePoints(score, nowMs, ctx.startMs + ctx.durationS * 1000, cfg.reactionZeroS) : 0,
+        gauge: { value: fresh ? rateOf(last!) : undefined, target, tolerance: ctx.tolerance, closeBand: ctx.closeBand },
       };
     },
 

@@ -1,10 +1,14 @@
 import { config } from '../../config';
-import { formatSplit } from '../../erg/physics';
+import { formatSplit, wattsFromSplit } from '../../erg/physics';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
 import { AVATAR_EMOJI, colourVar } from '../theme';
+import type { ErgManager } from '../../erg/manager';
+import { ErgId, SourceMini } from '../components/SourceBadge';
+import { PointsMeter } from '../components/PointsMeter';
+import { Tuner } from '../components/Tuner';
 
-export function Live({ game }: { game: GameMachine }) {
+export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: ErgManager; onReconnect: (slot: 1 | 2 | 3 | 4) => void }) {
   const r = game.round!;
   const left = game.liveRemainingS;
   const pct = (left / game.roundDurationS) * 100;
@@ -22,30 +26,49 @@ export function Live({ game }: { game: GameMachine }) {
           // Until the first stroke after GO, show the player's last stroke from before.
           const prev = game.lastStroke[slot];
           const shownRate = config.showMonitorRate ? game.latest[slot]?.strokeRate : v.rate ?? (prev && Math.round(prev.instRate));
-          const pace = v.paceS500 ?? prev?.paceS500;
-          const power = v.powerW ?? prev?.powerW;
+          // Split and watts: copy the monitor's own current pace (updated every 0.5 s) so the lane
+          // matches what the rower sees on the PM5. Watts follow from that pace, like on the PM5.
+          // Falls back to the last stroke's values (bots, or no recent status packet).
+          const mon = game.latest[slot];
+          const monFresh = mon?.paceS500 && game.now - mon.t < 3000 ? mon.paceS500 : undefined;
+          const pace = monFresh ?? v.paceS500 ?? prev?.paceS500;
+          const power = monFresh ? Math.round(wattsFromSplit(monFresh)) : v.powerW ?? prev?.powerW;
           return (
-            <div key={slot} className={`lane ${v.status}`} style={colourVar(slot)}>
+            <div key={slot} className={`lane ${game.online[slot] ? v.status : 'lost'}`} style={colourVar(slot)}>
               <div className="lane-head">
-                <span className="dot" />
+                <span className="lane-num">{slot}</span>
                 <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
                 <span className="nm">{p.names}</span>
+                <SourceMini game={game} ergs={ergs} slot={slot} />
               </div>
               {v.badge && <div className="lane-badge">✓ {v.badge}</div>}
+              {!game.online[slot] && (
+                <div className="lane-lost">
+                  📡 {t.lane.lost}
+                  <small>{t.lane.lostHint}</small>
+                  <button className="btn gold" onClick={() => onReconnect(slot)}>{t.lobby.reconnect}</button>
+                </div>
+              )}
               {v.status === 'on' && (
                 <>
                   <span className="sparkle" style={{ left: '8%', top: '35%' }}>✨</span>
                   <span className="sparkle" style={{ right: '10%', top: '55%', animationDelay: '0.6s' }}>❄️</span>
                 </>
               )}
+              <PointsMeter points={v.points ?? 0} />
               <div className="lane-main">
                 <span className="lane-rate">{shownRate ? Math.round(shownRate) : '–'}</span>
                 <span className="lane-unit">{t.round.rate}</span>
               </div>
-              <div className="lane-sub">
-                <span>{formatSplit(pace)}<small>/500</small></span>
-                <span>{power ?? '–'}<small>{t.round.watts}</small></span>
-              </div>
+              {v.gauge && <Tuner gauge={v.gauge} />}
+              {/* Design rule: one big number + one target bar per lane. Split/watts only when the round needs them. */}
+              {v.showPace && (
+                <div className="lane-sub">
+                  <span>{formatSplit(pace)}<small>/500</small></span>
+                  <span>{power ?? '–'}<small>{t.round.watts}</small></span>
+                </div>
+              )}
+              <ErgId game={game} ergs={ergs} slot={slot} />
             </div>
           );
         })}

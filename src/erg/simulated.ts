@@ -170,6 +170,8 @@ export class SimulatedErgAdapter implements ErgAdapter {
     const e: StrokeEvent = {
       slot: this.slot, t, strokeCount: this.strokeCount,
       driveTimeS, recoveryTimeS, powerW: Math.round(power), paceS500, instRate,
+      // Like a real monitor: an average of the last few strokes, so it lags behind.
+      monitorRate: Math.round(this.recentRates.reduce((a, b) => a + b, 0) / this.recentRates.length),
     };
     this.last = e;
     for (const cb of this.strokeCbs) cb(e);
