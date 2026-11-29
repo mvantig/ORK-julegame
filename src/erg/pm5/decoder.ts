@@ -28,8 +28,9 @@ export class Pm5Decoder {
   private pending: { count: number; firstT: number; stroke?: StrokeData; extra?: AdditionalStrokeData } | null = null;
   private lastEmittedCount = -1;
   private lastStroke: StrokeEvent | null = null;
-  /** Counters for the debug overlay. */
-  stats = { packets: 0, lastPacketT: 0, strokes: 0, bad: 0 };
+  /** Counters for the debug overlay. jitterMs = how uneven the arrival of status packets is. */
+  stats = { packets: 0, lastPacketT: 0, strokes: 0, bad: 0, jitterMs: 0 };
+  private statusTimes: number[] = [];
 
   constructor(
     private slot: Slot,
@@ -49,7 +50,11 @@ export class Pm5Decoder {
       case '0031': {
         const g = parseGeneralStatus(dv);
         if (!g) return void this.stats.bad++;
-        Object.assign(this.sample, { t, elapsedS: g.elapsedS, distanceM: g.distanceM, strokeState: g.strokeState });
+        Object.assign(this.sample, {
+          t, elapsedS: g.elapsedS, distanceM: g.distanceM, strokeState: g.strokeState,
+          dragFactor: g.dragFactor || undefined,
+        });
+        this.noteStatusTiming(t);
         this.onSample({ ...this.sample });
         return;
       }
@@ -78,6 +83,21 @@ export class Pm5Decoder {
       default:
         return; // 0x0033 and others: not needed yet
     }
+  }
+
+  /**
+   * Timing check for rowing in sync later: the PM5 sends status packets at a fixed interval, so any
+   * spread in their arrival times is delay added by Bluetooth. We keep the standard deviation of the
+   * gaps between the last 20 status packets.
+   */
+  private noteStatusTiming(t: number) {
+    const ts = this.statusTimes;
+    ts.push(t);
+    if (ts.length > 21) ts.shift();
+    if (ts.length < 5) return;
+    const gaps = ts.slice(1).map((x, i) => x - ts[i]);
+    const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    this.stats.jitterMs = Math.sqrt(gaps.reduce((a, b) => a + (b - mean) ** 2, 0) / gaps.length);
   }
 
   /** Call regularly (the game loop does, ~10 Hz) so a stroke missing its second packet still fires. */
@@ -123,6 +143,13 @@ export class Pm5Decoder {
       paceS500: pace ?? 0,
       instRate: rate,
       monitorRate: this.sample.strokeRate || undefined,
+      driveLengthM: s?.driveLengthM || undefined,
+      strokeDistanceM: s?.strokeDistanceM || undefined,
+      peakForceLbf: s?.peakDriveForceLbf || undefined,
+      avgForceLbf: s?.avgDriveForceLbf || undefined,
+      workJ: s?.workPerStrokeJ || undefined,
+      // The stroke packet arrives at the end of the drive, so the catch was one drive time earlier.
+      catchT: p.firstT - (s?.driveTimeS ?? 0) * 1000,
     };
     this.stats.strokes++;
     this.lastStroke = e;

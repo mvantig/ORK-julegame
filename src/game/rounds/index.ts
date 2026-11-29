@@ -1,12 +1,70 @@
-// Registry of round types. To add a new one: write a module like hitTheRate.ts and add it here.
-import type { RoundType } from '../types';
+// The list of objectives the game can play. Each entry is a round type plus its labels:
+// scoring mode (solo / team / pairs / versus), effort (easy / medium / hard) and theme pack.
+// Some entries are the same round played another way, e.g. Ghost Crew = Ghost Rhythm as a team.
+// To add a new objective: write a module like hitTheRate.ts and add an entry here.
+
+import { t } from '../../i18n';
+import type { Effort, ObjectiveLength, RoundOptions, RoundType, ScoreMode } from '../types';
+import { createChunkClub } from './chunkClub';
+import { createFreeze } from './freeze';
+import { createGhostRhythm } from './ghostRhythm';
 import { createHitTheRate } from './hitTheRate';
+import { createRateLadder } from './rateLadder';
+import { createSplitSniper } from './splitSniper';
 
-export const ROUND_FACTORIES: Record<string, () => RoundType> = {
-  hitTheRate: () => createHitTheRate(),
-};
+export type Pack = 'rate' | 'pressure' | 'technique' | 'crew';
 
-export function createRound(id: string): RoundType {
-  const f = ROUND_FACTORIES[id] ?? ROUND_FACTORIES.hitTheRate;
-  return f();
+export interface ObjectiveEntry {
+  id: string;
+  make: (o: Partial<RoundOptions>) => RoundType;
+  mode: ScoreMode;
+  effort: Effort;
+  pack: Pack;
+  /** A big party moment: random sessions like to end on one of these. */
+  party?: boolean;
+  /** Smallest number of players it makes sense with. */
+  minPlayers: number;
+  /** For variants: name, rule and icon instead of the round's own. */
+  name?: string;
+  rule?: string;
+  icon?: string;
 }
+
+export const OBJECTIVES: ObjectiveEntry[] = [
+  { id: 'hitTheRate', make: createHitTheRate, mode: 'solo', effort: 'easy', pack: 'rate', minPlayers: 1 },
+  { id: 'rateLadder', make: createRateLadder, mode: 'solo', effort: 'medium', pack: 'rate', minPlayers: 1 },
+  { id: 'splitSniper', make: createSplitSniper, mode: 'solo', effort: 'medium', pack: 'pressure', minPlayers: 1 },
+  { id: 'freeze', make: createFreeze, mode: 'versus', effort: 'easy', pack: 'pressure', party: true, minPlayers: 2 },
+  { id: 'ghostRhythm', make: createGhostRhythm, mode: 'solo', effort: 'easy', pack: 'rate', minPlayers: 1 },
+  { id: 'chunkClub', make: createChunkClub, mode: 'solo', effort: 'hard', pack: 'technique', minPlayers: 1 },
+  // Variants: the same rounds, scored together.
+  {
+    id: 'ghostCrew', make: createGhostRhythm, mode: 'team', effort: 'easy', pack: 'crew', party: true, minPlayers: 2,
+    name: t.ghostCrew.name, rule: t.ghostCrew.rule, icon: '👻',
+  },
+  {
+    id: 'pairRate', make: createHitTheRate, mode: 'pairs', effort: 'easy', pack: 'crew', minPlayers: 4,
+    name: t.pairRate.name, rule: t.pairRate.rule, icon: '🤝',
+  },
+  {
+    id: 'pairLadder', make: createRateLadder, mode: 'pairs', effort: 'medium', pack: 'crew', minPlayers: 4,
+    name: t.pairLadder.name, rule: t.pairLadder.rule, icon: '🪜',
+  },
+];
+
+export const objective = (id: string): ObjectiveEntry | undefined => OBJECTIVES.find((o) => o.id === id);
+
+/** Build a fresh round for an objective, with its labels applied. Unknown ids fall back to Hit the Rate. */
+export function createRound(id: string, length: ObjectiveLength = 'normal'): RoundType {
+  const entry = objective(id) ?? OBJECTIVES[0];
+  const r = entry.make({ length });
+  r.id = entry.id;
+  r.mode = entry.mode;
+  if (entry.name) r.name = entry.name;
+  if (entry.rule) r.rule = entry.rule;
+  if (entry.icon) r.icon = entry.icon;
+  return r;
+}
+
+/** Icon for a scoring mode, shown on the intro card. */
+export const MODE_ICON: Record<ScoreMode, string> = { solo: '🚣', team: '🚣🚣🚣🚣', pairs: '🚣🚣 v 🚣🚣', versus: '⚔️' };

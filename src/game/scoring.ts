@@ -101,3 +101,104 @@ export function livePoints(sc: RateStretchScore, nowMs: number, endMs: number, z
   const held = sc.strokes > 0 ? holdPoints(sc.holdShare) : 0;
   return Math.round((reactionPoints(sc.reactionS, zeroAtS) + held * progress) * scale);
 }
+
+// ---------- Freeze! ----------
+
+/** Points for the 1st, 2nd, 3rd and 4th player to freeze (spec: 1000, 800, 600, 400). */
+export const FREEZE_PLACE_POINTS = [1000, 800, 600, 400];
+export const FREEZE_EARLY_PENALTY = 150;
+
+/** Power below this counts as "easy": 30 W or 35% of the rower's own power, whichever is higher. */
+export function freezeThresholdW(baselinePowerW: number): number {
+  return Math.max(30, 0.35 * baselinePowerW);
+}
+
+/**
+ * Rank the players who froze (by reaction time, fastest first) and give place points.
+ * Players with reaction null did not freeze in time and get 0. scale = 1 / number of freezes.
+ */
+export function freezePlacePoints(reactions: Record<number, number | null>, scale = 1): Record<number, { place: number | null; points: number }> {
+  const froze = Object.entries(reactions)
+    .filter(([, r]) => r !== null)
+    .sort((a, b) => (a[1] as number) - (b[1] as number) || Number(a[0]) - Number(b[0]));
+  const out: Record<number, { place: number | null; points: number }> = {};
+  for (const k of Object.keys(reactions)) out[Number(k)] = { place: null, points: 0 };
+  froze.forEach(([slot], i) => {
+    out[Number(slot)] = { place: i + 1, points: Math.round((FREEZE_PLACE_POINTS[i] ?? 0) * scale) };
+  });
+  return out;
+}
+
+// ---------- Split Sniper ----------
+
+export const SNIPER_SHARE_POINTS = 800;
+export const SNIPER_STREAK_LEN = 5;
+export const SNIPER_STREAK_POINTS = 50;
+export const SNIPER_STREAK_MAX = 200;
+
+/** Share of strokes on target (up to 800) + 50 for every 5 in a row ("sniper streak", up to 200). */
+export function sniperPoints(onTarget: boolean[]): { points: number; share: number; streaks: number } {
+  if (!onTarget.length) return { points: 0, share: 0, streaks: 0 };
+  let run = 0;
+  let streaks = 0;
+  for (const on of onTarget) {
+    run = on ? run + 1 : 0;
+    if (run === SNIPER_STREAK_LEN) {
+      streaks++;
+      run = 0;
+    }
+  }
+  const share = onTarget.filter(Boolean).length / onTarget.length;
+  const bonus = Math.min(SNIPER_STREAK_MAX, streaks * SNIPER_STREAK_POINTS);
+  return { points: Math.round(SNIPER_SHARE_POINTS * share) + bonus, share, streaks };
+}
+
+// ---------- Consistency (Chunk Club "steady") ----------
+
+export function stdDev(xs: number[]): number {
+  if (xs.length < 2) return 0;
+  const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
+  return Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / xs.length);
+}
+
+/**
+ * Points for a steady split: full points with no variation, 0 when the spread (standard deviation)
+ * reaches zeroAtShare of the rower's own baseline split (default 4%, about 5 s at 2:10).
+ */
+export function steadyPoints(splits: number[], baselineSplit: number, max = 200, zeroAtShare = 0.04): number {
+  if (splits.length < 2) return 0;
+  const cv = stdDev(splits) / baselineSplit;
+  return Math.round(max * Math.max(0, 1 - cv / zeroAtShare));
+}
+
+// ---------- Team and pairs ----------
+
+/** Pairs: the better pair's members get this on top. */
+export const PAIR_WIN_BONUS = 100;
+
+/**
+ * Team and pairs scoring. Each player keeps half of their own points and gets half of their group's
+ * average on top, so working together never costs you and helping a beginner pays off.
+ * Returns new points per slot and the group scores.
+ */
+export function groupScores(
+  own: Record<number, number>,
+  groups: { name: string; members: number[] }[],
+  mode: 'team' | 'pairs',
+): { points: Record<number, number>; team: Record<number, number>; groups: { name: string; members: number[]; points: number; won?: boolean }[] } {
+  const points: Record<number, number> = { ...own };
+  const team: Record<number, number> = {};
+  const out: { name: string; members: number[]; points: number; won?: boolean }[] = groups.map((g) => {
+    const avg = g.members.reduce((a, s) => a + (own[s] ?? 0), 0) / Math.max(1, g.members.length);
+    return { name: g.name, members: g.members, points: Math.round(avg) };
+  });
+  const best = Math.max(...out.map((g) => g.points));
+  for (const g of out) {
+    if (mode === 'pairs' && out.length > 1 && g.points === best && out.filter((x) => x.points === best).length === 1) g.won = true;
+    for (const s of g.members) {
+      team[s] = Math.round(g.points / 2) + (g.won ? PAIR_WIN_BONUS : 0);
+      points[s] = Math.round((own[s] ?? 0) / 2) + team[s];
+    }
+  }
+  return { points, team, groups: out };
+}

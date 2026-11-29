@@ -6,22 +6,28 @@ following the calls quickly and accurately, not for being the strongest.
 
 The full plan is in [docs/SPEC.md](docs/SPEC.md).
 
-## Status: milestone 2 (real PM5 on Bluetooth)
+## Status: milestone 3 (all objectives, warm-up, session builder)
 
 Working now:
-- **Real Concept2 PM5 over Bluetooth** ("Connect erg" on a tile). If the connection drops, the lane
-  shows "Connection lost" and the game reconnects by itself; there is also a Reconnect button in the lobby.
-- Debug overlay (press **D**): live numbers per erg, packets per second, both stroke rates, and a
-  button to record the PM5's raw data to a file.
-- Title screen, lobby ("row 3 strokes to join"), settings, round intro, 3-2-1 countdown,
-  live round, round result, leaderboard and podium with confetti and fun titles.
-- One round type: **Hit the Rate**.
-- Bots (Beginner, Steady, Show-off) and a Manual rower you control with keys or sliders.
-- Sound effects (all made by the computer, no audio files) and voice calls.
-- Save results as a CSV file on the podium.
+- **Session builder**: pick the game length in minutes (5-30, default 10) and the game fills it with
+  objectives and ends with the podium on time. Or pick a ready-made session (Christmas Mix,
+  Crew Night, Technique Toolbox), or build **My session** yourself and save it by name.
+- **Objectives**: Hit the Rate, Rate Ladder, Split Sniper, Freeze!, Ghost Rhythm, Chunk Club,
+  plus team and pairs versions (Ghost Crew, Pair Rate, Pair Ladder). Each has a scoring mode
+  (solo, team, pairs, versus) and an effort label; random games alternate them.
+- **Warm-up** at the start measures everyone's normal stroke (split, power, drive length, ratio).
+  Split Sniper and Chunk Club compare each rower to their OWN warm-up, so beginners can win.
+- **Pairs sharing an erg** (type "Kari & Ola"): both warm up (half each), and they **SWAP** at
+  every Sleigh break. The game always uses the numbers of whoever is rowing.
+- **Team and pairs scoring**: you keep half your own points and get half your team's average.
+- Lanes keep one big number and one tuner bar that says what to do (UP / DOWN / FASTER / HARDER / SLOWER SLIDE).
+- Lobby shows each erg's **drag factor** and warns when one erg is far from the others.
+- Real Concept2 PM5 over Bluetooth, with automatic reconnect; debug overlay (press **D**) with a
+  timing check for rowing in sync later.
+- Bots (Beginner, Steady, Show-off) now follow pressure calls, slow-slide and pause calls too.
 
-Coming next: the other five round types, warm-up and
-Sleigh breaks (3), polish (4), Spotify (5) and a coach guide (6).
+Coming next (each step stops for your OK): new solo objectives, team/versus objectives
+(Crew Sync, Tug of War, King of the Hill), Micro Mayhem, and the sync timing test at the club.
 
 ## How to start the game (Windows)
 
@@ -40,7 +46,7 @@ http://127.0.0.1:5173/?sim=all
 
 ## Playing
 
-- **SPACE** moves on: title → lobby → settings → game.
+- **SPACE** moves on: title → lobby → settings → warm-up → game. SPACE (or S) during the warm-up skips the rest of it.
 - In the lobby each tile is one erg. Pick **Bot** (Beginner / Steady / Show-off), **Manual** or **Off**.
   A player joins by rowing 3 strokes. Click the avatar to change it, click the name to type one
   (pairs: "Kari & Ola").
@@ -102,7 +108,8 @@ npm run build    # static site in dist/
 ```
 
 Code map:
-- `src/game/` the game: state machine (`machine.ts`), scoring rules (`scoring.ts`), round types (`rounds/`).
+- `src/game/` the game: state machine (`machine.ts`), scoring rules (`scoring.ts`), objectives (`rounds/`,
+  listed with their labels in `rounds/index.ts`), session builder (`session.ts`), warm-up baselines (`baseline.ts`).
 - `src/erg/` rowing machines: shared types, simulator/bots, and (milestone 2) the PM5 Bluetooth adapter.
 - `src/audio/` sound effects, voice calls and the volume mixer.
 - `src/ui/` screens and styling. `src/i18n/en.ts` holds every piece of text.

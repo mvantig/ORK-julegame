@@ -17,6 +17,22 @@ interface Props {
 
 const BOT_KINDS: BotKind[] = ['beginner', 'steady', 'showoff'];
 
+/**
+ * Fair between ergs: the damper (drag factor) changes how heavy a stroke feels. Warn when one erg is
+ * more than config.dragWarnSpread away from the middle value of the others.
+ */
+export function dragCheck(game: GameMachine) {
+  const values: Partial<Record<Slot, number>> = {};
+  for (const s of SLOTS) {
+    const d = game.slotInfo(s).mode !== 'off' ? game.latest[s]?.dragFactor : undefined;
+    if (d) values[s] = d;
+  }
+  const list = Object.values(values) as number[];
+  const median = list.length ? [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] : undefined;
+  const odd = list.length >= 2 ? SLOTS.filter((s) => values[s] !== undefined && Math.abs(values[s]! - median!) > config.dragWarnSpread) : [];
+  return { values, median, odd };
+}
+
 export function Lobby({ game, ergs, onChange }: Props) {
   const [errors, setErrors] = useState<Record<number, string>>({});
   const bt = bluetoothAvailable();
@@ -35,6 +51,7 @@ export function Lobby({ game, ergs, onChange }: Props) {
     onChange();
   };
   const joined = game.activeSlots.length;
+  const drag = dragCheck(game);
   return (
     <div className="screen">
       <h1 className="heading">{t.lobby.heading}</h1>
@@ -63,6 +80,11 @@ export function Lobby({ game, ergs, onChange }: Props) {
                 />
               </div>
               <SourceBadge game={game} ergs={ergs} slot={slot} />
+              {drag.values[slot] !== undefined && (
+                <div className={`drag ${drag.odd.includes(slot) ? 'drag-warn' : ''}`} title={t.lobby.dragHint}>
+                  {t.lobby.drag(drag.values[slot]!)}
+                </div>
+              )}
               <div className="tile-status">
                 {p.mode === 'off' ? (
                   <span>{t.lobby.empty}</span>
@@ -117,6 +139,7 @@ export function Lobby({ game, ergs, onChange }: Props) {
           );
         })}
       </div>
+      {drag.odd.length > 0 && <div className="drag-banner">⚠️ {t.lobby.dragWarn(drag.odd, drag.median!)}</div>}
       <div className="lobby-foot">
         <span>{t.lobby.startHint(joined)}</span>
         <button className="btn" onClick={() => { game.updateSettings({ layout: game.settings.layout === 'grid' ? 'row' : 'grid' }); onChange(); }}>

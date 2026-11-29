@@ -7,3 +7,9 @@ export const AVATAR_EMOJI: Record<string, string> = {
 };
 
 export const colourVar = (slot: number) => ({ ['--c' as string]: SLOT_COLOURS[slot] }) as React.CSSProperties;
+
+/** The call must stay on ONE line: long calls get a smaller font so they fit the screen width. */
+export function callStyle(text: string): { fontSize: string } {
+  const chars = [...text].length;
+  return { fontSize: `min(19vh, ${(92 / (chars * 0.64)).toFixed(2)}vw)` };
+}

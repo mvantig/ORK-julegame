@@ -1,4 +1,8 @@
+import { useState } from 'react';
+import { config } from '../../config';
 import type { GameMachine, Settings as S } from '../../game/machine';
+import { MODE_ICON, objective, OBJECTIVES } from '../../game/rounds';
+import { planSeconds, READY_SESSIONS, warmupS } from '../../game/session';
 import { t } from '../../i18n';
 import { listVoices } from '../../audio/voice';
 
@@ -7,64 +11,183 @@ interface Props {
   onChange: () => void;
 }
 
+const nameOf = (id: string) => {
+  const e = objective(id);
+  return e ? `${e.icon ?? e.make({}).icon} ${e.name ?? e.make({}).name}` : id;
+};
+
 export function Settings({ game, onChange }: Props) {
   const s = game.settings;
+  const [saveName, setSaveName] = useState('');
   const set = (patch: Partial<S>) => {
     game.updateSettings(patch);
     onChange();
   };
   const Opt = <K extends keyof S>({ k, v, label }: { k: K; v: S[K]; label: string }) => (
-    <button className={`btn big ${s[k] === v ? 'active' : ''}`} onClick={() => set({ [k]: v } as Partial<S>)}>{label}</button>
+    <button className={`btn ${s[k] === v ? 'active' : ''}`} onClick={() => set({ [k]: v } as Partial<S>)}>{label}</button>
   );
   const voices = listVoices();
+  const plan = game.preparePlan();
+  const secs = (planSeconds(plan, s.objectiveLength, game.gameMinutes) - (s.warmup ? 0 : warmupS(game.gameMinutes))) / (game.fast ? config.fastFactor : 1);
+  const objectives = plan.filter((i) => i.kind === 'objective').length;
+  const players = Math.max(1, game.activeSlots.length);
+  const togglePool = (id: string) =>
+    set({ pool: s.pool.includes(id) ? s.pool.filter((x) => x !== id) : [...s.pool, id] });
+
   return (
-    <div className="screen">
+    <div className="screen settings-screen">
       <h1 className="heading">{t.settings.heading}</h1>
-      <div className="settings">
-        <div className="label">{t.settings.length}</div>
-        <div className="opts">
-          {(['quick', 'session', 'long'] as const).map((v) => <Opt key={v} k="length" v={v} label={t.settings.lengths[v]} />)}
+      <div className="settings-cols">
+        <div className="settings">
+          <div className="label">{t.settings.order}</div>
+          <div className="opts">
+            {['random', 'mine', ...Object.keys(READY_SESSIONS)].map((v) => <Opt key={v} k="order" v={v} label={t.settings.orders[v]} />)}
+          </div>
+
+          {s.order === 'random' && (
+            <>
+              <div className="label">{t.settings.length}</div>
+              <div className="opts">
+                <input
+                  type="range" min={config.gameMinutes.min} max={config.gameMinutes.max} step={config.gameMinutes.step}
+                  value={s.gameMinutes} onChange={(e) => set({ gameMinutes: Number(e.target.value) })}
+                />
+                <b>{t.settings.minutes(s.gameMinutes)}</b>
+              </div>
+              <div className="label">{t.settings.objectiveLength}</div>
+              <div className="opts">
+                {(['short', 'normal', 'long'] as const).map((v) => <Opt key={v} k="objectiveLength" v={v} label={t.settings.objectiveLengths[v]} />)}
+              </div>
+              <div className="label">{t.settings.sleighEvery}</div>
+              <div className="opts">
+                {[3, 0].map((v) => <Opt key={v} k="sleighEvery" v={v} label={t.settings.sleighEveryOpts(v)} />)}
+              </div>
+              <div className="label">{t.settings.pool}</div>
+              <div className="opts chips">
+                {OBJECTIVES.map((o) => (
+                  <button
+                    key={o.id}
+                    className={`chip ${s.pool.includes(o.id) ? 'active' : ''}`}
+                    disabled={players < o.minPlayers}
+                    title={`${t.modes[o.mode]} · ${t.efforts[o.effort]}`}
+                    onClick={() => togglePool(o.id)}
+                  >
+                    {nameOf(o.id)}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {s.order === 'mine' && (
+            <>
+              <div className="label">{t.settings.mineAdd}</div>
+              <div className="opts chips">
+                {OBJECTIVES.map((o) => (
+                  <button key={o.id} className="chip" onClick={() => set({ myItems: [...s.myItems, o.id] })}>+ {nameOf(o.id)}</button>
+                ))}
+                <button className="chip" onClick={() => set({ myItems: [...s.myItems, 'sleigh'] })}>+ {t.settings.sleighItem}</button>
+              </div>
+              <div className="label">{t.settings.mineSave}</div>
+              <div className="opts">
+                <input className="name" value={saveName} placeholder={t.settings.mineSaveName} onChange={(e) => setSaveName(e.target.value)} />
+                <button
+                  className="btn"
+                  disabled={!saveName.trim() || !s.myItems.length}
+                  onClick={() => {
+                    const others = s.mySessions.filter((x) => x.name !== saveName.trim());
+                    set({ mySessions: [...others, { name: saveName.trim(), items: [...s.myItems] }] });
+                  }}
+                >💾</button>
+                {s.mySessions.length > 0 && (
+                  <select value="" onChange={(e) => {
+                    const found = s.mySessions.find((x) => x.name === e.target.value);
+                    if (found) {
+                      setSaveName(found.name);
+                      set({ myItems: [...found.items] });
+                    }
+                  }}>
+                    <option value="">{t.settings.mineLoad}</option>
+                    {s.mySessions.map((x) => <option key={x.name} value={x.name}>{x.name}</option>)}
+                  </select>
+                )}
+                <button className="btn" onClick={() => set({ myItems: [] })}>{t.settings.mineClear}</button>
+              </div>
+            </>
+          )}
+
+          <div className="label">{t.settings.difficulty}</div>
+          <div className="opts">
+            {(['easy', 'normal', 'hard'] as const).map((v) => <Opt key={v} k="difficulty" v={v} label={t.settings.difficulties[v]} />)}
+          </div>
+
+          <div className="label">{t.settings.warmup}</div>
+          <div className="opts">
+            <Opt k="warmup" v={true} label={t.settings.warmupOpts.on} />
+            <Opt k="warmup" v={false} label={t.settings.warmupOpts.off} />
+          </div>
+
+          <div className="label">{t.settings.voice}</div>
+          <div className="opts">
+            <Opt k="voiceOn" v={true} label={t.settings.on} />
+            <Opt k="voiceOn" v={false} label={t.settings.off} />
+            <select value={s.voiceName} onChange={(e) => set({ voiceName: e.target.value })}>
+              <option value="">{t.settings.voiceDefault}</option>
+              {voices.map((v) => (
+                <option key={v.name} value={v.name}>{v.name} ({v.lang})</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="label">{t.settings.music}</div>
+          <div className="opts">
+            <Opt k="musicOn" v={true} label={t.settings.on} />
+            <Opt k="musicOn" v={false} label={t.settings.off} />
+          </div>
+
+          <div className="label">{t.settings.sampleRate}</div>
+          <div className="opts">
+            {(['500ms', '250ms'] as const).map((v) => <Opt key={v} k="pm5SampleRate" v={v} label={t.settings.sampleRates[v]} />)}
+          </div>
+
+          <div className="label">{t.settings.latency}</div>
+          <div className="opts">
+            <input type="range" min={0} max={500} step={25} value={s.latencyMs} onChange={(e) => set({ latencyMs: Number(e.target.value) })} />
+            <span>{s.latencyMs} ms</span>
+          </div>
         </div>
 
-        <div className="label">{t.settings.rounds}</div>
-        <div className="opts">
-          <button className="btn big active">🎯 {t.hitTheRate.name}</button>
-          <span className="note">{t.settings.roundsLater}</span>
-        </div>
-
-        <div className="label">{t.settings.difficulty}</div>
-        <div className="opts">
-          {(['easy', 'normal', 'hard'] as const).map((v) => <Opt key={v} k="difficulty" v={v} label={t.settings.difficulties[v]} />)}
-        </div>
-
-        <div className="label">{t.settings.voice}</div>
-        <div className="opts">
-          <Opt k="voiceOn" v={true} label={t.settings.on} />
-          <Opt k="voiceOn" v={false} label={t.settings.off} />
-          <select value={s.voiceName} onChange={(e) => set({ voiceName: e.target.value })}>
-            <option value="">{t.settings.voiceDefault}</option>
-            {voices.map((v) => (
-              <option key={v.name} value={v.name}>{v.name} ({v.lang})</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="label">{t.settings.music}</div>
-        <div className="opts">
-          <Opt k="musicOn" v={true} label={t.settings.on} />
-          <Opt k="musicOn" v={false} label={t.settings.off} />
-          <span className="note">{t.settings.musicHint}</span>
-        </div>
-
-        <div className="label">{t.settings.sampleRate}</div>
-        <div className="opts">
-          {(['500ms', '250ms'] as const).map((v) => <Opt key={v} k="pm5SampleRate" v={v} label={t.settings.sampleRates[v]} />)}
-        </div>
-
-        <div className="label">{t.settings.latency}</div>
-        <div className="opts">
-          <input type="range" min={0} max={500} step={25} value={s.latencyMs} onChange={(e) => set({ latencyMs: Number(e.target.value) })} />
-          <span>{s.latencyMs} ms</span>
+        {/* The plan for this game, with the time it takes. */}
+        <div className="plan">
+          <div className="plan-head">
+            <b>{t.settings.plan}</b>
+            <span>{t.settings.planCount(objectives)} · {t.settings.planTime(Math.floor(secs / 60), Math.round(secs % 60))}</span>
+            {s.order === 'random' && <button className="btn" onClick={() => { game.preparedPlan = null; onChange(); }}>🎲</button>}
+          </div>
+          <ol className="plan-list">
+            {s.warmup && <li className="plan-break">🔥 {t.warmup.heading}</li>}
+            {plan.map((it, i) =>
+              it.kind === 'sleigh' ? (
+                <li key={i} className="plan-break">{t.settings.sleighItem}</li>
+              ) : (
+                <li key={i}>
+                  <span>{nameOf(it.id)}</span>
+                  <span className="plan-mode" title={t.modes[objective(it.id)?.mode ?? 'solo']}>{MODE_ICON[objective(it.id)?.mode ?? 'solo']}</span>
+                </li>
+              ),
+            )}
+          </ol>
+          {s.order === 'mine' && !s.myItems.length && <div className="note">{t.settings.mineEmpty}</div>}
+          {s.order === 'mine' && s.myItems.length > 0 && (
+            <div className="opts chips">
+              {s.myItems.map((id, i) => (
+                <button key={i} className="chip" title="✕" onClick={() => set({ myItems: s.myItems.filter((_, k) => k !== i) })}>
+                  {id === 'sleigh' ? '🛷' : nameOf(id)} ✕
+                </button>
+              ))}
+            </div>
+          )}
+          {READY_SESSIONS[s.order] && <div className="note">{t.settings.readyNote}</div>}
         </div>
       </div>
       <div className="press">{t.settings.start}</div>

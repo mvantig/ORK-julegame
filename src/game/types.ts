@@ -12,23 +12,58 @@ export type Effect =
 export type SfxName =
   | 'pop' | 'beep' | 'go' | 'bells' | 'whoosh' | 'drumroll' | 'fanfare' | 'cheer' | 'tick';
 
+/**
+ * One person's "normal" stroke, measured in the warm-up (median of their strokes).
+ * Objectives that use power, split or technique compare each rower to their OWN baseline,
+ * so a beginner can beat a strong rower.
+ */
 export interface Baseline {
   splitS500: number;
   powerW: number;
+  rate: number;
+  driveLengthM: number;
+  strokeDistanceM: number;
+  peakForceLbf: number;
+  ratio: number;           // recovery time / drive time
+  measured: boolean;       // false = default numbers (no warm-up strokes)
 }
+
+/** How an objective is scored: each on their own, the whole crew, two pairs, or head to head. */
+export type ScoreMode = 'solo' | 'team' | 'pairs' | 'versus';
+export type Effort = 'easy' | 'medium' | 'hard';
+export type ObjectiveLength = 'short' | 'normal' | 'long';
 
 export interface RoundContext {
   slots: Slot[];                       // players taking part
-  baselines: Record<number, Baseline>; // per slot (from warm-up in milestone 3; defaults for now)
+  baselines: Record<number, Baseline>; // per slot: the person rowing on it right now
   tolerance: number;                   // spm either side of the target
   closeBand: number;
   durationS: number;                   // already shortened if ?fast=1
+  /** durationS / the normal duration: rounds with an inner timetable scale it by this (fast mode). */
+  timeScale: number;
   startMs: number;                     // the moment of GO
   rng: () => number;
   emit: (e: Effect) => void;
 }
 
-/** What one lane shows during a live round. Max 3 numbers on screen. */
+/** What kind of number a lane's tuner shows. Each kind has its own UP/DOWN words. */
+export type GaugeKind = 'rate' | 'split' | 'pressure' | 'ratio';
+
+export interface Gauge {
+  kind: GaugeKind;
+  value?: number;
+  target: number;
+  tolerance: number;
+  closeBand: number;
+  /** How far either side of the target the bar reaches. */
+  span: number;
+  /** "At least the target" (e.g. power ≥ 115%): anything above the band is also on target. */
+  atLeast?: boolean;
+  /** Text on the target mark. Default: the target number. */
+  label?: string;
+}
+
+/** What one lane shows during a live round. Design rule: one big thing + one tuner per lane. */
 export interface LaneView {
   rate?: number;
   paceS500?: number;
@@ -36,23 +71,42 @@ export interface LaneView {
   status: LaneStatus;
   badge?: string;          // short text, e.g. "Hit in 2.4 s"
   points?: number;         // points earned so far this round (fills the meter)
-  /** Show split and watts? Only in rounds where they matter (Split Sniper, Chunk Club). Keeps lanes simple. */
+  /** Show split and watts? Only in rounds where they matter. Keeps lanes simple. */
   showPace?: boolean;
+  /** Replace the big rate number: a split (Split Sniper) or a word (Chunk Club). */
+  big?: { kind: 'split'; value?: number } | { kind: 'text'; text: string; sub?: string };
   /** The "tuner": where the player is compared to the target band. */
-  gauge?: { value?: number; target: number; tolerance: number; closeBand: number };
+  gauge?: Gauge;
 }
 
+/** Extra picture for the whole screen, under the call (at most one per objective). */
+export type RoundVisual =
+  | { kind: 'ghost'; phase: number }   // phase 0..1 through the ghost's stroke (0 = catch)
+  | { kind: 'freeze'; frozen: boolean };
+
 export interface SlotRoundResult {
-  points: number;          // final points for this round (incl. participation, excl. streak)
+  points: number;          // final points for this round (incl. participation and team share, excl. streak)
   hit: boolean;            // counts towards a streak
   reactionS: number | null;
   hitShare: number;        // 0..1
   strokes: number;
+  /** Team / pairs objectives: the points that came from the group (already inside points). */
+  teamPoints?: number;
+  /** Short note for the result screen, e.g. "1st on 2 freezes". */
+  note?: string;
+}
+
+export interface GroupResult {
+  name: string;            // "Crew", "Pair A"
+  members: Slot[];
+  points: number;          // the group's score (average of its members' own scores)
+  won?: boolean;
 }
 
 export interface RoundResult {
   roundId: string;
   perSlot: Record<number, SlotRoundResult>;
+  groups?: GroupResult[];
 }
 
 /** Every round type is one module implementing this interface. */
@@ -62,13 +116,22 @@ export interface RoundType {
   rule: string;
   icon: string;
   durationS: number;
+  mode: ScoreMode;
   start(ctx: RoundContext): void;
   onStroke(e: StrokeEvent): void;
   onTick(nowMs: number): void;
   /** The big call text shown at the top ("RATE 22!"). */
   call(): string;
   liveView(slot: Slot): LaneView;
-  /** What bots should do right now. */
-  intent(): Intent;
+  /** What bots on this slot should do right now. */
+  intent(slot: Slot): Intent;
   result(): RoundResult;
+  /** Optional: end the round early (e.g. everyone finished their strokes). */
+  done?(): boolean;
+  visual?(): RoundVisual | undefined;
+}
+
+/** Options every round factory receives. */
+export interface RoundOptions {
+  length: ObjectiveLength;
 }

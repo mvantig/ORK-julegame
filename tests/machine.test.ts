@@ -11,7 +11,7 @@ function stroke(slot: 1 | 2 | 3 | 4, t: number, rate: number, n: number): Stroke
 
 describe('game state machine', () => {
   it('walks title → lobby → settings → intro → countdown → live → result → leaderboard → podium', () => {
-    const g = new GameMachine({ rng: seededRng(1), settings: { length: 'quick' } });
+    const g = new GameMachine({ rng: seededRng(1), settings: { order: 'mine', myItems: ['hitTheRate', 'hitTheRate', 'hitTheRate'], warmup: false } });
     g.tick(0);
     expect(g.phase).toBe('title');
     g.press('space');
@@ -49,14 +49,14 @@ describe('game state machine', () => {
     expect(r.points).toBe(Math.round(500 * (1 - 2 / 15)) + 500);
     expect(g.totals[1]).toBe(r.points);
 
-    g.press('space');
-    expect(g.phase).toBe('leaderboard');
+    // A short game shows the leaderboard only after every second objective.
     g.press('space');
     expect(g.phase).toBe('intro');
+    expect(g.objectiveNumber).toBe(2);
   });
 
   it('pause freezes the round timer', () => {
-    const g = new GameMachine({ rng: seededRng(2) });
+    const g = new GameMachine({ rng: seededRng(2), settings: { order: 'mine', myItems: ['hitTheRate'], warmup: false } });
     g.tick(0);
     g.press('space');
     g.setSlot(2, { mode: 'bot' });
@@ -91,22 +91,26 @@ describe('game state machine', () => {
 });
 
 describe('full simulated games', () => {
-  it('a 4-bot Session game runs to the podium with no errors', () => {
-    const { game, effects } = simulateGame({ seed: 7, bots: ['steady', 'beginner', 'showoff', 'steady'] });
+  it('a 4-bot 20-minute random game runs to the podium with no errors', () => {
+    const { game, effects, elapsedMs } = simulateGame({ seed: 7, bots: ['steady', 'beginner', 'showoff', 'steady'], settings: { gameMinutes: 20 } });
     expect(game.phase).toBe('podium');
-    expect(game.history.length).toBe(6);
+    const n = game.history.length;
+    expect(n).toBeGreaterThanOrEqual(12);
+    // Ends on time: within a minute of the chosen length (the warm-up was before the timer here).
+    expect(elapsedMs / 60000).toBeGreaterThan(17);
+    expect(elapsedMs / 60000).toBeLessThan(21);
     expect(game.podiumStep).toBe(3);
     expect(Object.keys(game.titles).length).toBe(4);
     expect(new Set(Object.values(game.titles)).size).toBe(4); // everyone gets a different title
     expect(effects.some((e) => e.kind === 'voice')).toBe(true);
     for (const s of game.activeSlots) expect(game.totals[s]).toBeGreaterThan(0);
     const csv = resultsCsv(game);
-    expect(csv.split('\r\n').length).toBe(1 + 6 * 4 + 1);
+    expect(csv.split('\r\n').length).toBe(1 + n * 4 + 1);
   });
 
   it('?fast=1 makes the game about 3x shorter', () => {
-    const slow = simulateGame({ seed: 3, bots: ['steady'], settings: { length: 'quick' } });
-    const fast = simulateGame({ seed: 3, bots: ['steady'], settings: { length: 'quick' }, fast: true });
+    const slow = simulateGame({ seed: 3, bots: ['steady'], settings: { gameMinutes: 5 } });
+    const fast = simulateGame({ seed: 3, bots: ['steady'], settings: { gameMinutes: 5 }, fast: true });
     expect(fast.elapsedMs).toBeLessThan(slow.elapsedMs * 0.75);
   });
 
@@ -114,7 +118,8 @@ describe('full simulated games', () => {
     let beginnerWins = 0;
     const games = 20;
     for (let seed = 1; seed <= games; seed++) {
-      const { game } = simulateGame({ seed, bots: ['beginner', 'showoff'] });
+      // Rate objectives, where following the call is what counts.
+      const { game } = simulateGame({ seed, bots: ['beginner', 'showoff'], settings: { pool: ['hitTheRate', 'rateLadder', 'ghostRhythm'] } });
       if (game.totals[1] > game.totals[2]) beginnerWins++;
     }
     expect(beginnerWins).toBeGreaterThanOrEqual(games * 0.7);

@@ -2,11 +2,12 @@ import { config } from '../../config';
 import { formatSplit, wattsFromSplit } from '../../erg/physics';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
-import { AVATAR_EMOJI, colourVar } from '../theme';
+import { AVATAR_EMOJI, callStyle, colourVar } from '../theme';
 import type { ErgManager } from '../../erg/manager';
 import { ErgId, SourceMini } from '../components/SourceBadge';
 import { PointsMeter } from '../components/PointsMeter';
 import { Tuner } from '../components/Tuner';
+import { RoundVisualView } from '../components/RoundVisual';
 
 export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: ErgManager; onReconnect: (slot: 1 | 2 | 3 | 4) => void }) {
   const r = game.round!;
@@ -14,10 +15,11 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
   const pct = (left / game.roundDurationS) * 100;
   return (
     <div className="screen live">
-      <h1 className="call" key={r.call()}>{r.call()}</h1>
+      <h1 className="call" key={r.call()} style={callStyle(r.call())}>{r.call()}</h1>
       <div className={`timebar ${left < 5 ? 'low' : ''}`}>
         <div style={{ width: `${pct}%` }} />
       </div>
+      <RoundVisualView visual={r.visual?.()} />
       <div className={`lanes layout-${game.settings.layout}`}>
         {game.activeSlots.map((slot) => {
           const p = game.slotInfo(slot);
@@ -33,12 +35,17 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
           const monFresh = mon?.paceS500 && game.now - mon.t < 3000 ? mon.paceS500 : undefined;
           const pace = monFresh ?? v.paceS500 ?? prev?.paceS500;
           const power = monFresh ? Math.round(wattsFromSplit(monFresh)) : v.powerW ?? prev?.powerW;
+          // Split objectives: show and steer with the monitor's smoothed split (scoring uses each stroke's own).
+          const gauge = v.gauge?.kind === 'split' && v.big?.kind === 'split' && monFresh && v.gauge.value !== undefined
+            ? { ...v.gauge, value: monFresh } : v.gauge;
+          const group = game.groupName(slot);
           return (
             <div key={slot} className={`lane ${game.online[slot] ? v.status : 'lost'}`} style={colourVar(slot)}>
               <div className="lane-head">
                 <span className="lane-num">{slot}</span>
                 <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
-                <span className="nm">{p.names}</span>
+                <span className="nm">{game.rowerName(slot)}</span>
+                {group && <span className="group-tag">{group}</span>}
                 <SourceMini game={game} ergs={ergs} slot={slot} />
               </div>
               {v.badge && <div className="lane-badge">✓ {v.badge}</div>}
@@ -56,11 +63,23 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
                 </>
               )}
               <PointsMeter points={v.points ?? 0} />
-              <div className="lane-main">
-                <span className="lane-rate">{shownRate ? Math.round(shownRate) : '–'}</span>
-                <span className="lane-unit">{t.round.rate}</span>
-              </div>
-              {v.gauge && <Tuner gauge={v.gauge} />}
+              {v.big?.kind === 'text' ? (
+                <div className="lane-main lane-word" key={v.big.text}>
+                  <span className="lane-text">{v.big.text}</span>
+                  {v.big.sub && <span className="lane-unit">{v.big.sub}</span>}
+                </div>
+              ) : v.big?.kind === 'split' ? (
+                <div className="lane-main">
+                  <span className="lane-rate lane-split">{formatSplit(v.big.value !== undefined ? monFresh ?? v.big.value : undefined)}</span>
+                  <span className="lane-unit">/500</span>
+                </div>
+              ) : (
+                <div className="lane-main">
+                  <span className="lane-rate">{shownRate ? Math.round(shownRate) : '–'}</span>
+                  <span className="lane-unit">{t.round.rate}</span>
+                </div>
+              )}
+              {gauge && <Tuner gauge={gauge} />}
               {/* Design rule: one big number + one target bar per lane. Split/watts only when the round needs them. */}
               {v.showPace && (
                 <div className="lane-sub">

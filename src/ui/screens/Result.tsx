@@ -15,6 +15,15 @@ export function Result({ game }: { game: GameMachine }) {
   return (
     <div className="screen">
       <h1 className="heading">{t.result.heading}</h1>
+      {h.result.groups && (
+        <div className="result-groups">
+          {h.result.groups.map((g) => (
+            <span key={g.name} className={`result-group ${g.won ? 'won' : ''}`}>
+              {g.won ? t.result.groupWon : ''} {g.name}: {g.members.map((m) => AVATAR_EMOJI[game.slotInfo(m).avatar]).join(' ')} {g.points}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="rows result">
         {order.map((slot) => {
           const r = h.result.perSlot[slot];
@@ -25,9 +34,12 @@ export function Result({ game }: { game: GameMachine }) {
               <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
               <span className="nm">{p.names}</span>
               <span className="info">
-                {r.reactionS !== null
-                  ? <>{r.reactionS.toFixed(1)} s {t.result.reaction}<br />{Math.round(r.hitShare * 100)}% {t.result.hold}</>
-                  : t.result.noHit}
+                {r.note ? <>{r.note}<br /></> : null}
+                {r.reactionS !== null && h.roundId !== 'freeze'
+                  ? <>{r.reactionS.toFixed(1)} s {t.result.reaction} · {Math.round(r.hitShare * 100)}% {t.result.hold}</>
+                  : r.reactionS === null && !r.note && ['hitTheRate', 'pairRate'].includes(h.roundId) ? t.result.noHit
+                  : r.reactionS === null && !r.note ? `${Math.round(r.hitShare * 100)}% ${t.result.hold}` : null}
+                {r.teamPoints !== undefined && <><br />{t.result.team(r.teamPoints)}</>}
               </span>
               <div className="bar"><div style={{ width: grow ? `${Math.min(100, ((r.points + bonus) / 1300) * 100)}%` : 0 }} /></div>
               <span className="gain">+{r.points + bonus}</span>

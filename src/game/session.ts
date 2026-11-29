@@ -1,0 +1,230 @@
+// The session builder: turns the settings (game length in minutes, random or a fixed list) into the
+// playlist of objectives and Sleigh breaks. Pure functions, unit tested.
+//
+// Time budget for one objective: intro 5 s + countdown 3 s + the objective + result 7 s
+// (+ leaderboard, which short games only show after every second objective).
+
+import { config } from '../config';
+import type { Slot } from '../erg/types';
+import { createRound, objective, OBJECTIVES, type ObjectiveEntry } from './rounds';
+import type { ObjectiveLength, ScoreMode } from './types';
+
+export type PlanItem =
+  | { kind: 'objective'; id: string; groups?: Slot[][]; leaderboard: boolean }
+  | { kind: 'sleigh' };
+
+/** Ready-made 10-minute sessions (7 objectives and one Sleigh break each). */
+export const READY_SESSIONS: Record<string, string[]> = {
+  christmasMix: ['hitTheRate', 'freeze', 'ghostRhythm', 'sleigh', 'rateLadder', 'pairRate', 'splitSniper', 'ghostCrew'],
+  crewNight: ['ghostCrew', 'pairRate', 'hitTheRate', 'sleigh', 'pairLadder', 'freeze', 'ghostCrew'],
+  techniqueToolbox: ['hitTheRate', 'splitSniper', 'chunkClub', 'sleigh', 'rateLadder', 'ghostRhythm', 'splitSniper'],
+};
+
+/** Played instead when there are too few players for a team, pairs or versus objective. */
+const SOLO_FALLBACK: Record<string, string> = {
+  pairRate: 'hitTheRate', pairLadder: 'rateLadder', ghostCrew: 'ghostRhythm', freeze: 'hitTheRate',
+};
+
+export const isShortGame = (minutes: number) => minutes <= 10;
+export const warmupS = (minutes: number) => (isShortGame(minutes) ? config.timing.warmupShortS : config.timing.warmupLongS);
+export const leaderboardS = (minutes: number) => (isShortGame(minutes) ? config.timing.leaderboardShortS : config.timing.leaderboardS);
+
+/** Seconds one objective takes, including the screens around it. */
+export function objectiveBlockS(id: string, length: ObjectiveLength, showLeaderboard: boolean, minutes: number): number {
+  const tm = config.timing;
+  return tm.introS + tm.countdownS + createRound(id, length).durationS + tm.resultS + (showLeaderboard ? leaderboardS(minutes) : 0);
+}
+
+/** Total seconds of a playlist, from the warm-up to the end of the podium. */
+export function planSeconds(items: PlanItem[], length: ObjectiveLength, minutes: number): number {
+  let s = warmupS(minutes) + config.timing.podiumS;
+  for (const it of items) s += it.kind === 'sleigh' ? config.timing.sleighS : objectiveBlockS(it.id, length, it.leaderboard, minutes);
+  return s;
+}
+
+const usable = (e: ObjectiveEntry, players: number) => players >= e.minPlayers;
+
+/** Swap objectives that need more players for their solo version. */
+function fitToPlayers(id: string, players: number): string {
+  let cur = id;
+  for (let i = 0; i < 3; i++) {
+    const e = objective(cur);
+    if (!e || usable(e, players)) return e ? cur : 'hitTheRate';
+    cur = SOLO_FALLBACK[cur] ?? 'hitTheRate';
+  }
+  return cur;
+}
+
+/**
+ * Who plays with whom. Team objectives: everybody together. Pairs: two pairs, a different pairing
+ * each time (12|34, 13|24, 14|23), so nobody is stuck with the same partner.
+ */
+export function assignGroups(items: PlanItem[], slots: Slot[], rng: () => number): PlanItem[] {
+  let pairing = Math.floor(rng() * 3);
+  return items.map((it) => {
+    if (it.kind !== 'objective') return it;
+    const mode = objective(it.id)?.mode;
+    if (mode === 'team') return { ...it, groups: [[...slots]] };
+    if (mode === 'pairs' && slots.length >= 4) {
+      const [a, b, c, d] = slots;
+      const options: Slot[][][] = [[[a, b], [c, d]], [[a, c], [b, d]], [[a, d], [b, c]]];
+      const groups = options[pairing % 3];
+      pairing++;
+      return { ...it, groups };
+    }
+    return it;
+  });
+}
+
+/** Short games show the full leaderboard only after every second objective. */
+function setLeaderboards(items: PlanItem[], minutes: number): PlanItem[] {
+  const total = items.filter((i) => i.kind === 'objective').length;
+  let n = 0;
+  return items.map((it) => {
+    if (it.kind !== 'objective') return it;
+    n++;
+    const last = n === total;
+    const show = isShortGame(minutes) ? n % 2 === 0 && !last : true;
+    return { ...it, leaderboard: show };
+  });
+}
+
+/** A fixed list ("My session" or a ready-made one): check it fits the players, set leaderboards and groups. */
+export function planFixed(list: string[], opts: { players: Slot[]; minutes: number; rng: () => number }): PlanItem[] {
+  const items: PlanItem[] = list
+    .map((id): PlanItem => (id === 'sleigh' ? { kind: 'sleigh' } : { kind: 'objective', id: fitToPlayers(id, opts.players.length), leaderboard: true }))
+    // No break at the very start or end, and never two in a row.
+    .filter((it, i, a) => it.kind === 'objective' || (i > 0 && i < a.length - 1 && a[i - 1].kind !== 'sleigh'));
+  return assignGroups(setLeaderboards(items, opts.minutes), opts.players, opts.rng);
+}
+
+export interface RandomOptions {
+  minutes: number;
+  length: ObjectiveLength;
+  pool: string[];          // objectives the coach allows
+  players: Slot[];
+  sleighEvery: number;     // 0 = no breaks
+  rng: () => number;
+}
+
+/**
+ * A random session that fills the game length and still feels well paced:
+ *  - never the same objective twice in a row,
+ *  - alternate harder and easier objectives (effort labels),
+ *  - no more than 2 objectives of the same scoring mode in a row,
+ *  - a Sleigh break after every few objectives (so pairs can swap),
+ *  - games of 10 minutes or more get at least one Team and one Versus objective,
+ *  - a party objective last if there is one.
+ */
+export function planRandom(o: RandomOptions): PlanItem[] {
+  const n = o.players.length;
+  let pool = OBJECTIVES.filter((e) => o.pool.includes(e.id) && usable(e, n));
+  if (!pool.length) pool = OBJECTIVES.filter((e) => e.id === 'hitTheRate');
+  const budget = o.minutes * 60 - warmupS(o.minutes) - config.timing.podiumS;
+  // Average leaderboard share: short games show it every second objective.
+  const lbShare = isShortGame(o.minutes) ? 0.5 : 1;
+  const block = (id: string) => objectiveBlockS(id, o.length, false, o.minutes) + lbShare * leaderboardS(o.minutes);
+
+  const chosen: ObjectiveEntry[] = [];
+  const used = new Map<string, number>();
+  // Pick the next objective among those that still fit in the time left (null = none fits).
+  const pick = (left: number): ObjectiveEntry | null => {
+    const fits = pool.filter((e) => block(e.id) <= left);
+    if (!fits.length) return null;
+    const prev = chosen[chosen.length - 1];
+    const prev2 = chosen[chosen.length - 2];
+    const rules: ((e: ObjectiveEntry) => boolean)[] = [
+      (e) => !prev || e.id !== prev.id,
+      (e) => !prev || !prev2 || !(prev.mode === e.mode && prev2.mode === e.mode),
+      (e) => !prev || e.effort !== prev.effort,
+    ];
+    // Use all rules; if nothing fits, drop the last rule, and so on. "Not twice in a row" always holds.
+    for (let k = rules.length; k >= 1; k--) {
+      const ok = fits.filter((e) => rules.slice(0, k).every((r) => r(e)));
+      if (ok.length) {
+        // Prefer objectives we have not played yet in this game.
+        const weights = ok.map((e) => 1 / (1 + 2 * (used.get(e.id) ?? 0)));
+        let x = o.rng() * weights.reduce((a, b) => a + b, 0);
+        for (let i = 0; i < ok.length; i++) if ((x -= weights[i]) <= 0) return ok[i];
+        return ok[ok.length - 1];
+      }
+    }
+    return null;
+  };
+
+  let time = 0;
+  for (let guard = 0; guard < 60; guard++) {
+    // Allow ending up to 30 s over (better than a minute early); the first objective is always played.
+    const e = pick(chosen.length ? budget + 30 - time : Infinity);
+    if (!e) break;
+    const need = block(e.id);
+    chosen.push(e);
+    used.set(e.id, (used.get(e.id) ?? 0) + 1);
+    time += need;
+    if (o.sleighEvery > 0 && chosen.length % o.sleighEvery === 0) time += config.timing.sleighS;
+  }
+
+  ensureModes(chosen, pool, o.minutes);
+  partyLast(chosen, pool);
+
+  // Sleigh breaks after every few objectives (not after the last one).
+  const items: PlanItem[] = [];
+  chosen.forEach((e, i) => {
+    items.push({ kind: 'objective', id: e.id, leaderboard: true });
+    if (o.sleighEvery > 0 && (i + 1) % o.sleighEvery === 0 && i < chosen.length - 1) items.push({ kind: 'sleigh' });
+  });
+  return assignGroups(setLeaderboards(items, o.minutes), o.players, o.rng);
+}
+
+/** The pacing rules that must still hold after moving objectives around. */
+function paced(chosen: ObjectiveEntry[]): boolean {
+  for (let i = 1; i < chosen.length; i++) {
+    if (chosen[i].id === chosen[i - 1].id) return false;
+    if (i >= 2 && chosen[i].mode === chosen[i - 1].mode && chosen[i].mode === chosen[i - 2].mode) return false;
+  }
+  return true;
+}
+
+/** Games of 10 minutes or more get at least one Team and one Versus objective, if allowed. */
+function ensureModes(chosen: ObjectiveEntry[], pool: ObjectiveEntry[], minutes: number) {
+  if (minutes < 10) return;
+  for (const mode of ['team', 'versus'] as ScoreMode[]) {
+    if (chosen.some((e) => e.mode === mode)) continue;
+    const options = pool.filter((e) => e.mode === mode);
+    if (!options.length) continue;
+    // Replace a solo objective whose neighbours are different objectives.
+    let done = false;
+    for (let i = chosen.length - 1; i >= 0 && !done; i--) {
+      if (chosen[i].mode !== 'solo' || chosen.filter((e) => e.mode === 'solo').length < 2) continue;
+      for (const cand of options) {
+        const old = chosen[i];
+        chosen[i] = cand;
+        if (paced(chosen)) { done = true; break; }
+        chosen[i] = old;
+      }
+    }
+  }
+}
+
+/** End on a party objective when there is one in the plan or the pool. */
+function partyLast(chosen: ObjectiveEntry[], pool: ObjectiveEntry[]) {
+  const n = chosen.length;
+  if (n < 2 || chosen[n - 1].party) return;
+  const idx = chosen.map((e, i) => (e.party ? i : -1)).filter((i) => i >= 0).pop();
+  if (idx !== undefined && idx >= 0) {
+    // Move it to the end, if the pacing rules still hold.
+    const [e] = chosen.splice(idx, 1);
+    chosen.push(e);
+    if (!paced(chosen)) {
+      chosen.pop();
+      chosen.splice(idx, 0, e);
+    }
+    return;
+  }
+  for (const p of pool.filter((e) => e.party)) {
+    const old = chosen[n - 1];
+    chosen[n - 1] = p;
+    if (paced(chosen)) return;
+    chosen[n - 1] = old;
+  }
+}
