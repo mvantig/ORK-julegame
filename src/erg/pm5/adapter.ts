@@ -1,0 +1,181 @@
+// Pm5BleAdapter: a real Concept2 PM5 over Web Bluetooth (Chrome / Edge).
+//
+// Flow (spec section 7):
+//  1. connect() opens the browser's device chooser. It MUST be called from a click.
+//  2. We connect, set the sample rate (500 ms by default), and subscribe to
+//     0x0031 general status, 0x0032 additional status 1, 0x0035 stroke data and 0x0036 additional stroke data.
+//  3. Every packet goes through Pm5Decoder, which emits ErgSample / StrokeEvent.
+//  4. If the connection drops, status becomes 'lost'. reconnect() (also from a click) tries the
+//     same device again without the chooser. The game never crashes on a lost erg.
+
+import type { ErgAdapter, ErgSample, ErgStatus, Slot, StrokeEvent } from '../types';
+import { Pm5Decoder } from './decoder';
+import { dataViewToHex } from './parser';
+import { PM5, SAMPLE_RATE, type SampleRateKey } from './uuids';
+
+/** One raw packet, as stored in a recording (see recorder.ts). */
+export interface RawPacket {
+  t: number;     // ms since the recording started
+  c: string;     // characteristic short id, e.g. '0035'
+  hex: string;   // bytes as hex
+}
+
+const SUBSCRIBE = [PM5.GENERAL_STATUS, PM5.ADDITIONAL_STATUS_1, PM5.STROKE_DATA, PM5.ADDITIONAL_STROKE_DATA];
+
+export function bluetoothAvailable(): boolean {
+  return typeof navigator !== 'undefined' && !!navigator.bluetooth;
+}
+
+export class Pm5BleAdapter implements ErgAdapter {
+  status: ErgStatus = 'disconnected';
+  label = 'PM5';
+  error = '';
+  connectMs = 0;                         // how long the last connection took
+  decoder: Pm5Decoder;
+  /** Raw packet listeners (used by the recorder). */
+  rawListeners: ((p: { c: string; hex: string; t: number }) => void)[] = [];
+  onStatusChange: () => void = () => {};
+
+  private device: BluetoothDevice | null = null;
+  private sampleCbs: ((s: ErgSample) => void)[] = [];
+  private strokeCbs: ((e: StrokeEvent) => void)[] = [];
+  private chars: { ch: BluetoothRemoteGATTCharacteristic; fn: () => void }[] = [];
+  private retryTimer: number | null = null;
+
+  constructor(public slot: Slot, private sampleRate: SampleRateKey = '500ms') {
+    this.decoder = new Pm5Decoder(
+      slot,
+      (s) => this.sampleCbs.forEach((cb) => cb(s)),
+      (e) => this.strokeCbs.forEach((cb) => cb(e)),
+    );
+  }
+
+  onSample(cb: (s: ErgSample) => void) {
+    this.sampleCbs.push(cb);
+  }
+  onStroke(cb: (e: StrokeEvent) => void) {
+    this.strokeCbs.push(cb);
+  }
+
+  private setStatus(s: ErgStatus) {
+    this.status = s;
+    this.onStatusChange();
+  }
+
+  /** Opens the chooser and connects. Call from a button click. */
+  async connect(): Promise<void> {
+    if (!navigator.bluetooth) throw new Error('This browser has no Bluetooth. Use Chrome or Edge.');
+    this.error = '';
+    this.setStatus('connecting');
+    try {
+      const device = await navigator.bluetooth.requestDevice({
+        filters: [{ namePrefix: 'PM5' }, { services: [PM5.DISCOVERY_SERVICE] }],
+        optionalServices: [PM5.DEVICE_INFO_SERVICE, PM5.CONTROL_SERVICE, PM5.ROWING_SERVICE],
+      });
+      this.device = device;
+      this.label = device.name ?? 'PM5';
+      device.addEventListener('gattserverdisconnected', this.onDisconnected);
+      await this.setup();
+    } catch (e) {
+      this.error = (e as Error).message ?? String(e);
+      // The coach pressed Cancel in the chooser: just go back to "not connected".
+      this.setStatus(this.device ? 'lost' : 'disconnected');
+      throw e;
+    }
+  }
+
+  /** Try the same PM5 again (no chooser). Call from a click. */
+  async reconnect(): Promise<void> {
+    if (!this.device) return this.connect();
+    this.error = '';
+    this.setStatus('connecting');
+    try {
+      await this.setup();
+    } catch (e) {
+      this.error = (e as Error).message ?? String(e);
+      this.setStatus('lost');
+      throw e;
+    }
+  }
+
+  private async setup() {
+    const started = performance.now();
+    const server = await this.device!.gatt!.connect();
+    const rowing = await server.getPrimaryService(PM5.ROWING_SERVICE);
+
+    // Sample rate: how often the status packets (0x0031/0x0032) arrive. Strokes always come per stroke.
+    try {
+      const rate = await rowing.getCharacteristic(PM5.SAMPLE_RATE);
+      await rate.writeValue(new Uint8Array([SAMPLE_RATE[this.sampleRate]]));
+    } catch (e) {
+      console.warn('[PM5] could not set sample rate, using the default (500 ms)', e);
+    }
+
+    // Remove listeners from a previous connection so packets are not counted twice after a reconnect.
+    for (const { ch, fn } of this.chars) ch.removeEventListener('characteristicvaluechanged', fn);
+    this.chars = [];
+    for (const uuid of SUBSCRIBE) {
+      const ch = await rowing.getCharacteristic(uuid);
+      const short = uuid.slice(4, 8);
+      const fn = () => {
+        const dv = ch.value;
+        if (!dv) return;
+        const t = performance.now();
+        try {
+          this.decoder.handle(short, dv, t);
+        } catch (err) {
+          console.warn('[PM5] bad packet', short, err); // never let one odd packet stop the game
+        }
+        if (this.rawListeners.length) {
+          const hex = dataViewToHex(dv);
+          this.rawListeners.forEach((l) => l({ c: short, hex, t }));
+        }
+      };
+      ch.addEventListener('characteristicvaluechanged', fn);
+      await ch.startNotifications();
+      this.chars.push({ ch, fn });
+    }
+    this.connectMs = performance.now() - started;
+    this.setStatus('connected');
+  }
+
+  private onDisconnected = () => {
+    if (this.status === 'disconnected') return; // we disconnected on purpose
+    this.setStatus('lost');
+    this.scheduleRetry(1);
+  };
+
+  /**
+   * Reconnecting to a device we already picked does not need a click, so we retry by ourselves:
+   * after 2 s, 4 s, 6 s ... up to 10 tries. The lobby also has a Reconnect button.
+   */
+  private scheduleRetry(attempt: number) {
+    if (this.retryTimer !== null || attempt > 10) return;
+    this.retryTimer = window.setTimeout(async () => {
+      this.retryTimer = null;
+      if (this.status !== 'lost') return;
+      try {
+        await this.reconnect();
+      } catch {
+        this.scheduleRetry(attempt + 1);
+      }
+    }, 2000 * attempt);
+  }
+
+  /** Called by the game loop so half-received strokes still fire after 300 ms. */
+  step(nowMs: number) {
+    this.decoder.tick(nowMs);
+  }
+
+  disconnect(): void {
+    this.status = 'disconnected';
+    if (this.retryTimer !== null) window.clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    try {
+      this.device?.gatt?.disconnect();
+    } catch {
+      /* already gone */
+    }
+    this.onStatusChange();
+  }
+}

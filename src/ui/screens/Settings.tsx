@@ -56,6 +56,11 @@ export function Settings({ game, onChange }: Props) {
           <span className="note">{t.settings.musicHint}</span>
         </div>
 
+        <div className="label">{t.settings.sampleRate}</div>
+        <div className="opts">
+          {(['500ms', '250ms'] as const).map((v) => <Opt key={v} k="pm5SampleRate" v={v} label={t.settings.sampleRates[v]} />)}
+        </div>
+
         <div className="label">{t.settings.latency}</div>
         <div className="opts">
           <input type="range" min={0} max={500} step={25} value={s.latencyMs} onChange={(e) => set({ latencyMs: Number(e.target.value) })} />

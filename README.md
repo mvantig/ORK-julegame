@@ -6,9 +6,13 @@ following the calls quickly and accurately, not for being the strongest.
 
 The full plan is in [docs/SPEC.md](docs/SPEC.md).
 
-## Status: milestone 1 (skeleton + simulator)
+## Status: milestone 2 (real PM5 on Bluetooth)
 
 Working now:
+- **Real Concept2 PM5 over Bluetooth** ("Connect erg" on a tile). If the connection drops, the lane
+  shows "Connection lost" and the game reconnects by itself; there is also a Reconnect button in the lobby.
+- Debug overlay (press **D**): live numbers per erg, packets per second, both stroke rates, and a
+  button to record the PM5's raw data to a file.
 - Title screen, lobby ("row 3 strokes to join"), settings, round intro, 3-2-1 countdown,
   live round, round result, leaderboard and podium with confetti and fun titles.
 - One round type: **Hit the Rate**.
@@ -16,7 +20,7 @@ Working now:
 - Sound effects (all made by the computer, no audio files) and voice calls.
 - Save results as a CSV file on the podium.
 
-Coming next: real PM5 over Bluetooth (milestone 2), the other five round types, warm-up and
+Coming next: the other five round types, warm-up and
 Sleigh breaks (3), polish (4), Spotify (5) and a coach guide (6).
 
 ## How to start the game (Windows)
@@ -58,6 +62,25 @@ Coach keys during play:
 
 Manual rower keys (when one tile is set to Manual): **↑ ↓** rate, **← →** power, hold **E** for
 "easy", **R** to stop/start rowing. There are sliders in the bottom-right corner too.
+
+## Connecting a real PM5 (Bluetooth)
+
+1. Start the game with bots on ergs 2-4: open http://127.0.0.1:5173/?sim=2,3,4 in **Chrome or Edge**.
+2. Make sure the PM5 is not connected to anything else: close ErgData / the Concept2 app on your phone
+   (a PM5 talks to only one app at a time). Press a button on the PM5 to wake it.
+3. In the lobby, click **Connect erg** on tile 1. A box opens listing nearby devices: pick **PM5 4xxxxxxxx**
+   and click **Pair** / **Connect**.
+4. Row 3 strokes: the tile says **Ready!**. On the PM5 just use **Just Row**.
+5. If it drops out, the game tries to reconnect by itself for about a minute. If that fails, press
+   ESC to go to the lobby and click **Reconnect** on the tile.
+
+If Windows struggles with 4 ergs at the club, a cheap USB Bluetooth 5.x dongle usually fixes it.
+
+### Recording PM5 data (helps testing)
+
+Press **D**, click **Record PM5 packets**, row for about a minute (change your rate a few times, and stop
+for a bit), then click **Stop & save recording**. A `pm5-recording-….json` file is saved to Downloads.
+Put it in `tests/fixtures/` (renamed to start with `pm5-`) and the tests check it automatically.
 
 ## Address-bar switches
 

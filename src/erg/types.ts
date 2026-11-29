@@ -29,6 +29,8 @@ export interface StrokeEvent {
   powerW: number;
   paceS500: number;
   instRate: number;
+  /** The monitor's own averaged rate at the time of the stroke (lags 2-3 strokes). Real PM5 only. */
+  monitorRate?: number;
 }
 
 export type ErgStatus = 'disconnected' | 'connecting' | 'connected' | 'lost';

@@ -25,13 +25,14 @@ export function Live({ game }: { game: GameMachine }) {
           const pace = v.paceS500 ?? prev?.paceS500;
           const power = v.powerW ?? prev?.powerW;
           return (
-            <div key={slot} className={`lane ${v.status}`} style={colourVar(slot)}>
+            <div key={slot} className={`lane ${game.online[slot] ? v.status : 'lost'}`} style={colourVar(slot)}>
               <div className="lane-head">
                 <span className="dot" />
                 <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
                 <span className="nm">{p.names}</span>
               </div>
               {v.badge && <div className="lane-badge">✓ {v.badge}</div>}
+              {!game.online[slot] && <div className="lane-lost">📡 {t.lane.lost}<small>{t.lane.lostHint}</small></div>}
               {v.status === 'on' && (
                 <>
                   <span className="sparkle" style={{ left: '8%', top: '35%' }}>✨</span>

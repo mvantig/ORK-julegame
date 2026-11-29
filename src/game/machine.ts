@@ -41,11 +41,12 @@ export interface Settings {
   latencyMs: number;     // Bluetooth speaker delay; GO sound starts this much early
   layout: 'grid' | 'row';
   roundTypes: string[];
+  pm5SampleRate: '500ms' | '250ms';  // how often a PM5 sends status packets
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   length: 'session', difficulty: 'normal', voiceOn: true, musicOn: true,
-  voiceName: '', latencyMs: 200, layout: 'grid', roundTypes: ['hitTheRate'],
+  voiceName: '', latencyMs: 200, layout: 'grid', roundTypes: ['hitTheRate'], pm5SampleRate: '500ms',
 };
 
 export const AVATARS = ['reindeer', 'snowman', 'elf', 'gingerbread', 'penguin', 'santa', 'star', 'tree'];
@@ -95,6 +96,8 @@ export class GameMachine {
   gameDate = '';
 
   latest: Record<number, ErgSample | undefined> = {};
+  /** false while a slot's erg connection is lost (its lane shows "lost"; its strokes simply stop). */
+  online: Record<number, boolean> = { 1: true, 2: true, 3: true, 4: true };
   lastStroke: Record<number, StrokeEvent | undefined> = {};
 
   private effects: Effect[] = [];
@@ -172,6 +175,10 @@ export class GameMachine {
       s.joined = false;
       s.joinStrokes = 0;
     }
+  }
+
+  setOnline(slot: Slot, on: boolean) {
+    this.online[slot] = on;
   }
 
   updateSettings(patch: Partial<Settings>) {

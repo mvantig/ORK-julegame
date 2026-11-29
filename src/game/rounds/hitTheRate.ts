@@ -21,10 +21,11 @@ export function createHitTheRate(opts: { target?: number } = {}): RoundType {
   const state: Record<number, SlotState> = {};
 
   let nowMs = 0;
-  // We score on our own per-stroke rate (instRate), which reacts within one stroke.
-  // The monitor's averaged rate lags 2-3 strokes. (config.scoreOnInstRate; the PM5 option arrives in milestone 2.)
+  // We score on our own per-stroke rate (instRate = 60 / (drive + recovery)), which reacts within one
+  // stroke. The monitor's averaged rate lags 2-3 strokes; config.scoreOnInstRate = false switches to it.
   // Rounded to whole strokes per minute, so what players see on screen is exactly what is scored.
-  const rateOf = (e: StrokeEvent) => Math.round(e.instRate);
+  const rateOf = (e: StrokeEvent) =>
+    Math.round(config.scoreOnInstRate || e.monitorRate === undefined ? e.instRate : e.monitorRate);
 
   return {
     id: 'hitTheRate',

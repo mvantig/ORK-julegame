@@ -132,6 +132,9 @@ button, select, input { font: inherit; }
 .lane.on { border-color: var(--on); background: rgba(51, 209, 122, 0.16); box-shadow: 0 0 5vh rgba(51, 209, 122, 0.55), inset 0 0 3vh rgba(51, 209, 122, 0.25); }
 .lane.close { border-color: var(--close); background: rgba(245, 166, 35, 0.1); }
 .lane.idle { opacity: 0.6; }
+.lane.lost { border-color: var(--s1); border-style: dashed; }
+.lane-lost { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vh; background: rgba(11, 22, 51, 0.85); font-size: 4vh; z-index: 2; }
+.lane-lost small { font-size: 2.4vh; color: var(--muted); }
 .lane-head { display: flex; align-items: center; gap: 1.2vh; font-size: 3vh; }
 .lane-head .avatar { font-size: 4.5vh; }
 .lane-head .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -199,5 +202,5 @@ button, select, input { font: inherit; }
 .manual-panel .keys { color: var(--muted); font-size: 1.5vh; font-weight: 600; }
 .debug {
   position: fixed; left: 1vh; top: 1vh; z-index: 9; background: rgba(0, 0, 0, 0.8); color: #9f9;
-  font: 600 1.6vh/1.4 Consolas, monospace; padding: 1vh 1.5vh; border-radius: 1vh; white-space: pre;
+  font: 600 1.6vh/1.4 Consolas, monospace; padding: 1vh 1.5vh; border-radius: 1vh; white-space: pre; max-width: 98vw; overflow: hidden;
 }

@@ -33,6 +33,7 @@ export function App() {
     for (const s of flags.simSlots) g.setSlot(s as Slot, { mode: 'bot' });
     gameRef.current = g;
     ergsRef.current = new ErgManager(g);
+    ergsRef.current.sampleRate = g.settings.pm5SampleRate; // used when a PM5 connects
     ergsRef.current.sync();
   }
   const game = gameRef.current;
@@ -43,6 +44,7 @@ export function App() {
   const [jingleWanted, setJingleWanted] = useState(false);
 
   const changed = () => {
+    ergs.sampleRate = game.settings.pm5SampleRate;
     ergs.sync();
     save(game);
     setVoice(game.settings.voiceName);
@@ -151,7 +153,7 @@ export function App() {
   let screen: React.ReactNode;
   switch (game.phase) {
     case 'title': screen = <Title />; break;
-    case 'lobby': screen = <Lobby game={game} onChange={changed} />; break;
+    case 'lobby': screen = <Lobby game={game} ergs={ergs} onChange={changed} />; break;
     case 'settings': screen = <Settings game={game} onChange={changed} />; break;
     case 'intro': screen = <Intro game={game} />; break;
     case 'countdown': screen = <Countdown game={game} />; break;
@@ -174,7 +176,7 @@ export function App() {
         </div>
       )}
       {manual && <ManualPanel sim={manual} onChange={redraw} />}
-      {debug && <DebugOverlay game={game} ergs={ergs} now={performance.now()} />}
+      {debug && <DebugOverlay game={game} ergs={ergs} now={performance.now()} onChange={redraw} />}
       <div className="keys-hint">{t.keys}</div>
     </>
   );
