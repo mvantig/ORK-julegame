@@ -22,6 +22,7 @@ export const en = {
     pm5RowToJoin: (label: string) => `${label}: row 3 strokes to join`,
     connectFailed: (msg: string) => `Could not connect: ${msg}`,
     bot: 'Bot',
+    botCycleHint: 'Click again to change the bot: Beginner, Steady, Show-off',
     manual: 'Manual',
     off: 'Off',
     botKinds: { beginner: 'Beginner', steady: 'Steady', showoff: 'Show-off' } as Record<string, string>,
@@ -56,6 +57,14 @@ export const en = {
     on: 'On',
     off: 'Off',
     start: 'Press SPACE to start the game',
+  },
+  source: {
+    real: 'Real erg',
+    bot: 'Bot',
+    manual: 'Manual',
+    manualDetail: 'keyboard',
+    empty: 'Empty',
+    attempt: (n: number, of: number) => `Connecting… try ${n} of ${of}`,
   },
   lane: {
     lost: 'Connection lost',

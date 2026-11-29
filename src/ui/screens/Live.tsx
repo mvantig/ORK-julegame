@@ -3,8 +3,10 @@ import { formatSplit } from '../../erg/physics';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
 import { AVATAR_EMOJI, colourVar } from '../theme';
+import type { ErgManager } from '../../erg/manager';
+import { ErgId, SourceMini } from '../components/SourceBadge';
 
-export function Live({ game, onReconnect }: { game: GameMachine; onReconnect: (slot: 1 | 2 | 3 | 4) => void }) {
+export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: ErgManager; onReconnect: (slot: 1 | 2 | 3 | 4) => void }) {
   const r = game.round!;
   const left = game.liveRemainingS;
   const pct = (left / game.roundDurationS) * 100;
@@ -27,9 +29,10 @@ export function Live({ game, onReconnect }: { game: GameMachine; onReconnect: (s
           return (
             <div key={slot} className={`lane ${game.online[slot] ? v.status : 'lost'}`} style={colourVar(slot)}>
               <div className="lane-head">
-                <span className="dot" />
+                <span className="lane-num">{slot}</span>
                 <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
                 <span className="nm">{p.names}</span>
+                <SourceMini game={game} ergs={ergs} slot={slot} />
               </div>
               {v.badge && <div className="lane-badge">✓ {v.badge}</div>}
               {!game.online[slot] && (
@@ -53,6 +56,7 @@ export function Live({ game, onReconnect }: { game: GameMachine; onReconnect: (s
                 <span>{formatSplit(pace)}<small>/500</small></span>
                 <span>{power ?? '–'}<small>{t.round.watts}</small></span>
               </div>
+              <ErgId game={game} ergs={ergs} slot={slot} />
             </div>
           );
         })}

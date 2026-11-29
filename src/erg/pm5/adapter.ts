@@ -20,6 +20,10 @@ export interface RawPacket {
   hex: string;   // bytes as hex
 }
 
+/** How many times we try to open the Bluetooth connection before giving up (about 20 s). */
+export const CONNECT_ATTEMPTS = 6;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 const SUBSCRIBE = [PM5.GENERAL_STATUS, PM5.ADDITIONAL_STATUS_1, PM5.STROKE_DATA, PM5.ADDITIONAL_STROKE_DATA];
 
 export function bluetoothAvailable(): boolean {
@@ -31,6 +35,7 @@ export class Pm5BleAdapter implements ErgAdapter {
   label = 'PM5';
   error = '';
   connectMs = 0;                         // how long the last connection took
+  attempt = 0;                           // current connection try (0 = not trying)
   decoder: Pm5Decoder;
   /** Raw packet listeners (used by the recorder). */
   rawListeners: ((p: { c: string; hex: string; t: number }) => void)[] = [];
@@ -102,8 +107,38 @@ export class Pm5BleAdapter implements ErgAdapter {
     }
   }
 
+  /**
+   * Windows Bluetooth often fails the first GATT connection ("Connection attempt failed"),
+   * especially right after the chooser. So we try several times, with a growing pause,
+   * for about 20 seconds in total before giving up.
+   */
   private async setup() {
     const started = performance.now();
+    let lastError: unknown;
+    for (this.attempt = 1; this.attempt <= CONNECT_ATTEMPTS; this.attempt++) {
+      this.onStatusChange(); // show "attempt 2 of 6" on screen
+      try {
+        await this.setupOnce();
+        this.connectMs = performance.now() - started;
+        this.attempt = 0;
+        this.setStatus('connected');
+        return;
+      } catch (e) {
+        lastError = e;
+        console.warn(`[PM5] connect attempt ${this.attempt} failed`, e);
+        try {
+          this.device?.gatt?.disconnect(); // start clean on the next try
+        } catch {
+          /* ignore */
+        }
+        if (this.attempt < CONNECT_ATTEMPTS) await sleep(1000 * this.attempt);
+      }
+    }
+    this.attempt = 0;
+    throw lastError;
+  }
+
+  private async setupOnce() {
     const server = await this.device!.gatt!.connect();
     const rowing = await server.getPrimaryService(PM5.ROWING_SERVICE);
 
@@ -140,12 +175,11 @@ export class Pm5BleAdapter implements ErgAdapter {
       await ch.startNotifications();
       this.chars.push({ ch, fn });
     }
-    this.connectMs = performance.now() - started;
-    this.setStatus('connected');
   }
 
   private onDisconnected = () => {
     if (this.status === 'disconnected') return; // we disconnected on purpose
+    if (this.status === 'connecting') return; // a failed try inside setup(): it retries by itself
     this.setStatus('lost');
     this.scheduleRetry(1);
   };

@@ -6,6 +6,8 @@ import { SLOTS, type Slot } from '../../erg/types';
 import { AVATARS, type BotKind, type GameMachine, type SlotMode } from '../../game/machine';
 import { t } from '../../i18n';
 import { AVATAR_EMOJI, colourVar } from '../theme';
+import { ErgId, SourceBadge } from '../components/SourceBadge';
+import { CONNECT_ATTEMPTS } from '../../erg/pm5/adapter';
 
 interface Props {
   game: GameMachine;
@@ -43,7 +45,7 @@ export function Lobby({ game, ergs, onChange }: Props) {
           const mode = (m: SlotMode) => set(slot, { mode: m });
           const pm = ergs.pm5(slot);
           return (
-            <div key={slot} className={`tile ${p.joined ? 'joined' : ''} ${p.mode === 'off' ? 'off' : ''}`} style={colourVar(slot)}>
+            <div key={slot} className={`tile ${p.joined ? 'joined' : ''} ${p.mode === 'off' ? 'off' : ''} ${p.mode === 'pm5' ? 'real' : ''}`} style={colourVar(slot)}>
               <div className="tile-top">
                 <div className="slot-num">{slot}</div>
                 <button
@@ -60,12 +62,13 @@ export function Lobby({ game, ergs, onChange }: Props) {
                   onChange={(e) => set(slot, { names: e.target.value })}
                 />
               </div>
+              <SourceBadge game={game} ergs={ergs} slot={slot} />
               <div className="tile-status">
                 {p.mode === 'off' ? (
                   <span>{t.lobby.empty}</span>
                 ) : pm && pm.status !== 'connected' ? (
                   <>
-                    <span>{t.status[pm.status]}</span>
+                    <span>{pm.status === 'connecting' && pm.attempt > 0 ? t.source.attempt(pm.attempt, CONNECT_ATTEMPTS) : t.status[pm.status]}</span>
                     {pm.status === 'lost' && <button className="btn big gold" onClick={() => connect(slot)}>{t.lobby.reconnect}</button>}
                     {pm.status === 'disconnected' && <button className="btn big gold" onClick={() => connect(slot)}>{t.lobby.connectErg}</button>}
                     <span className="tile-hint">{t.lobby.pm5Hint}</span>
@@ -87,25 +90,29 @@ export function Lobby({ game, ergs, onChange }: Props) {
               {errors[slot] && <div className="tile-hint" style={{ color: 'var(--s1)' }}>{errors[slot]}</div>}
               <div className="tile-buttons">
                 <button className={`btn ${p.mode === 'off' ? 'active' : ''}`} onClick={() => mode('off')}>{t.lobby.off}</button>
-                {BOT_KINDS.map((k) => (
-                  <button
-                    key={k}
-                    className={`btn ${p.mode === 'bot' && p.botKind === k ? 'active' : ''}`}
-                    onClick={() => set(slot, { mode: 'bot', botKind: k })}
-                  >
-                    {t.lobby.bot}: {t.lobby.botKinds[k]}
-                  </button>
-                ))}
-                <button className={`btn ${p.mode === 'manual' ? 'active' : ''}`} onClick={() => mode('manual')}>{t.lobby.manual}</button>
+                {/* One Bot button: first click makes it a bot, next clicks cycle Beginner → Steady → Show-off. */}
+                <button
+                  className={`btn ${p.mode === 'bot' ? 'active' : ''}`}
+                  title={t.lobby.botCycleHint}
+                  onClick={() =>
+                    set(slot, p.mode === 'bot'
+                      ? { botKind: BOT_KINDS[(BOT_KINDS.indexOf(p.botKind) + 1) % BOT_KINDS.length], mode: 'bot' }
+                      : { mode: 'bot' })
+                  }
+                >
+                  🤖 {t.lobby.bot}{p.mode === 'bot' ? `: ${t.lobby.botKinds[p.botKind]} ↻` : ''}
+                </button>
+                <button className={`btn ${p.mode === 'manual' ? 'active' : ''}`} onClick={() => mode('manual')}>🎮 {t.lobby.manual}</button>
                 <button
                   className={`btn ${p.mode === 'pm5' ? 'active' : ''}`}
                   disabled={!bt}
                   title={bt ? t.lobby.pm5Hint : t.lobby.noBluetooth}
                   onClick={() => connect(slot)}
                 >
-                  {t.lobby.connectErg}
+                  🚣 {t.lobby.connectErg}
                 </button>
               </div>
+              <ErgId game={game} ergs={ergs} slot={slot} />
             </div>
           );
         })}

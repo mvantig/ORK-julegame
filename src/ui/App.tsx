@@ -157,7 +157,7 @@ export function App() {
     case 'settings': screen = <Settings game={game} onChange={changed} />; break;
     case 'intro': screen = <Intro game={game} />; break;
     case 'countdown': screen = <Countdown game={game} />; break;
-    case 'live': screen = <Live game={game} onReconnect={(slot) => void ergs.pm5(slot)?.reconnect().catch(() => {})} />; break;
+    case 'live': screen = <Live game={game} ergs={ergs} onReconnect={(slot) => void ergs.pm5(slot)?.reconnect().catch(() => {})} />; break;
     case 'result': screen = <Result game={game} key={`res-${game.roundIndex}`} />; break;
     case 'leaderboard': screen = <Leaderboard game={game} key={`lb-${game.roundIndex}`} />; break;
     case 'podium': screen = <Podium game={game} onAgain={() => { game.press('escape'); redraw(); }} />; break;
