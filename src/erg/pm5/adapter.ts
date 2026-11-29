@@ -41,6 +41,7 @@ export class Pm5BleAdapter implements ErgAdapter {
   private strokeCbs: ((e: StrokeEvent) => void)[] = [];
   private chars: { ch: BluetoothRemoteGATTCharacteristic; fn: () => void }[] = [];
   private retryTimer: number | null = null;
+  private rateChar: BluetoothRemoteGATTCharacteristic | null = null;
 
   constructor(public slot: Slot, private sampleRate: SampleRateKey = '500ms') {
     this.decoder = new Pm5Decoder(
@@ -72,9 +73,12 @@ export class Pm5BleAdapter implements ErgAdapter {
         filters: [{ namePrefix: 'PM5' }, { services: [PM5.DISCOVERY_SERVICE] }],
         optionalServices: [PM5.DEVICE_INFO_SERVICE, PM5.CONTROL_SERVICE, PM5.ROWING_SERVICE],
       });
-      this.device = device;
+      if (this.device && this.device !== device) this.releaseDevice(); // picked a different PM5: let the old one go
+      if (this.device !== device) {
+        this.device = device;
+        device.addEventListener('gattserverdisconnected', this.onDisconnected);
+      }
       this.label = device.name ?? 'PM5';
-      device.addEventListener('gattserverdisconnected', this.onDisconnected);
       await this.setup();
     } catch (e) {
       this.error = (e as Error).message ?? String(e);
@@ -105,9 +109,10 @@ export class Pm5BleAdapter implements ErgAdapter {
 
     // Sample rate: how often the status packets (0x0031/0x0032) arrive. Strokes always come per stroke.
     try {
-      const rate = await rowing.getCharacteristic(PM5.SAMPLE_RATE);
-      await rate.writeValue(new Uint8Array([SAMPLE_RATE[this.sampleRate]]));
+      this.rateChar = await rowing.getCharacteristic(PM5.SAMPLE_RATE);
+      await this.rateChar.writeValue(new Uint8Array([SAMPLE_RATE[this.sampleRate]]));
     } catch (e) {
+      this.rateChar = null;
       console.warn('[PM5] could not set sample rate, using the default (500 ms)', e);
     }
 
@@ -165,6 +170,34 @@ export class Pm5BleAdapter implements ErgAdapter {
   /** Called by the game loop so half-received strokes still fire after 300 ms. */
   step(nowMs: number) {
     this.decoder.tick(nowMs);
+  }
+
+  /** Change the sample rate; applied straight away if connected, and on every later (re)connect. */
+  async setSampleRate(key: SampleRateKey): Promise<void> {
+    if (key === this.sampleRate) return;
+    this.sampleRate = key;
+    if (this.status !== 'connected' || !this.rateChar) return;
+    try {
+      await this.rateChar.writeValue(new Uint8Array([SAMPLE_RATE[key]]));
+    } catch (e) {
+      console.warn('[PM5] could not change sample rate', e);
+    }
+  }
+
+  /** Stop listening to the current device and close its connection. */
+  private releaseDevice() {
+    const d = this.device;
+    if (!d) return;
+    d.removeEventListener('gattserverdisconnected', this.onDisconnected);
+    for (const { ch, fn } of this.chars) ch.removeEventListener('characteristicvaluechanged', fn);
+    this.chars = [];
+    this.rateChar = null;
+    try {
+      d.gatt?.disconnect();
+    } catch {
+      /* already gone */
+    }
+    this.device = null;
   }
 
   disconnect(): void {

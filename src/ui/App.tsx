@@ -44,7 +44,7 @@ export function App() {
   const [jingleWanted, setJingleWanted] = useState(false);
 
   const changed = () => {
-    ergs.sampleRate = game.settings.pm5SampleRate;
+    ergs.setSampleRate(game.settings.pm5SampleRate);
     ergs.sync();
     save(game);
     setVoice(game.settings.voiceName);

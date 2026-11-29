@@ -86,6 +86,12 @@ export class ErgManager {
     }
   }
 
+  /** Settings changed the PM5 update speed: tell every PM5 adapter, connected or not. */
+  setSampleRate(key: SampleRateKey) {
+    this.sampleRate = key;
+    for (const slot of SLOTS) void this.pm5(slot)?.setSampleRate(key);
+  }
+
   pm5(slot: Slot): Pm5BleAdapter | null {
     const a = this.adapters[slot];
     return a instanceof Pm5BleAdapter ? a : null;
