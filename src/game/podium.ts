@@ -1,6 +1,5 @@
 // Fun podium titles (spec 5.4). Every player gets exactly one, and every title is positive.
-// Milestone 1 has only rate rounds, so only the titles that make sense now are used;
-// the others (Split Sniper Elf, Ice Statue, ...) arrive with their round types.
+// Titles are handed out in order: each goes to the best player who does not have one yet.
 
 import type { Slot } from '../erg/types';
 import type { RoundRecord } from './machine';
@@ -18,8 +17,16 @@ export function assignTitles(
 ): Record<number, string> {
   const per = (slot: Slot) => history.map((h) => h.result.perSlot[slot]).filter(Boolean);
 
+  // Best average points in one kind of objective (null if that objective was not played).
+  const bestIn = (ids: string[]) => (s: Slot) =>
+    avg(history.filter((h) => ids.includes(h.roundId)).map((h) => h.result.perSlot[s]?.points ?? 0));
+
   const candidates: Candidate[] = [
-    { key: 'rateMaster', score: (s) => avg(per(s).map((r) => r.hitShare)) },
+    { key: 'statue', score: bestIn(['freeze']) },
+    { key: 'sniper', score: bestIn(['splitSniper']) },
+    { key: 'ghost', score: bestIn(['ghostRhythm', 'ghostCrew']) },
+    { key: 'chunk', score: bestIn(['chunkClub']) },
+    { key: 'rateMaster', score: (s) => avg(history.filter((h) => ['hitTheRate', 'rateLadder', 'pairRate', 'pairLadder'].includes(h.roundId)).map((h) => h.result.perSlot[s]?.hitShare ?? 0)) },
     {
       key: 'starter',
       score: (s) => {

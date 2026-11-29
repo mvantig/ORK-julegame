@@ -20,6 +20,7 @@ import { Lobby } from './screens/Lobby';
 import { Podium } from './screens/Podium';
 import { Result } from './screens/Result';
 import { Settings } from './screens/Settings';
+import { Sleigh, Warmup } from './screens/Breaks';
 import { Title } from './screens/Title';
 import { load, save } from './storage';
 
@@ -155,6 +156,8 @@ export function App() {
     case 'title': screen = <Title />; break;
     case 'lobby': screen = <Lobby game={game} ergs={ergs} onChange={changed} />; break;
     case 'settings': screen = <Settings game={game} onChange={changed} />; break;
+    case 'warmup': screen = <Warmup game={game} />; break;
+    case 'sleigh': screen = <Sleigh game={game} />; break;
     case 'intro': screen = <Intro game={game} />; break;
     case 'countdown': screen = <Countdown game={game} />; break;
     case 'live': screen = <Live game={game} ergs={ergs} onReconnect={(slot) => void ergs.pm5(slot)?.reconnect().catch(() => {})} />; break;

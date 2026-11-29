@@ -1,23 +1,27 @@
 // The game state machine. One object holds the whole game; the screen just draws it.
 //
-//   title → lobby → settings → [intro → countdown → live → result → leaderboard] x N → podium
+//   title → lobby → settings → warmup → [intro → countdown → live → result → (leaderboard)
+//                                         | sleigh break] x N → podium
 //
 // It is pure TypeScript: time comes in through tick(nowMs), strokes through stroke(e), and key
 // presses through press(key). Sounds and voice calls go out as "effects" that the browser layer
 // plays (drainEffects). This makes the whole game testable without a browser.
-// (Warm-up calibration and Sleigh breaks are added in milestone 3.)
 
 import { config } from '../config';
 import type { ErgSample, Intent, Slot, StrokeEvent } from '../erg/types';
 import { SLOTS } from '../erg/types';
 import { t } from '../i18n';
 import { createRound } from './rounds';
-import { streakBonus } from './scoring';
-import type { Baseline, Effect, RoundResult, RoundType } from './types';
+import { groupScores, streakBonus } from './scoring';
+import type { Baseline, Effect, ObjectiveLength, RoundResult, RoundType, ScoreMode } from './types';
 import { assignTitles } from './podium';
+import { computeBaseline, DEFAULT_BASELINE, personKey, personNames } from './baseline';
+import { leaderboardS, planFixed, planRandom, planSeconds, READY_SESSIONS, warmupS, type PlanItem } from './session';
+import { OBJECTIVES } from './rounds';
 
 export type Phase =
-  | 'title' | 'lobby' | 'settings' | 'intro' | 'countdown' | 'live' | 'result' | 'leaderboard' | 'podium';
+  | 'title' | 'lobby' | 'settings' | 'warmup' | 'intro' | 'countdown' | 'live' | 'result' | 'leaderboard'
+  | 'sleigh' | 'podium';
 
 export type SlotMode = 'off' | 'bot' | 'manual' | 'pm5';
 export type BotKind = 'beginner' | 'steady' | 'showoff';
@@ -30,33 +34,55 @@ export interface PlayerSlot {
   avatar: string;        // key from AVATARS
   joined: boolean;
   joinStrokes: number;
+  /** For a pair sharing an erg: which of the two is rowing now (0 or 1). Changes at each SWAP. */
+  rower: number;
+}
+
+/** A saved "My session": a named list of objective ids and 'sleigh'. */
+export interface SavedSession {
+  name: string;
+  items: string[];
 }
 
 export interface Settings {
-  length: 'quick' | 'session' | 'long';
+  /** Game length in minutes (5-30). The game fills it with objectives and ends with the podium on time. */
+  gameMinutes: number;
+  objectiveLength: ObjectiveLength;
+  /** 'random', 'mine' (My session), or a ready-made session id (see READY_SESSIONS). */
+  order: string;
+  /** Random sessions: a Sleigh break after this many objectives (0 = off). */
+  sleighEvery: number;
+  /** Objectives allowed in random sessions. */
+  pool: string[];
+  /** The list being built in "My session". */
+  myItems: string[];
+  mySessions: SavedSession[];
+  /** Warm-up at the start (measures everyone's normal stroke). */
+  warmup: boolean;
   difficulty: 'easy' | 'normal' | 'hard';
   voiceOn: boolean;
   musicOn: boolean;
   voiceName: string;     // '' = automatic
   latencyMs: number;     // Bluetooth speaker delay; GO sound starts this much early
   layout: 'grid' | 'row';
-  roundTypes: string[];
   pm5SampleRate: '500ms' | '250ms';  // how often a PM5 sends status packets
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  length: 'session', difficulty: 'normal', voiceOn: true, musicOn: true,
-  voiceName: '', latencyMs: 200, layout: 'grid', roundTypes: ['hitTheRate'], pm5SampleRate: '500ms',
+  gameMinutes: config.gameMinutes.default, objectiveLength: 'normal', order: 'random', sleighEvery: config.sleighEvery,
+  pool: OBJECTIVES.map((o) => o.id), myItems: [], mySessions: [], warmup: true,
+  difficulty: 'normal', voiceOn: true, musicOn: true,
+  voiceName: '', latencyMs: 200, layout: 'grid', pm5SampleRate: '500ms',
 };
 
 export const AVATARS = ['reindeer', 'snowman', 'elf', 'gingerbread', 'penguin', 'santa', 'star', 'tree'];
-const DEFAULT_BASELINE: Baseline = { splitS500: 130, powerW: 160 };
 
 /** One finished round, kept for the leaderboard, podium titles and CSV export. */
 export interface RoundRecord {
   index: number;
   roundId: string;
   roundName: string;
+  mode: ScoreMode;
   result: RoundResult;
   streakBonus: Record<number, number>;
   totalsAfter: Record<number, number>;
@@ -77,14 +103,19 @@ export class GameMachine {
   now = 0;
   paused = false;
   private pausedAt = 0;
+  /**
+   * Time spent paused during the current live objective. Rounds see a clock without the pauses
+   * (stroke times and "now" are shifted back by this), so their inner timetables never skip ahead.
+   */
+  private livePausedMs = 0;
 
   slots: PlayerSlot[];
   settings: Settings;
   fast: boolean;
   rng: () => number;
 
-  playlist: string[] = [];
-  roundIndex = -1;            // index into playlist
+  playlist: PlanItem[] = [];
+  roundIndex = -1;            // index into playlist (objectives and Sleigh breaks)
   round: RoundType | null = null;
   roundDurationS = 0;
   totals: Record<number, number> = {};
@@ -94,6 +125,10 @@ export class GameMachine {
   podiumStep = 0;             // 0 = nothing shown, 1 = 3rd, 2 = 2nd, 3 = 1st
   titles: Record<number, string> = {};
   gameDate = '';
+  /** Everyone's warm-up numbers, per person (key "slot:person", see personKey). */
+  baselines: Record<string, Baseline> = {};
+  private warmStrokes: Record<string, StrokeEvent[]> = {};
+  private warmSwapped = false;
 
   latest: Record<number, ErgSample | undefined> = {};
   /** false while a slot's erg connection is lost (its lane shows "lost"; its strokes simply stop). */
@@ -110,7 +145,7 @@ export class GameMachine {
     this.settings = { ...DEFAULT_SETTINGS, ...opts.settings };
     this.slots = SLOTS.map((slot, i) => ({
       slot, mode: 'off', botKind: (['steady', 'beginner', 'showoff', 'steady'] as BotKind[])[i],
-      names: `Player ${slot}`, avatar: AVATARS[i], joined: false, joinStrokes: 0,
+      names: `Player ${slot}`, avatar: AVATARS[i], joined: false, joinStrokes: 0, rower: 0,
       ...(opts.initialSlots?.[i] ?? {}),
     }));
   }
@@ -131,9 +166,45 @@ export class GameMachine {
     const now = this.paused ? this.pausedAt : this.now;
     return Math.max(0, (now - this.phaseStartMs) / 1000);
   }
-  /** Total rounds in this game. */
+  /** Number of objectives in this game (Sleigh breaks not counted). */
   get roundCount(): number {
-    return this.playlist.length;
+    return this.playlist.filter((i) => i.kind === 'objective').length;
+  }
+  /** 1-based number of the current objective. */
+  get objectiveNumber(): number {
+    return this.playlist.slice(0, this.roundIndex + 1).filter((i) => i.kind === 'objective').length;
+  }
+  get currentItem(): PlanItem | undefined {
+    return this.playlist[this.roundIndex];
+  }
+  /** Is this the last objective of the game? */
+  get isLastObjective(): boolean {
+    return !this.playlist.slice(this.roundIndex + 1).some((i) => i.kind === 'objective');
+  }
+
+  /** The people on a slot: one name, or two for a pair sharing an erg. */
+  persons(slot: Slot): string[] {
+    return personNames(this.slotInfo(slot).names);
+  }
+  /** Name of whoever is rowing on this slot right now. */
+  rowerName(slot: Slot): string {
+    const p = this.persons(slot);
+    return p[this.slotInfo(slot).rower % p.length];
+  }
+  isPair(slot: Slot): boolean {
+    return this.persons(slot).length > 1;
+  }
+  /** The warm-up numbers of whoever is rowing on this slot now. */
+  baselineFor(slot: Slot): Baseline {
+    const info = this.slotInfo(slot);
+    return this.baselines[personKey(slot, info.rower % this.persons(slot).length)] ?? DEFAULT_BASELINE;
+  }
+  /** Seconds the warm-up lasts in this game. */
+  get warmupDurationS(): number {
+    return warmupS(this.gameMinutes) / (this.fast ? config.fastFactor : 1);
+  }
+  get sleighDurationS(): number {
+    return config.timing.sleighS / (this.fast ? config.fastFactor : 1);
   }
 
   private emit(e: Effect) {
@@ -160,9 +231,12 @@ export class GameMachine {
     return r;
   }
 
-  /** What bots should do right now. */
-  intent(): Intent {
-    if (this.phase === 'live' && this.round && !this.paused) return this.round.intent();
+  /** What bots on this slot should do right now. */
+  intent(slot: Slot = 1): Intent {
+    if (this.paused) return {};
+    if (this.phase === 'live' && this.round) return this.round.intent(slot);
+    if (this.phase === 'warmup') return { targetRate: 20 };
+    if (this.phase === 'sleigh') return { targetRate: 18, pressure: 0.5 };
     return {};
   }
 
@@ -171,6 +245,7 @@ export class GameMachine {
   setSlot(slot: Slot, patch: Partial<PlayerSlot>) {
     const s = this.slotInfo(slot);
     Object.assign(s, patch);
+    this.preparedPlan = null; // names or players changed: plan again
     if (patch.mode !== undefined) {
       s.joined = false;
       s.joinStrokes = 0;
@@ -183,6 +258,13 @@ export class GameMachine {
 
   updateSettings(patch: Partial<Settings>) {
     Object.assign(this.settings, patch);
+    this.preparedPlan = null; // the settings screen draws a new plan
+  }
+
+  /** The plan shown on the settings screen; the game then plays exactly this one. */
+  preparedPlan: PlanItem[] | null = null;
+  preparePlan(): PlanItem[] {
+    return (this.preparedPlan ??= this.plan());
   }
 
   sample(s: ErgSample) {
@@ -200,6 +282,7 @@ export class GameMachine {
         info.joinStrokes++;
         if (info.joinStrokes >= config.joinStrokes) {
           info.joined = true;
+          this.preparedPlan = null; // the roster changed: plan again
           this.emit({ kind: 'sfx', name: 'pop' });
         }
       }
@@ -207,7 +290,11 @@ export class GameMachine {
     }
     if (!info.joined) return;
     this.strokesTotal[e.slot] = (this.strokesTotal[e.slot] ?? 0) + 1;
-    if (this.phase === 'live' && this.round && !this.paused) this.round.onStroke(e);
+    if (this.phase === 'warmup' && !this.paused) this.warmupStroke(e);
+    if (this.phase === 'live' && this.round && !this.paused) {
+      const shift = this.livePausedMs;
+      this.round.onStroke(shift ? { ...e, t: e.t - shift, catchT: e.catchT !== undefined ? e.catchT - shift : undefined } : e);
+    }
   }
 
   press(key: 'space' | 'pause' | 'skip' | 'escape') {
@@ -224,13 +311,14 @@ export class GameMachine {
   }
 
   private togglePause() {
-    if (!['intro', 'countdown', 'live', 'result', 'leaderboard'].includes(this.phase)) return;
+    if (!['warmup', 'intro', 'countdown', 'live', 'result', 'leaderboard', 'sleigh'].includes(this.phase)) return;
     if (!this.paused) {
       this.paused = true;
       this.pausedAt = this.now;
     } else {
       // Shift the screen's start time so the timer continues where it stopped.
       this.phaseStartMs += this.now - this.pausedAt;
+      if (this.phase === 'live') this.livePausedMs += this.now - this.pausedAt;
       this.paused = false;
     }
   }
@@ -245,6 +333,11 @@ export class GameMachine {
         return;
       case 'settings':
         return this.startGame();
+      case 'warmup':
+        // SPACE or S ends the warm-up early; whoever has too few strokes gets default numbers.
+        return this.endWarmup();
+      case 'sleigh':
+        return this.nextRound();
       case 'intro':
         return this.go('countdown');
       case 'countdown':
@@ -254,7 +347,7 @@ export class GameMachine {
         if (skip) this.endRound();
         return;
       case 'result':
-        return this.go('leaderboard');
+        return this.afterResult();
       case 'leaderboard':
         return this.nextRound();
       case 'podium':
@@ -269,10 +362,35 @@ export class GameMachine {
 
   // ---------- flow ----------
 
+  /** The playlist the settings would give right now (also used by the settings screen for its time). */
+  plan(): PlanItem[] {
+    const s = this.settings;
+    const players = this.activeSlots.length ? this.activeSlots : ([1] as Slot[]);
+    const minutes = this.gameMinutes;
+    if (s.order === 'mine' && s.myItems.length) return planFixed(s.myItems, { players, minutes, rng: this.rng });
+    if (READY_SESSIONS[s.order]) return planFixed(READY_SESSIONS[s.order], { players, minutes, rng: this.rng });
+    return planRandom({
+      minutes, length: s.objectiveLength, pool: s.pool, players, sleighEvery: s.sleighEvery, rng: this.rng,
+    });
+  }
+
+  /**
+   * The game length that sets the warm-up and leaderboard rules. Random: the slider.
+   * Ready-made sessions are 10-minute games. My session: worked out from the list itself.
+   */
+  get gameMinutes(): number {
+    const s = this.settings;
+    if (READY_SESSIONS[s.order]) return 10;
+    if (s.order === 'mine' && s.myItems.length) {
+      const full = planSeconds(planFixed(s.myItems, { players: [1], minutes: 30, rng: () => 0 }), s.objectiveLength, 30);
+      return full / 60 <= 11 ? 10 : 20;
+    }
+    return s.gameMinutes;
+  }
+
   startGame() {
-    const n = config.lengths[this.settings.length] ?? 6;
-    const types = this.settings.roundTypes.length ? this.settings.roundTypes : ['hitTheRate'];
-    this.playlist = Array.from({ length: n }, (_, i) => types[i % types.length]);
+    this.playlist = this.preparedPlan ?? this.plan();
+    this.preparedPlan = null;
     this.roundIndex = -1;
     this.history = [];
     this.totals = {};
@@ -280,25 +398,91 @@ export class GameMachine {
     this.strokesTotal = {};
     this.titles = {};
     this.gameDate = new Date().toISOString();
+    this.baselines = {};
+    this.warmStrokes = {};
     for (const s of this.activeSlots) {
       this.totals[s] = 0;
       this.streaks[s] = 0;
       this.strokesTotal[s] = 0;
+      this.slotInfo(s).rower = 0;
+    }
+    if (this.settings.warmup) this.go('warmup');
+    else this.nextRound();
+  }
+
+  // ---------- warm-up ----------
+
+  /** Warm-up strokes are kept per person. Strokes in the first few seconds of each turn are skipped. */
+  private warmupStroke(e: StrokeEvent) {
+    const half = this.warmupHalfMs();
+    const turnStart = this.phaseStartMs + (this.warmSwapped && this.isPair(e.slot) ? half : 0);
+    const settle = Math.min(10_000, half * 0.25);
+    if (e.t < turnStart + settle) return;
+    const info = this.slotInfo(e.slot);
+    const key = personKey(e.slot, info.rower % this.persons(e.slot).length);
+    (this.warmStrokes[key] ??= []).push(e);
+  }
+  private warmupHalfMs() {
+    return (this.warmupDurationS * 1000) / 2;
+  }
+  /** Has the halfway SWAP of the warm-up happened? */
+  get warmupSwapped(): boolean {
+    return this.warmSwapped;
+  }
+  get anyPairs(): boolean {
+    return this.activeSlots.some((s) => this.isPair(s));
+  }
+
+  private endWarmup() {
+    for (const slot of this.activeSlots) {
+      this.persons(slot).forEach((_, i) => {
+        const key = personKey(slot, i);
+        this.baselines[key] = computeBaseline(this.warmStrokes[key] ?? []);
+      });
     }
     this.nextRound();
   }
 
+  // ---------- objectives and breaks ----------
+
   private nextRound() {
     this.roundIndex++;
-    if (this.roundIndex >= this.playlist.length) return this.go('podium');
-    this.round = createRound(this.playlist[this.roundIndex]);
+    const item = this.playlist[this.roundIndex];
+    if (!item) return this.go('podium');
+    if (item.kind === 'sleigh') {
+      this.round = null;
+      return this.go('sleigh');
+    }
+    this.round = createRound(item.id, this.settings.objectiveLength);
     this.roundDurationS = this.round.durationS / (this.fast ? config.fastFactor : 1);
     this.go('intro');
+  }
+
+  /** After the result: the leaderboard, unless this short game skips it this time. */
+  private afterResult() {
+    const item = this.currentItem;
+    if (this.isLastObjective || (item?.kind === 'objective' && item.leaderboard)) return this.go('leaderboard');
+    return this.nextRound();
+  }
+
+  /** Groups for the current objective (team: everybody; pairs: two pairs). */
+  get groups(): Slot[][] | undefined {
+    const it = this.currentItem;
+    return it?.kind === 'objective' ? it.groups : undefined;
+  }
+  /** "Pair A" / "Pair B" / "Crew" for a slot in the current objective. */
+  groupName(slot: Slot): string | undefined {
+    const g = this.groups;
+    if (!g || !this.round || this.round.mode === 'solo' || this.round.mode === 'versus') return undefined;
+    const i = g.findIndex((m) => m.includes(slot));
+    if (i < 0) return undefined;
+    return this.round.mode === 'team' ? t.groups.crew : t.groups.pair(i);
   }
 
   private endRound() {
     if (!this.round) return;
     const result = this.round.result();
+    this.applyGroups(result);
     const ranksBefore = this.ranks();
     const bonus: Record<number, number> = {};
     for (const s of this.activeSlots) {
@@ -309,7 +493,7 @@ export class GameMachine {
       this.totals[s] = (this.totals[s] ?? 0) + r.points + bonus[s];
     }
     this.history.push({
-      index: this.roundIndex, roundId: this.round.id, roundName: this.round.name, result,
+      index: this.objectiveNumber - 1, roundId: this.round.id, roundName: this.round.name, mode: this.round.mode, result,
       streakBonus: bonus, totalsAfter: { ...this.totals }, ranksBefore, ranksAfter: this.ranks(),
     });
     this.emit({ kind: 'voice', text: t.voice.timeUp, interrupt: true });
@@ -317,10 +501,47 @@ export class GameMachine {
     this.go('result');
   }
 
+  /** Team and pairs objectives: half your own points plus half your group's average. */
+  private applyGroups(result: RoundResult) {
+    const mode = this.round?.mode;
+    const groups = this.groups;
+    if ((mode !== 'team' && mode !== 'pairs') || !groups?.length) return;
+    const own = Object.fromEntries(Object.entries(result.perSlot).map(([s, r]) => [s, r.points]));
+    const named = groups.map((members, i) => ({ name: mode === 'team' ? t.groups.crew : t.groups.pair(i), members }));
+    const g = groupScores(own, named, mode);
+    for (const [s, r] of Object.entries(result.perSlot)) {
+      r.points = g.points[Number(s)] ?? r.points;
+      r.teamPoints = g.team[Number(s)];
+    }
+    result.groups = g.groups.map((x) => ({ ...x, members: x.members as Slot[] }));
+  }
+
   private onEnter(phase: Phase) {
     switch (phase) {
+      case 'warmup':
+        this.warmSwapped = false;
+        this.emit({ kind: 'music', level: 'normal' });
+        this.emit({ kind: 'voice', text: this.anyPairs ? t.voice.warmupPairs : t.voice.warmup });
+        return;
+      case 'sleigh': {
+        // SWAP: on every slot with two names, the other person takes over.
+        let swapped = false;
+        for (const s of this.activeSlots) {
+          if (this.isPair(s)) {
+            this.slotInfo(s).rower = (this.slotInfo(s).rower + 1) % 2;
+            swapped = true;
+          }
+        }
+        this.emit({ kind: 'sfx', name: 'bells' });
+        this.emit({ kind: 'music', level: 'normal' });
+        this.emit({ kind: 'voice', text: swapped ? t.voice.sleighSwap : t.voice.sleigh });
+        return;
+      }
       case 'lobby':
         this.emit({ kind: 'music', level: 'normal' });
+        return;
+      case 'settings':
+        this.preparedPlan = null; // players may have changed
         return;
       case 'intro':
         this.emit({ kind: 'sfx', name: 'whoosh' });
@@ -332,13 +553,15 @@ export class GameMachine {
         this.goPlayed = false;
         return;
       case 'live':
+        this.livePausedMs = 0;
         if (!this.goPlayed) this.emit({ kind: 'sfx', name: 'go' });
         this.round!.start({
           slots: this.activeSlots,
-          baselines: Object.fromEntries(this.activeSlots.map((s) => [s, DEFAULT_BASELINE])),
+          baselines: Object.fromEntries(this.activeSlots.map((s) => [s, this.baselineFor(s)])),
           tolerance: this.tolerance,
           closeBand: config.closeBandSpm,
           durationS: this.roundDurationS,
+          timeScale: this.roundDurationS / this.round!.durationS,
           startMs: this.now,
           rng: this.rng,
           emit: (e) => this.emit(e),
@@ -367,6 +590,20 @@ export class GameMachine {
     const tm = config.timing;
 
     switch (this.phase) {
+      case 'warmup': {
+        // Pairs: the first person warms up for half the time, then SWAP.
+        if (!this.warmSwapped && this.anyPairs && el * 1000 >= this.warmupHalfMs()) {
+          this.warmSwapped = true;
+          for (const s of this.activeSlots) if (this.isPair(s)) this.slotInfo(s).rower = 1;
+          this.emit({ kind: 'sfx', name: 'bells' });
+          this.emit({ kind: 'voice', text: t.voice.warmupSwap });
+        }
+        if (el >= this.warmupDurationS) this.endWarmup();
+        break;
+      }
+      case 'sleigh':
+        if (el >= this.sleighDurationS) this.nextRound();
+        break;
       case 'intro':
         if (el >= tm.introS) this.go('countdown');
         break;
@@ -385,14 +622,14 @@ export class GameMachine {
         break;
       }
       case 'live':
-        this.round?.onTick(nowMs);
-        if (el >= this.roundDurationS) this.endRound();
+        this.round?.onTick(nowMs - this.livePausedMs);
+        if (el >= this.roundDurationS || this.round?.done?.()) this.endRound();
         break;
       case 'result':
-        if (el >= tm.resultS) this.go('leaderboard');
+        if (el >= tm.resultS) this.afterResult();
         break;
       case 'leaderboard':
-        if (el >= tm.leaderboardS) this.nextRound();
+        if (el >= leaderboardS(this.gameMinutes)) this.nextRound();
         break;
       case 'podium': {
         const step = Math.min(3, Math.floor(el / tm.podiumStepS));

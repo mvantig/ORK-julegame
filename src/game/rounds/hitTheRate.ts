@@ -7,32 +7,28 @@ import { config } from '../../config';
 import { t } from '../../i18n';
 import { numberWords } from '../words';
 import { livePoints, rateStatus, scoreRateStretch, withParticipation } from '../scoring';
-import type { LaneView, RoundContext, RoundResult, RoundType } from '../types';
+import type { LaneView, RoundContext, RoundOptions, RoundResult, RoundType } from '../types';
+import { isFresh, lengthS, rateGauge, rateOf } from './common';
 
 interface SlotState {
   strokes: { t: number; rate: number }[];
   last?: StrokeEvent;
 }
 
-export function createHitTheRate(opts: { target?: number } = {}): RoundType {
+export function createHitTheRate(opts: Partial<RoundOptions> & { target?: number } = {}): RoundType {
   const cfg = config.rounds.hitTheRate;
   let ctx: RoundContext;
   let target = opts.target ?? 22;
   const state: Record<number, SlotState> = {};
-
   let nowMs = 0;
-  // We score on our own per-stroke rate (instRate = 60 / (drive + recovery)), which reacts within one
-  // stroke. The monitor's averaged rate lags 2-3 strokes; config.scoreOnInstRate = false switches to it.
-  // Rounded to whole strokes per minute, so what players see on screen is exactly what is scored.
-  const rateOf = (e: StrokeEvent) =>
-    Math.round(config.scoreOnInstRate || e.monitorRate === undefined ? e.instRate : e.monitorRate);
 
   return {
     id: 'hitTheRate',
     name: t.hitTheRate.name,
     rule: t.hitTheRate.rule,
     icon: '🎯',
-    durationS: cfg.durationS,
+    durationS: lengthS(cfg.durationS, opts.length ?? 'normal'),
+    mode: 'solo',
 
     start(c) {
       ctx = c;
@@ -66,17 +62,15 @@ export function createHitTheRate(opts: { target?: number } = {}): RoundType {
     liveView(slot: Slot): LaneView {
       const s = state[slot];
       const last = s?.last;
-      // A lane goes idle if no stroke for 5 s.
-      const fresh = !!last && nowMs - last.t < 5000;
+      const fresh = isFresh(last, nowMs);
+      const rate = fresh ? rateOf(last) : undefined;
       const score = s ? scoreRateStretch(s.strokes, ctx.startMs, target, ctx.tolerance, cfg.reactionZeroS) : null;
       return {
-        rate: fresh ? rateOf(last!) : undefined,
-        paceS500: fresh ? last!.paceS500 : undefined,
-        powerW: fresh ? last!.powerW : undefined,
-        status: fresh ? rateStatus(rateOf(last!), target, ctx.tolerance, ctx.closeBand) : 'idle',
+        rate,
+        status: rate !== undefined ? rateStatus(rate, target, ctx.tolerance, ctx.closeBand) : 'idle',
         badge: score && score.reactionS !== null ? t.round.hitIn(score.reactionS) : undefined,
         points: score ? livePoints(score, nowMs, ctx.startMs + ctx.durationS * 1000, cfg.reactionZeroS) : 0,
-        gauge: { value: fresh ? rateOf(last!) : undefined, target, tolerance: ctx.tolerance, closeBand: ctx.closeBand },
+        gauge: rateGauge(rate, target, ctx.tolerance, ctx.closeBand),
       };
     },
 

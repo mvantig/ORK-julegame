@@ -20,15 +20,22 @@ export function DebugOverlay({ game, ergs, now, onChange }: { game: GameMachine;
     const age = pk?.lastT ? ((now - pk.lastT) / 1000).toFixed(1) + 's' : '-';
     lines.push(
       `#${slot} ${a ? `${a.label} [${a.status}]` : 'none'}  pkts=${pk?.count ?? 0} (${(pk?.perSecond ?? 0).toFixed(1)}/s) age=${age}` +
-        (a instanceof Pm5BleAdapter ? ` ble=${a.decoder.stats.packets} bad=${a.decoder.stats.bad} connect=${(a.connectMs / 1000).toFixed(1)}s${a.error ? ' err=' + a.error : ''}` : ''),
+        (a instanceof Pm5BleAdapter ? ` ble=${a.decoder.stats.packets} bad=${a.decoder.stats.bad} jitter=±${a.decoder.stats.jitterMs.toFixed(0)}ms connect=${(a.connectMs / 1000).toFixed(1)}s${a.error ? ' err=' + a.error : ''}` : ''),
     );
     if (a)
       lines.push(
         `    pm5Rate=${s?.strokeRate ?? '-'} instRate=${st ? st.instRate.toFixed(1) : '-'} drive=${st?.driveTimeS.toFixed(2) ?? '-'}s ` +
           `rec=${st?.recoveryTimeS.toFixed(2) ?? '-'}s P=${st?.powerW ?? '-'}W pace=${st?.paceS500.toFixed(1) ?? '-'} ` +
-          `strokes=${st?.strokeCount ?? 0} state=${s?.strokeState ?? '-'} hr=${s?.heartRate ?? '-'} dist=${s?.distanceM.toFixed(0) ?? '-'}m`,
+          `strokes=${st?.strokeCount ?? 0} len=${st?.driveLengthM?.toFixed(2) ?? '-'}m peak=${st?.peakForceLbf?.toFixed(0) ?? '-'}lbf drag=${s?.dragFactor ?? '-'} state=${s?.strokeState ?? '-'} hr=${s?.heartRate ?? '-'} dist=${s?.distanceM.toFixed(0) ?? '-'}m`,
       );
   }
+  // Sync timing check: how far apart were everyone's most recent catches (strokes in the last 1.5 s)?
+  const catches = ([1, 2, 3, 4] as const)
+    .map((s) => game.lastStroke[s])
+    .filter((e) => e && now - e.t < 4000)
+    .map((e) => e!.catchT ?? e!.t);
+  const recent = catches.filter((c) => Math.max(...catches) - c < 1500);
+  lines.push(t.debug.sync(recent.length >= 2 ? Math.max(...recent) - Math.min(...recent) : null));
   if (ergs.recorder.active) lines.push(`REC ● ${ergs.recorder.packets.length} packets`);
   const toggle = () => {
     const r = ergs.toggleRecording();

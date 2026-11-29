@@ -17,6 +17,8 @@ export interface ErgSample {
   strokeCount?: number;
   strokeState?: number;
   heartRate?: number;
+  /** Damper setting as the PM5 measures it (higher = heavier). Lets the lobby warn when ergs differ a lot. */
+  dragFactor?: number;
 }
 
 /** Fires once per stroke. */
@@ -31,6 +33,14 @@ export interface StrokeEvent {
   instRate: number;
   /** The monitor's own averaged rate at the time of the stroke (lags 2-3 strokes). Real PM5 only. */
   monitorRate?: number;
+  // Extra per-stroke values from the PM5 (packet 0x0035). Used by technique objectives and baselines.
+  driveLengthM?: number;     // how far the handle travelled in the drive
+  strokeDistanceM?: number;  // distance the "boat" moved during this stroke
+  peakForceLbf?: number;     // peak handle force (pounds-force, as the PM5 sends it)
+  avgForceLbf?: number;
+  workJ?: number;            // work done in this stroke (joules)
+  /** Best guess of the moment of the catch (ms), for checking whether rowers are in time with each other. */
+  catchT?: number;
 }
 
 export type ErgStatus = 'disconnected' | 'connecting' | 'connected' | 'lost';
@@ -51,4 +61,10 @@ export interface ErgAdapter {
 export interface Intent {
   targetRate?: number;
   easy?: boolean;
+  /** Pressure as a share of the rower's own normal power: 0.5 light, 0.75 half, 1.05 full, 1.15 strong. */
+  pressure?: number;
+  /** Wanted recovery time divided by drive time (2 = "slow slide"). */
+  ratio?: number;
+  /** Pause at hands away (adds about 2 s to the recovery). */
+  pause?: boolean;
 }

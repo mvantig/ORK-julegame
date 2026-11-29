@@ -120,11 +120,10 @@ export class ErgManager {
 
   /** Advance simulated rowers to nowMs, tell bots what the round is calling, and keep stats. */
   step(nowMs: number) {
-    const intent = this.game.intent();
     for (const slot of SLOTS) {
       const a = this.adapters[slot];
       if (a instanceof SimulatedErgAdapter) {
-        a.setIntent(intent, nowMs);
+        a.setIntent(this.game.intent(slot), nowMs);
         a.step(nowMs);
       } else if (a instanceof Pm5BleAdapter) {
         a.step(nowMs);

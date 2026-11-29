@@ -19,12 +19,14 @@ interface Personality {
   overshoot: [number, number]; // extra spm added on top of the call (show-off)
   wobble: number;              // how much the rate wanders around the aim (spm)
   maxChangePerStroke: number;  // how quickly the rower can change rate (spm per stroke)
+  driveLengthM: number;        // typical handle travel per drive
+  pressureFollow: number;      // 1 = follows pressure calls exactly, 0 = ignores them (always pulls hard)
 }
 
 export const PERSONALITIES: Record<BotKind, Personality> = {
-  beginner: { cruiseRate: 20, basePowerW: 110, reactionS: [2, 5], missChance: 0.12, overshoot: [0, 0], wobble: 1.2, maxChangePerStroke: 1.5 },
-  steady:   { cruiseRate: 20, basePowerW: 170, reactionS: [1, 3], missChance: 0.0,  overshoot: [0, 0], wobble: 0.35, maxChangePerStroke: 2.5 },
-  showoff:  { cruiseRate: 23, basePowerW: 260, reactionS: [0.5, 1.5], missChance: 0.0, overshoot: [1.5, 3.5], wobble: 0.8, maxChangePerStroke: 3.5 },
+  beginner: { cruiseRate: 20, basePowerW: 110, reactionS: [2, 5], missChance: 0.12, overshoot: [0, 0], wobble: 1.2, maxChangePerStroke: 1.5, driveLengthM: 1.28, pressureFollow: 0.8 },
+  steady:   { cruiseRate: 20, basePowerW: 170, reactionS: [1, 3], missChance: 0.0,  overshoot: [0, 0], wobble: 0.35, maxChangePerStroke: 2.5, driveLengthM: 1.45, pressureFollow: 1 },
+  showoff:  { cruiseRate: 23, basePowerW: 260, reactionS: [0.5, 1.5], missChance: 0.0, overshoot: [1.5, 3.5], wobble: 0.8, maxChangePerStroke: 3.5, driveLengthM: 1.38, pressureFollow: 0.3 },
 };
 
 export class SimulatedErgAdapter implements ErgAdapter {
@@ -48,6 +50,12 @@ export class SimulatedErgAdapter implements ErgAdapter {
   private pendingAim: { rate: number; at: number } | null = null;
   private easyAt: number | null = null;
   private easyNow = false;
+  private pressure = 1;           // share of own normal power the bot is pulling now
+  private pendingPressure: { p: number; at: number } | null = null;
+  private ratio: number | undefined;
+  private pause = false;
+  /** Damper setting of this pretend erg, so the lobby's drag factor check has something to show. */
+  dragFactor: number;
   private lastIntent: Intent = {};
   private strokeCount = 0;
   private distanceM = 0;
@@ -63,6 +71,7 @@ export class SimulatedErgAdapter implements ErgAdapter {
     this.label = mode === 'manual' ? 'Manual' : `Bot (${mode})`;
     this.rate = this.p.cruiseRate;
     this.aim = this.p.cruiseRate;
+    this.dragFactor = Math.round(this.rand(115, 128));
   }
 
   async connect(): Promise<void> {
@@ -95,6 +104,14 @@ export class SimulatedErgAdapter implements ErgAdapter {
       const over = intent.targetRate ? this.rand(...this.p.overshoot) : 0;
       this.pendingAim = { rate: goal + over, at: nowMs + delayS * 1000 };
     }
+    if (intent.pressure !== prev.pressure) {
+      // Show-offs pull hard whatever is called; others follow the call (with the same reaction delay).
+      const wanted = intent.pressure ?? 1;
+      const p = 1 + (wanted - 1) * this.p.pressureFollow;
+      this.pendingPressure = { p: Math.max(p, wanted > 1 ? wanted : p), at: nowMs + this.rand(...this.p.reactionS) * 1000 };
+    }
+    this.ratio = intent.ratio;
+    this.pause = !!intent.pause;
     if (intent.easy && !prev.easy) this.easyAt = nowMs + this.rand(...this.p.reactionS) * 1000;
     if (!intent.easy) {
       this.easyAt = null;
@@ -142,6 +159,10 @@ export class SimulatedErgAdapter implements ErgAdapter {
         this.pendingAim = null;
       }
       if (this.easyAt !== null && t >= this.easyAt) this.easyNow = true;
+      if (this.pendingPressure && t >= this.pendingPressure.at) {
+        this.pressure = this.pendingPressure.p;
+        this.pendingPressure = null;
+      }
 
       // Beginners drift slowly around their aim; everyone has some stroke-to-stroke noise.
       this.drift = Math.max(-2, Math.min(2, this.drift * 0.85 + this.rand(-1, 1) * this.p.wobble * 0.6));
@@ -149,21 +170,32 @@ export class SimulatedErgAdapter implements ErgAdapter {
       const delta = Math.max(-this.p.maxChangePerStroke, Math.min(this.p.maxChangePerStroke, wanted - this.rate));
       this.rate = Math.max(14, Math.min(40, this.rate + delta));
       rate = this.rate + this.rand(-1, 1) * this.p.wobble * 0.5;
-      power = this.p.basePowerW * Math.pow(rate / 20, 1.5) * this.rand(0.95, 1.05);
+      power = this.p.basePowerW * Math.pow(rate / 20, 1.5) * this.pressure * this.rand(0.95, 1.05);
       if (this.easyNow) {
         power *= 0.15;
         rate = Math.max(14, rate - 4);
       }
     }
 
-    const cycleS = 60 / rate;
-    const driveTimeS = Math.max(0.6, Math.min(1.05, 1.0 - (rate - 18) * 0.012 + this.rand(-0.04, 0.04)));
-    const recoveryTimeS = Math.max(0.3, cycleS - driveTimeS);
-    const instRate = 60 / (driveTimeS + recoveryTimeS);
+    // Harder pulls make the drive a little quicker; a pause or a slow slide makes the recovery longer.
+    const driveTimeS = Math.max(0.6, Math.min(1.05,
+      1.0 - (rate - 18) * 0.012 - (this.pressure - 1) * 0.08 + this.rand(-0.04, 0.04)));
+    let recoveryTimeS = Math.max(0.3, 60 / rate - driveTimeS);
+    if (this.mode !== 'manual') {
+      if (this.ratio && recoveryTimeS < this.ratio * driveTimeS) recoveryTimeS = this.ratio * driveTimeS * this.rand(1.0, 1.1);
+      if (this.pause) recoveryTimeS += this.rand(1.6, 2.3);
+    }
+    const cycleS = driveTimeS + recoveryTimeS;
+    const instRate = 60 / cycleS;
     const paceS500 = splitFromWatts(power);
+    const strokeDistanceM = (500 / paceS500) * cycleS;
+    const driveLengthM = this.p.driveLengthM * (this.easyNow ? 0.85 : 1) * this.rand(0.97, 1.03);
+    const workJ = power * cycleS;
+    const avgForceLbf = workJ / driveLengthM / 4.448; // newtons to pounds-force
+    const peakForceLbf = avgForceLbf * this.rand(1.7, 1.9);
 
     this.strokeCount++;
-    this.distanceM += (500 / paceS500) * cycleS;
+    this.distanceM += strokeDistanceM;
     this.recentRates.push(instRate);
     if (this.recentRates.length > 3) this.recentRates.shift();
 
@@ -172,6 +204,10 @@ export class SimulatedErgAdapter implements ErgAdapter {
       driveTimeS, recoveryTimeS, powerW: Math.round(power), paceS500, instRate,
       // Like a real monitor: an average of the last few strokes, so it lags behind.
       monitorRate: Math.round(this.recentRates.reduce((a, b) => a + b, 0) / this.recentRates.length),
+      driveLengthM, strokeDistanceM, workJ,
+      avgForceLbf: Math.round(avgForceLbf * 10) / 10,
+      peakForceLbf: Math.round(peakForceLbf * 10) / 10,
+      catchT: t,
     };
     this.last = e;
     for (const cb of this.strokeCbs) cb(e);
@@ -193,6 +229,7 @@ export class SimulatedErgAdapter implements ErgAdapter {
       paceS500: rowing ? this.last!.paceS500 : undefined,
       strokePowerW: rowing ? this.last!.powerW : undefined,
       strokeCount: this.strokeCount,
+      dragFactor: this.dragFactor,
     };
     for (const cb of this.sampleCbs) cb(s);
   }

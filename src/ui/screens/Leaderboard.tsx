@@ -14,7 +14,7 @@ export function Leaderboard({ game }: { game: GameMachine }) {
     return () => clearTimeout(id);
   }, []);
   if (!h) return null;
-  const last = game.roundIndex >= game.roundCount - 1;
+  const last = game.isLastObjective;
   const before = h.ranksBefore;
   const after = h.ranksAfter;
   const prevTotals = game.history.length > 1 ? game.history[game.history.length - 2].totalsAfter : {};

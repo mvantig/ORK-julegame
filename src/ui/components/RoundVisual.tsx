@@ -1,0 +1,22 @@
+// One picture per objective at most, under the call: the ghost reindeer's pulsing light
+// (Ghost Rhythm) or a big snowflake when "EASY!" has been called (Freeze!).
+import type { RoundVisual } from '../../game/types';
+
+export function RoundVisualView({ visual }: { visual?: RoundVisual }) {
+  if (!visual) return null;
+  if (visual.kind === 'ghost') {
+    // Bright at the catch, fading through the stroke: row so your catch lands on the flash.
+    const glow = Math.max(0, 1 - visual.phase * 2.5);
+    // The ghost slides forward on the recovery and back on the drive (drive ≈ first third).
+    const pos = visual.phase < 0.33 ? visual.phase / 0.33 : 1 - (visual.phase - 0.33) / 0.67;
+    return (
+      <div className="ghost-row">
+        <div className="ghost-track">
+          <span className="ghost" style={{ left: `${10 + pos * 70}%` }}>👻🦌</span>
+        </div>
+        <span className="ghost-light" style={{ opacity: 0.25 + 0.75 * glow, transform: `scale(${1 + glow * 0.5})` }} />
+      </div>
+    );
+  }
+  return visual.frozen ? <div className="freeze-flake">❄️</div> : null;
+}
