@@ -58,6 +58,7 @@ export function withParticipation(points: number, strokes: number): number {
 /** Result of scoring one "hit the rate" stretch (also reused by Rate Ladder steps later). */
 export interface RateStretchScore {
   reactionS: number | null; // seconds from GO to first stroke on target
+  firstHitT: number | null; // time of that stroke (ms)
   holdShare: number;        // share of strokes after the first hit that were on target
   strokes: number;
   points: number;           // reaction + hold, before participation and streak
@@ -79,11 +80,24 @@ export function scoreRateStretch(
 ): RateStretchScore {
   const firstHit = strokes.findIndex((s) => s.t >= goMs && isOnTarget(s.rate, target, tolerance));
   if (firstHit < 0) {
-    return { reactionS: null, holdShare: 0, strokes: strokes.length, points: 0, hit: false };
+    return { reactionS: null, firstHitT: null, holdShare: 0, strokes: strokes.length, points: 0, hit: false };
   }
   const reactionS = Math.max(0, (strokes[firstHit].t - goMs) / 1000);
   const after = strokes.slice(firstHit + 1);
   const holdShare = after.length ? after.filter((s) => isOnTarget(s.rate, target, tolerance)).length / after.length : 0;
   const points = Math.round((reactionPoints(reactionS, zeroAtS) + holdPoints(holdShare)) * scale);
-  return { reactionS, holdShare, strokes: strokes.length, points, hit: holdShare >= 0.5 };
+  return { reactionS, firstHitT: strokes[firstHit].t, holdShare, strokes: strokes.length, points, hit: holdShare >= 0.5 };
+}
+
+/**
+ * Points shown live during a round, so the meter fills up as people score.
+ * Reaction points appear the moment you hit the target; hold points grow over the rest of the
+ * round in proportion to time and to how well you held. At the end it equals the final score.
+ */
+export function livePoints(sc: RateStretchScore, nowMs: number, endMs: number, zeroAtS = 15, scale = 1): number {
+  if (sc.reactionS === null || sc.firstHitT === null) return 0;
+  const span = Math.max(1, endMs - sc.firstHitT);
+  const progress = Math.max(0, Math.min(1, (nowMs - sc.firstHitT) / span));
+  const held = sc.strokes > 0 ? holdPoints(sc.holdShare) : 0;
+  return Math.round((reactionPoints(sc.reactionS, zeroAtS) + held * progress) * scale);
 }

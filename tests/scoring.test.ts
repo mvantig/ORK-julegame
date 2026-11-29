@@ -72,3 +72,15 @@ describe('scoring', () => {
     expect(scoreRateStretch(strokes, 0, 24, 1).points).toBe(1000);
   });
 });
+
+describe('live points (the meter)', () => {
+  it('starts with reaction points and grows to the final score by the end of the round', async () => {
+    const { livePoints } = await import('../src/game/scoring');
+    const strokes = Array.from({ length: 10 }, (_, i) => ({ t: 3000 + i * 3000, rate: 22 }));
+    const sc = scoreRateStretch(strokes, 0, 22, 1);
+    expect(livePoints(sc, 0, 45000)).toBe(0 + 400); // hit at 3 s: 400 reaction points straight away
+    expect(livePoints(sc, 24000, 45000)).toBe(400 + 250); // halfway through the rest of the round
+    expect(livePoints(sc, 45000, 45000)).toBe(sc.points);
+    expect(livePoints(scoreRateStretch([{ t: 1000, rate: 30 }], 0, 22, 1), 5000, 45000)).toBe(0);
+  });
+});

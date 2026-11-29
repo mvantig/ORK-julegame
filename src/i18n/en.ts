@@ -66,6 +66,13 @@ export const en = {
     empty: 'Empty',
     attempt: (n: number, of: number) => `Connecting… try ${n} of ${of}`,
   },
+  tuner: {
+    hold: '✓ HOLD IT!',
+    up: (n: number) => `▲ UP ${n}`,
+    down: (n: number) => `▼ DOWN ${n}`,
+    slow: 'slower',
+    fast: 'faster',
+  },
   lane: {
     lost: 'Connection lost',
     lostHint: 'Reconnecting…',

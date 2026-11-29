@@ -5,6 +5,8 @@ import { t } from '../../i18n';
 import { AVATAR_EMOJI, colourVar } from '../theme';
 import type { ErgManager } from '../../erg/manager';
 import { ErgId, SourceMini } from '../components/SourceBadge';
+import { PointsMeter } from '../components/PointsMeter';
+import { Tuner } from '../components/Tuner';
 
 export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: ErgManager; onReconnect: (slot: 1 | 2 | 3 | 4) => void }) {
   const r = game.round!;
@@ -53,10 +55,12 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
                   <span className="sparkle" style={{ right: '10%', top: '55%', animationDelay: '0.6s' }}>❄️</span>
                 </>
               )}
+              <PointsMeter points={v.points ?? 0} />
               <div className="lane-main">
                 <span className="lane-rate">{shownRate ? Math.round(shownRate) : '–'}</span>
                 <span className="lane-unit">{t.round.rate}</span>
               </div>
+              {v.gauge && <Tuner gauge={v.gauge} />}
               <div className="lane-sub">
                 <span>{formatSplit(pace)}<small>/500</small></span>
                 <span>{power ?? '–'}<small>{t.round.watts}</small></span>

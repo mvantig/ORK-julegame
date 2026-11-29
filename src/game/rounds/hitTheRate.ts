@@ -6,7 +6,7 @@ import type { Slot, StrokeEvent } from '../../erg/types';
 import { config } from '../../config';
 import { t } from '../../i18n';
 import { numberWords } from '../words';
-import { rateStatus, scoreRateStretch, withParticipation } from '../scoring';
+import { livePoints, rateStatus, scoreRateStretch, withParticipation } from '../scoring';
 import type { LaneView, RoundContext, RoundResult, RoundType } from '../types';
 
 interface SlotState {
@@ -75,6 +75,8 @@ export function createHitTheRate(opts: { target?: number } = {}): RoundType {
         powerW: fresh ? last!.powerW : undefined,
         status: fresh ? rateStatus(rateOf(last!), target, ctx.tolerance, ctx.closeBand) : 'idle',
         badge: score && score.reactionS !== null ? t.round.hitIn(score.reactionS) : undefined,
+        points: score ? livePoints(score, nowMs, ctx.startMs + ctx.durationS * 1000, cfg.reactionZeroS) : 0,
+        gauge: { value: fresh ? rateOf(last!) : undefined, target, tolerance: ctx.tolerance, closeBand: ctx.closeBand },
       };
     },
 
