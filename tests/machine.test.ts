@@ -77,13 +77,22 @@ describe('game state machine', () => {
     expect(g.phase).toBe('result');
   });
 
-  it('ESC goes back to the lobby from anywhere', () => {
+  it('ESC (pressed twice in a game) goes back to the lobby', () => {
     const g = new GameMachine();
     g.press('space');
     g.setSlot(1, { mode: 'bot' });
     [1, 2, 3].forEach((n) => g.stroke(stroke(1, n * 1000, 20, n)));
     g.press('space');
     g.press('space');
+    // In a game, one ESC only asks; a second one within 2 s ends the game.
+    const phase = g.phase;
+    g.press('escape');
+    expect(g.phase).toBe(phase);
+    expect(g.escArmed).toBe(true);
+    g.tick(g.now + 2500);
+    expect(g.escArmed).toBe(false);
+    g.press('escape');
+    g.tick(g.now + 500);
     g.press('escape');
     expect(g.phase).toBe('lobby');
     expect(g.slotInfo(1).joined).toBe(true);

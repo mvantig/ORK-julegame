@@ -190,7 +190,7 @@ export function Settings({ game, onChange }: Props) {
           {READY_SESSIONS[s.order] && <div className="note">{t.settings.readyNote}</div>}
         </div>
       </div>
-      <div className="press">{t.settings.start}</div>
+      <button className="press" onClick={() => { game.press('space'); onChange(); }}>{t.settings.start}</button>
     </div>
   );
 }

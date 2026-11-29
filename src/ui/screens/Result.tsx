@@ -32,7 +32,8 @@ export function Result({ game }: { game: GameMachine }) {
           return (
             <div key={slot} className="row" style={colourVar(slot)}>
               <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
-              <span className="nm">{p.names}</span>
+              {/* For a pair: the person who rowed this objective earned these points. */}
+              <span className="nm">{h.rowers?.[slot] ?? p.names}</span>
               <span className="info">
                 {r.note ? <>{r.note}<br /></> : null}
                 {r.reactionS !== null && h.roundId !== 'freeze'

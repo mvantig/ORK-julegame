@@ -46,6 +46,8 @@ export class Pm5BleAdapter implements ErgAdapter {
   private strokeCbs: ((e: StrokeEvent) => void)[] = [];
   private chars: { ch: BluetoothRemoteGATTCharacteristic; fn: () => void }[] = [];
   private retryTimer: number | null = null;
+  /** The reconnect that is running now, if any: a second request joins it instead of starting another. */
+  private inFlight: Promise<void> | null = null;
   private rateChar: BluetoothRemoteGATTCharacteristic | null = null;
 
   constructor(public slot: Slot, private sampleRate: SampleRateKey = '500ms') {
@@ -96,6 +98,18 @@ export class Pm5BleAdapter implements ErgAdapter {
   /** Try the same PM5 again (no chooser). Call from a click. */
   async reconnect(): Promise<void> {
     if (!this.device) return this.connect();
+    // Never run two connection loops on the same PM5 (e.g. the Reconnect button while an automatic
+    // retry is already busy): join the one that is running, and cancel any retry that is waiting.
+    if (this.inFlight) return this.inFlight;
+    if (this.retryTimer !== null) {
+      window.clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+    this.inFlight = this.reconnectOnce().finally(() => (this.inFlight = null));
+    return this.inFlight;
+  }
+
+  private async reconnectOnce(): Promise<void> {
     this.error = '';
     this.setStatus('connecting');
     try {

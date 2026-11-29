@@ -31,6 +31,7 @@ export const en = {
     dragHint: 'Drag factor: how heavy the damper makes the stroke. 110-130 is a good common setting.',
     dragWarn: (slots: number[], median: number) =>
       `Erg ${slots.join(' and ')}: drag factor far from the others (about ${median}). Move the damper so all ergs are close; 110-130 suits a mixed group.`,
+    lastGame: 'Last game results (CSV)',
     layout: 'Layout',
     layoutGrid: '2 x 2',
     layoutRow: '4 in a row',
@@ -113,6 +114,8 @@ export const en = {
     getReady: 'Get ready…',
     go: 'GO!',
     paused: 'PAUSED',
+    escAgain: 'Press ESC again to end the game',
+    rowsRests: (rower: string, rester: string) => `🚣 ${rower} rows · 🪑 ${rester} rests`,
     pausedHint: 'Press P to continue',
     rate: 'rate',
     split: 'split',
@@ -169,8 +172,9 @@ export const en = {
     rule: '10 strokes STRONG, 10 TECHNIQUE (slow slide, rate 18-20), 10 STEADY. Count your own strokes!',
     call: 'CHUNK CLUB!',
     chunks: { strong: 'STRONG', technique: 'TECHNIQUE', steady: 'STEADY', done: '✓ DONE' } as Record<string, string>,
-    left: (n: number) => `${n} to go`,
+    left: (n: number, rate?: number) => `${n} to go${rate !== undefined ? ` · rate ${rate}` : ''}`,
     first: '🏁 First!',
+    firstUp: 'First up: 💪 STRONG × 10',
   },
   warmup: {
     heading: 'Sleigh warm-up',

@@ -38,9 +38,15 @@ export function createChunkClub(_opts: Partial<RoundOptions> = {}): RoundType {
   const rateBand = (): [number, number] => (easy() ? [17, 21] : cfg.techniqueRate as [number, number]);
   const minRatio = () => (easy() ? 1.8 : cfg.techniqueRatio);
 
+  // Strokes per chunk: 10, or fewer in fast test mode (?fast=1) so it can still be finished.
+  // Points per stroke and the "correct" minimum scale with it, so the maximum stays 1000.
+  const per = () => (ctx && ctx.timeScale < 1 ? Math.max(3, Math.round(cfg.strokesPerChunk * ctx.timeScale)) : cfg.strokesPerChunk);
+  const pointsPerStroke = () => (cfg.pointsPerStroke * cfg.strokesPerChunk) / per();
+  const correctMin = () => Math.ceil((cfg.correctMin * per()) / cfg.strokesPerChunk);
+
   const chunkOf = (slot: Slot): Chunk => {
     const n = st[slot]?.strokes.length ?? 0;
-    return n >= 3 * cfg.strokesPerChunk ? 'done' : CHUNKS[Math.floor(n / cfg.strokesPerChunk)];
+    return n >= 3 * per() ? 'done' : CHUNKS[Math.floor(n / per())];
   };
   const isStrong = (slot: Slot, e: StrokeEvent) => e.powerW >= strongShare() * ctx.baselines[slot].powerW;
   const isTechnique = (e: StrokeEvent) => {
@@ -51,7 +57,7 @@ export function createChunkClub(_opts: Partial<RoundOptions> = {}): RoundType {
   const pointsOf = (slot: Slot) => {
     const s = st[slot];
     if (!s) return 0;
-    return s.strong * cfg.pointsPerStroke + s.technique * cfg.pointsPerStroke +
+    return (s.strong + s.technique) * pointsPerStroke() +
       steadyPoints(s.steadySplits, ctx.baselines[slot].splitS500, cfg.steadyMax) +
       (firstFinisher === slot ? cfg.finishBonus : 0);
   };
@@ -93,7 +99,7 @@ export function createChunkClub(_opts: Partial<RoundOptions> = {}): RoundType {
         }
         if (next === 'done') {
           s.finishedAt = e.t;
-          const correct = s.strong >= cfg.correctMin && s.technique >= cfg.correctMin;
+          const correct = s.strong >= correctMin() && s.technique >= correctMin();
           if (correct && firstFinisher === null) {
             firstFinisher = e.slot;
             ctx.emit({ kind: 'sfx', name: 'bells' });
@@ -131,7 +137,7 @@ export function createChunkClub(_opts: Partial<RoundOptions> = {}): RoundType {
       const fresh = isFresh(e, nowMs);
       const chunk = chunkOf(slot);
       const s = st[slot];
-      const left = chunk === 'done' ? 0 : cfg.strokesPerChunk - (s.strokes.length % cfg.strokesPerChunk);
+      const left = chunk === 'done' ? 0 : per() - (s.strokes.length % per());
       const b = ctx.baselines[slot];
       let gauge: Gauge | undefined;
       let on = false;
@@ -140,9 +146,18 @@ export function createChunkClub(_opts: Partial<RoundOptions> = {}): RoundType {
         on = !!fresh && isStrong(slot, e);
         gauge = { kind: 'pressure', value: pct, target: Math.round(strongShare() * 100), tolerance: 0, closeBand: 10, span: 40, atLeast: true, label: `${Math.round(strongShare() * 100)}%` };
       } else if (chunk === 'technique') {
+        // Technique needs BOTH the rate band and the slow slide. The bar shows whichever is wrong:
+        // the rate first (outside 18-20 the slide cannot count), then the ratio.
         const ratio = fresh && e.driveTimeS > 0 ? Math.round((e.recoveryTimeS / e.driveTimeS) * 10) / 10 : undefined;
+        const rate = fresh ? rateOf(e) : undefined;
+        const [lo, hi] = rateBand();
         on = !!fresh && isTechnique(e);
-        gauge = { kind: 'ratio', value: ratio, target: minRatio(), tolerance: 0, closeBand: 0.3, span: 1.2, atLeast: true, label: `1:${minRatio()}` };
+        if (rate !== undefined && (rate < lo || rate > hi)) {
+          const mid = (lo + hi) / 2;
+          gauge = { kind: 'rate', value: rate, target: mid, tolerance: (hi - lo) / 2, closeBand: 1.5, span: 5, label: `${lo}-${hi}` };
+        } else {
+          gauge = { kind: 'ratio', value: ratio, target: minRatio(), tolerance: 0, closeBand: 0.3, span: 1.2, atLeast: true, label: `1:${minRatio()}` };
+        }
       } else if (chunk === 'steady') {
         const splits = s.steadySplits;
         const target = splits.length ? splits.reduce((a, x) => a + x, 0) / splits.length : b.splitS500;
@@ -152,7 +167,11 @@ export function createChunkClub(_opts: Partial<RoundOptions> = {}): RoundType {
       return {
         rate: fresh ? rateOf(e) : undefined,
         status: chunk === 'done' ? 'on' : !fresh ? 'idle' : on ? 'on' : 'off',
-        big: { kind: 'text', text: t.chunkClub.chunks[chunk], sub: chunk === 'done' ? undefined : t.chunkClub.left(left) },
+        big: {
+          kind: 'text', text: t.chunkClub.chunks[chunk],
+          // Keep the rate in sight: it matters for Technique and helps everywhere else.
+          sub: chunk === 'done' ? undefined : t.chunkClub.left(left, fresh ? rateOf(e) : undefined),
+        },
         badge: firstFinisher === slot ? t.chunkClub.first : undefined,
         points: pointsOf(slot),
         gauge,
@@ -166,9 +185,9 @@ export function createChunkClub(_opts: Partial<RoundOptions> = {}): RoundType {
         const good = s.strong + s.technique;
         perSlot[slot] = {
           points: withParticipation(pointsOf(slot), s.strokes.length),
-          hit: good >= 2 * cfg.correctMin,
+          hit: good >= 2 * correctMin(),
           reactionS: null,
-          hitShare: good / (2 * cfg.strokesPerChunk),
+          hitShare: good / (2 * per()),
           strokes: s.strokes.length,
           note: firstFinisher === slot ? t.chunkClub.first : undefined,
         };

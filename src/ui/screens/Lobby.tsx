@@ -8,6 +8,7 @@ import { t } from '../../i18n';
 import { AVATAR_EMOJI, colourVar } from '../theme';
 import { ErgId, SourceBadge } from '../components/SourceBadge';
 import { CONNECT_ATTEMPTS } from '../../erg/pm5/adapter';
+import { downloadText, loadLastGame } from '../storage';
 
 interface Props {
   game: GameMachine;
@@ -52,6 +53,7 @@ export function Lobby({ game, ergs, onChange }: Props) {
   };
   const joined = game.activeSlots.length;
   const drag = dragCheck(game);
+  const lastGame = loadLastGame();
   return (
     <div className="screen">
       <h1 className="heading">{t.lobby.heading}</h1>
@@ -141,7 +143,10 @@ export function Lobby({ game, ergs, onChange }: Props) {
       </div>
       {drag.odd.length > 0 && <div className="drag-banner">⚠️ {t.lobby.dragWarn(drag.odd, drag.median!)}</div>}
       <div className="lobby-foot">
-        <span>{t.lobby.startHint(joined)}</span>
+        {joined > 0
+          ? <button className="btn big gold" onClick={() => { game.press('space'); onChange(); }}>{t.lobby.startHint(joined)}</button>
+          : <span>{t.lobby.startHint(joined)}</span>}
+        {lastGame && <button className="btn" onClick={() => downloadText(lastGame.csv, lastGame.file)}>💾 {t.lobby.lastGame}</button>}
         <button className="btn" onClick={() => { game.updateSettings({ layout: game.settings.layout === 'grid' ? 'row' : 'grid' }); onChange(); }}>
           {t.lobby.layout}: {game.settings.layout === 'grid' ? t.lobby.layoutGrid : t.lobby.layoutRow}
         </button>
