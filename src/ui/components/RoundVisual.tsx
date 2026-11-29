@@ -1,5 +1,6 @@
 // One picture per objective at most, under the call: the ghost reindeer's pulsing light
-// (Ghost Rhythm) or a big snowflake when "EASY!" has been called (Freeze!).
+// (Ghost Rhythm), a big snowflake when "EASY!" has been called (Freeze!), or the quiz question
+// with its four answers and their rates (Quiz Row).
 import type { RoundVisual } from '../../game/types';
 
 export function RoundVisualView({ visual }: { visual?: RoundVisual }) {
@@ -18,5 +19,24 @@ export function RoundVisualView({ visual }: { visual?: RoundVisual }) {
       </div>
     );
   }
+  if (visual.kind === 'quiz') {
+    return (
+      <div className="quiz">
+        <div className="quiz-q">{visual.question}</div>
+        <div className="quiz-answers">
+          {visual.answers.map((a, i) => (
+            <div key={i} className={`quiz-a quiz-a${i} ${visual.reveal === null ? '' : visual.reveal === i ? 'right' : 'wrong'}`}>
+              <span className="quiz-shape">{QUIZ_SHAPES[i]} {String.fromCharCode(65 + i)}</span>
+              <span className="quiz-text">{a.text}</span>
+              <span className="quiz-rate">{a.rate}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   return visual.frozen ? <div className="freeze-flake">❄️</div> : null;
 }
+
+/** Kahoot-style shapes, so the answers are easy to tell apart from across the room. */
+const QUIZ_SHAPES = ['▲', '◆', '●', '■'];

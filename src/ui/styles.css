@@ -290,6 +290,25 @@ button, select, input { font: inherit; }
 .sleigh-pic { font-size: 10vh; line-height: 1; animation: slide 3s ease-in-out infinite alternate; }
 @keyframes slide { from { transform: translateX(-10vw); } to { transform: translateX(10vw); } }
 
+/* ---------- Quiz Row: the question and four answer boxes, each with its rate ---------- */
+.quiz { width: 94vw; display: flex; flex-direction: column; gap: 1vh; align-items: center; }
+.quiz-q { font-size: 3.6vh; font-weight: 800; text-align: center; line-height: 1.15; }
+.quiz-answers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2vh; width: 100%; }
+.quiz-a {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1vh;
+  padding: 0.8vh 1.4vh; border-radius: 1.2vh; color: #fff; font-weight: 800;
+  transition: opacity var(--fast), transform var(--fast);
+}
+.quiz-a0 { background: #d63a4a; }
+.quiz-a1 { background: #2d6fd6; }
+.quiz-a2 { background: #c99312; }
+.quiz-a3 { background: #23985a; }
+.quiz-shape { font-size: 2.2vh; opacity: 0.9; }
+.quiz-text { font-size: 2.4vh; line-height: 1.1; }
+.quiz-rate { font-size: 4.2vh; font-variant-numeric: tabular-nums; }
+.quiz-a.wrong { opacity: 0.25; }
+.quiz-a.right { transform: scale(1.06); box-shadow: 0 0 3vh rgba(255, 255, 255, 0.7); }
+
 /* ---------- Intro and result for team / pairs ---------- */
 .intro-mode { font-size: 3.5vh; font-weight: 800; color: var(--gold); }
 .intro-groups { display: flex; gap: 4vh; }

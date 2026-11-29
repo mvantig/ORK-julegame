@@ -18,11 +18,13 @@ export const READY_SESSIONS: Record<string, string[]> = {
   christmasMix: ['hitTheRate', 'freeze', 'ghostRhythm', 'sleigh', 'rateLadder', 'pairRate', 'splitSniper', 'ghostCrew'],
   crewNight: ['ghostCrew', 'pairRate', 'hitTheRate', 'sleigh', 'pairLadder', 'freeze', 'ghostCrew'],
   techniqueToolbox: ['hitTheRate', 'splitSniper', 'chunkClub', 'sleigh', 'rateLadder', 'ghostRhythm', 'splitSniper'],
+  coxCalls: ['upTwo', 'pressureLadder', 'quizRow', 'sleigh', 'ratioMaster', 'blindRate', 'steadySleigh'],
 };
 
 /** Played instead when there are too few players for a team, pairs or versus objective. */
 const SOLO_FALLBACK: Record<string, string> = {
   pairRate: 'hitTheRate', pairLadder: 'rateLadder', ghostCrew: 'ghostRhythm', freeze: 'hitTheRate',
+  steadySleigh: 'splitSniper',
 };
 
 export const isShortGame = (minutes: number) => minutes <= 10;
