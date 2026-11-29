@@ -69,8 +69,8 @@ export function createQuizRow(opts: Partial<RoundOptions> & { questions?: QuizQu
     const tail = ss.slice(-2);
     const rate = tail.length ? tail.reduce((a, s) => a + s.rate, 0) / tail.length : undefined;
     const pick = answerFor(rate, cfg.rates, cfg.answerBand);
-    const right = cfg.rates[asked[i].correct];
-    const first = ss.find((s) => Math.abs(s.rate - right) <= cfg.answerBand);
+    // The first stroke that picks the right answer (same mapping as the final answer).
+    const first = ss.find((s) => answerFor(s.rate, cfg.rates, cfg.answerBand) === asked[i].correct);
     return { pick, firstS: first ? (first.t - from) / 1000 : null, strokes: ss.length };
   };
   const questionPoints = (slot: Slot, i: number) => {

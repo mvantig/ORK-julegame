@@ -94,6 +94,20 @@ describe('Pressure Ladder', () => {
     expect(res[1].points).toBeGreaterThan(950);
     expect(res[2].points).toBeLessThan(400);
   });
+
+  it('only counts strokes at the called rate, and steers the rate first', () => {
+    const r = createPressureLadder();
+    r.start(ctx([1], 60));
+    const share = { light: 0.5, half: 0.75, full: 1.1 } as Record<string, number>;
+    for (let t = 0; t < 60_000; t += 1700) {
+      r.onTick(t);
+      const p = r.intent(1).pressure ?? 1;
+      const lvl = p >= 1 ? 'full' : p > 0.6 ? 'half' : 'light';
+      r.onStroke(stroke(1, t, 35, { powerW: 160 * share[lvl] })); // right pressure, far too fast
+    }
+    expect(r.result().perSlot[1].points).toBe(50);
+    expect(r.liveView(1).gauge?.kind).toBe('rate');
+  });
 });
 
 describe('Ratio Master and Sleigh Glide', () => {
@@ -161,6 +175,14 @@ describe('Up Two in Two', () => {
     const slow = [{ t: 13_000, rate: 20 }, { t: 15_900, rate: 21 }, { t: 18_600, rate: 22.6 }];
     expect(scoreChange(quick, ch, 1).clean).toBe(true); // the stroke under way at the call does not count
     expect(scoreChange(slow, ch, 0.5).clean).toBe(false);
+  });
+
+  it('holding counts from the stroke after the change, even at a low rate', () => {
+    // Rate 18 in a 9 s window: the call-time stroke is skipped, then a clean change and one held stroke.
+    const ch = { atMs: 0, from: 20, to: 18 };
+    const sc = scoreChange([{ t: 500, rate: 18 }, { t: 3833, rate: 18 }, { t: 7167, rate: 18 }], ch, 1);
+    expect(sc.clean).toBe(true);
+    expect(sc.hold).toBe(1);
   });
 
   it('a rower who changes cleanly every time scores close to 1000 and rings the bells', () => {
@@ -234,6 +256,26 @@ describe('Quiz Row', () => {
     expect(answerFor(29, rates, 2)).toBe(3);
     expect(answerFor(34, rates, 2)).toBeNull();
     expect(answerFor(undefined, rates, 2)).toBeNull();
+  });
+
+  it('the answer timer starts only when your rate picks the right answer', () => {
+    const q = { q: 'Which reindeer has a red nose?', a: ['Rudolph', 'Dasher', 'Comet', 'Blitzen'] as [string, string, string, string] };
+    const r = createQuizRow({ questions: [q] });
+    r.start(ctx([1, 2], 18));
+    const answers = (r.visual!() as { answers: { text: string; rate: number }[] }).answers;
+    const right = answers.find((a) => a.text === 'Rudolph')!.rate;
+    // Halfway between two answers, a tie goes to the lower one, so this picks a wrong answer.
+    const between = right === 18 ? 24 : right - 2;
+    for (let t = 0; t < 18_000; t += 500) {
+      r.onTick(t);
+      if (t === 500) r.onStroke(stroke(1, t, between));
+      if (t === 3000) r.onStroke(stroke(2, t, right));
+      if (t === 10_500) r.onStroke(stroke(1, t, right));
+      if (t === 12_000) r.onStroke(stroke(1, t, right));
+      if (t === 6000) r.onStroke(stroke(2, t, right));
+    }
+    const res = r.result().perSlot;
+    expect(res[2].points).toBeGreaterThan(res[1].points); // the real early answer wins, with the +50
   });
 
   it('right and fast scores most; the reveal shows the answer', () => {

@@ -1,6 +1,7 @@
 // Pressure Ladder: rate stays at 22 while the voice calls "Light!", "Half!" or "Full!", like a cox.
 // Four blocks in random order (every level at least once). Each stroke is compared with the rower's
 // OWN warm-up power: light = 50%, half = 75% (± 10%, ± 15% on Easy, ± 7.5% on Hard), full = at least 105%.
+// A stroke only counts at the called rate (22 ± 2 on Normal); outside it, the tuner steers the rate first.
 // Each block is worth a quarter of the round: its share of strokes on target.
 
 import type { Slot, StrokeEvent } from '../../erg/types';
@@ -9,7 +10,7 @@ import { t } from '../../i18n';
 import { withParticipation } from '../scoring';
 import { tunerHint } from '../gauge';
 import type { Gauge, LaneView, RoundContext, RoundOptions, RoundResult, RoundType } from '../types';
-import { isFresh, lengthS, rateOf, shuffle } from './common';
+import { isFresh, lengthS, rateOf, shuffle, techniqueBand } from './common';
 
 export type PressureLevel = 'light' | 'half' | 'full';
 const LEVELS: PressureLevel[] = ['light', 'half', 'full'];
@@ -46,6 +47,16 @@ export function createPressureLadder(opts: Partial<RoundOptions> = {}): RoundTyp
     tolerance: lvl === 'full' ? 0 : pressureTolerancePct(ctx.tolerance), closeBand: 10, span: 40,
     atLeast: lvl === 'full', label: `${t.pressureLadder.levels[lvl]} ${targetPct(lvl)}%`,
   });
+  const rateOk = (rate: number) => {
+    const [lo, hi] = techniqueBand(ctx, cfg.rate);
+    return rate >= lo && rate <= hi;
+  };
+  /** The tuner: the rate when it is outside the band (pressure cannot count then), else the pressure. */
+  const laneGauge = (lvl: PressureLevel, rate: number | undefined, pct: number | undefined): Gauge => {
+    if (rate === undefined || rateOk(rate)) return gaugeFor(lvl, pct);
+    const [lo, hi] = techniqueBand(ctx, cfg.rate);
+    return { kind: 'rate', value: rate, target: cfg.rate, tolerance: (hi - lo) / 2, closeBand: 1.5, span: 6, label: `${lo}-${hi}` };
+  };
   const blockPoints = (slot: Slot, i: number) => {
     const b = on[slot]?.[i] ?? [];
     return b.length ? Math.round((1000 / cfg.blocks) * (b.filter(Boolean).length / b.length)) : 0;
@@ -79,7 +90,7 @@ export function createPressureLadder(opts: Partial<RoundOptions> = {}): RoundTyp
       const i = blockIndex(e.t);
       // The first few seconds of each block are for changing pressure.
       if (e.t < ctx.startMs + i * blockMs() + cfg.settleS * 1000 * ctx.timeScale) return;
-      on[e.slot][i].push(tunerHint(gaugeFor(order[i], pctOf(e.slot, e))).cls === 'on');
+      on[e.slot][i].push(rateOk(rateOf(e)) && tunerHint(gaugeFor(order[i], pctOf(e.slot, e))).cls === 'on');
     },
 
     onTick(now) {
@@ -105,8 +116,10 @@ export function createPressureLadder(opts: Partial<RoundOptions> = {}): RoundTyp
     liveView(slot: Slot): LaneView {
       const i = blockIndex(nowMs);
       const e = last[slot];
-      const pct = isFresh(e, nowMs) ? pctOf(slot, e) : undefined;
-      const gauge = gaugeFor(order[i], pct);
+      const fresh = isFresh(e, nowMs);
+      const pct = fresh ? pctOf(slot, e) : undefined;
+      const rate = fresh ? rateOf(e) : undefined;
+      const gauge = laneGauge(order[i], rate, pct);
       // Points: finished blocks in full, the current block growing over its time.
       let points = 0;
       for (let k = 0; k < i; k++) points += blockPoints(slot, k);
@@ -114,7 +127,7 @@ export function createPressureLadder(opts: Partial<RoundOptions> = {}): RoundTyp
       points += Math.round(blockPoints(slot, i) * inBlock);
       const lit = order.filter((_, k) => k <= i && blockHit(slot, k)).length;
       return {
-        rate: isFresh(e, nowMs) ? rateOf(e) : undefined,
+        rate,
         status: pct === undefined ? 'idle' : tunerHint(gauge).cls,
         big: { kind: 'text', text: pct !== undefined ? `${pct}%` : '–', sub: t.pressureLadder.sub },
         badge: lit ? t.pressureLadder.lights(lit) : undefined,

@@ -38,8 +38,10 @@ const ALREADY_GOING_MS = 800;
 /** Score one change from the strokes between its call and the next call. */
 export function scoreChange(strokes: { t: number; rate: number }[], ch: RateChange, tolerance: number) {
   const after = strokes.filter((s) => s.t >= ch.atMs + ALREADY_GOING_MS);
-  const clean = after.slice(0, 2).some((s) => isOnTarget(s.rate, ch.to, tolerance));
-  const rest = after.slice(2);
+  const firstOn = after.findIndex((s) => isOnTarget(s.rate, ch.to, tolerance));
+  const clean = firstOn >= 0 && firstOn < 2;
+  // Holding counts from the stroke after you got there (or after the two strokes, if you never did).
+  const rest = after.slice(firstOn >= 0 && firstOn < 2 ? firstOn + 1 : 2);
   const hold = rest.length ? rest.filter((s) => isOnTarget(s.rate, ch.to, tolerance)).length / rest.length : 0;
   return { clean, hold, strokes: after.length };
 }
