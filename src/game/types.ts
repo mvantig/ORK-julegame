@@ -36,6 +36,8 @@ export interface LaneView {
   status: LaneStatus;
   badge?: string;          // short text, e.g. "Hit in 2.4 s"
   points?: number;         // points earned so far this round (fills the meter)
+  /** Show split and watts? Only in rounds where they matter (Split Sniper, Chunk Club). Keeps lanes simple. */
+  showPace?: boolean;
   /** The "tuner": where the player is compared to the target band. */
   gauge?: { value?: number; target: number; tolerance: number; closeBand: number };
 }

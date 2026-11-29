@@ -61,10 +61,13 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
                 <span className="lane-unit">{t.round.rate}</span>
               </div>
               {v.gauge && <Tuner gauge={v.gauge} />}
-              <div className="lane-sub">
-                <span>{formatSplit(pace)}<small>/500</small></span>
-                <span>{power ?? '–'}<small>{t.round.watts}</small></span>
-              </div>
+              {/* Design rule: one big number + one target bar per lane. Split/watts only when the round needs them. */}
+              {v.showPace && (
+                <div className="lane-sub">
+                  <span>{formatSplit(pace)}<small>/500</small></span>
+                  <span>{power ?? '–'}<small>{t.round.watts}</small></span>
+                </div>
+              )}
               <ErgId game={game} ergs={ergs} slot={slot} />
             </div>
           );

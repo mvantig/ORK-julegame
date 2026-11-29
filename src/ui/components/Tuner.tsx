@@ -27,7 +27,6 @@ export function Tuner({ gauge }: { gauge: NonNullable<LaneView['gauge']> }) {
         <div className="tuner-target" style={{ left: '50%' }}>{target}</div>
         {value !== undefined && <div className="tuner-needle" style={{ left: `${pct(value)}%` }} />}
       </div>
-      <div className="tuner-scale"><span>{t.tuner.slow}</span><span>{t.tuner.fast}</span></div>
     </div>
   );
 }

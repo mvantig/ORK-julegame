@@ -259,3 +259,7 @@ button, select, input { font: inherit; }
 .lanes.layout-row .lane-rate { font-size: 11vh; }
 .lanes.layout-row .tuner-hint { font-size: 2.6vh; }
 .lane-badge { right: 8vh; }
+.lanes .lane-rate { font-size: 14vh; }
+.lanes.layout-row .lane-rate { font-size: 13vh; }
+.tuner-bar { height: 4vh; }
+.tuner-hint { font-size: 4vh; }
