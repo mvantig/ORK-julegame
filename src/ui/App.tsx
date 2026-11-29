@@ -119,7 +119,10 @@ export function App() {
           }
           break;
         case 's': game.press('skip'); break;
-        case 'escape': stopVoice(); game.press('escape'); break;
+        case 'escape':
+          // A held key repeats: ignore repeats so ending a game always takes two real presses.
+          if (ev.repeat) break;
+          stopVoice(); game.press('escape'); break;
         case 'm': game.updateSettings({ musicOn: !game.settings.musicOn }); save(game); break;
         case 'v':
           game.updateSettings({ voiceOn: !game.settings.voiceOn });
