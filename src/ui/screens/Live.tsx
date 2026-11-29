@@ -1,5 +1,5 @@
 import { config } from '../../config';
-import { formatSplit } from '../../erg/physics';
+import { formatSplit, wattsFromSplit } from '../../erg/physics';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
 import { AVATAR_EMOJI, colourVar } from '../theme';
@@ -24,8 +24,13 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
           // Until the first stroke after GO, show the player's last stroke from before.
           const prev = game.lastStroke[slot];
           const shownRate = config.showMonitorRate ? game.latest[slot]?.strokeRate : v.rate ?? (prev && Math.round(prev.instRate));
-          const pace = v.paceS500 ?? prev?.paceS500;
-          const power = v.powerW ?? prev?.powerW;
+          // Split and watts: copy the monitor's own current pace (updated every 0.5 s) so the lane
+          // matches what the rower sees on the PM5. Watts follow from that pace, like on the PM5.
+          // Falls back to the last stroke's values (bots, or no recent status packet).
+          const mon = game.latest[slot];
+          const monFresh = mon?.paceS500 && game.now - mon.t < 3000 ? mon.paceS500 : undefined;
+          const pace = monFresh ?? v.paceS500 ?? prev?.paceS500;
+          const power = monFresh ? Math.round(wattsFromSplit(monFresh)) : v.powerW ?? prev?.powerW;
           return (
             <div key={slot} className={`lane ${game.online[slot] ? v.status : 'lost'}`} style={colourVar(slot)}>
               <div className="lane-head">
