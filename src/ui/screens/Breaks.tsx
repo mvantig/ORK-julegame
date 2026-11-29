@@ -5,6 +5,7 @@ import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
 import { AVATAR_EMOJI, callStyle, colourVar } from '../theme';
 import { Tuner } from '../components/Tuner';
+import { MIN_BASELINE_STROKES } from '../../game/baseline';
 
 function Lanes({ game, target, showTuner }: { game: GameMachine; target: number; showTuner: boolean }) {
   return (
@@ -24,6 +25,10 @@ function Lanes({ game, target, showTuner }: { game: GameMachine; target: number;
               <span className="lane-num">{slot}</span>
               <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
               <span className="nm">{t.warmup.rowing(game.rowerName(slot))}</span>
+              {/* Tells the coach when it is safe to skip the rest of the warm-up. */}
+              {game.phase === 'warmup' && game.warmupStrokes(slot) >= MIN_BASELINE_STROKES && (
+                <span className="measured">{t.warmup.measured}</span>
+              )}
             </div>
             {game.phase === 'warmup' && other && !game.warmupSwapped && <div className="lane-badge">{t.warmup.next(other)}</div>}
             {game.phase === 'sleigh' && other && <div className="lane-badge swap">{t.sleigh.swap} {t.sleigh.nowRowing(game.rowerName(slot))}</div>}

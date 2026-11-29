@@ -4,14 +4,12 @@ import { t } from '../../i18n';
 import { Confetti } from '../components/Confetti';
 import { Star } from '../components/Star';
 import { AVATAR_EMOJI, colourVar } from '../theme';
+import { downloadText } from '../storage';
+
+export const csvFileName = (game: GameMachine) => `ork-jule-erg-${game.gameDate.slice(0, 16).replace(/[:T]/g, '-')}.csv`;
 
 function downloadCsv(game: GameMachine) {
-  const blob = new Blob([resultsCsv(game)], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `ork-jule-erg-${game.gameDate.slice(0, 16).replace(/[:T]/g, '-')}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  downloadText(resultsCsv(game), csvFileName(game));
 }
 
 export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => void }) {

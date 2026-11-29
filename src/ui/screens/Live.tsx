@@ -6,7 +6,7 @@ import { AVATAR_EMOJI, callStyle, colourVar } from '../theme';
 import type { ErgManager } from '../../erg/manager';
 import { ErgId, SourceMini } from '../components/SourceBadge';
 import { PointsMeter } from '../components/PointsMeter';
-import { Tuner } from '../components/Tuner';
+import { Tuner, tunerHint } from '../components/Tuner';
 import { RoundVisualView } from '../components/RoundVisual';
 
 export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: ErgManager; onReconnect: (slot: 1 | 2 | 3 | 4) => void }) {
@@ -39,8 +39,11 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
           const gauge = v.gauge?.kind === 'split' && v.big?.kind === 'split' && monFresh && v.gauge.value !== undefined
             ? { ...v.gauge, value: monFresh } : v.gauge;
           const group = game.groupName(slot);
+          // The lane colour must agree with the bar inside it: when the bar uses the monitor's split,
+          // so does the colour.
+          const status = gauge !== v.gauge && gauge ? (tunerHint(gauge).cls as typeof v.status) : v.status;
           return (
-            <div key={slot} className={`lane ${game.online[slot] ? v.status : 'lost'}`} style={colourVar(slot)}>
+            <div key={slot} className={`lane ${game.online[slot] ? status : 'lost'}`} style={colourVar(slot)}>
               <div className="lane-head">
                 <span className="lane-num">{slot}</span>
                 <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
@@ -56,7 +59,7 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
                   <button className="btn gold" onClick={() => onReconnect(slot)}>{t.lobby.reconnect}</button>
                 </div>
               )}
-              {v.status === 'on' && (
+              {status === 'on' && (
                 <>
                   <span className="sparkle" style={{ left: '8%', top: '35%' }}>✨</span>
                   <span className="sparkle" style={{ right: '10%', top: '55%', animationDelay: '0.6s' }}>❄️</span>

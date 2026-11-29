@@ -27,3 +27,35 @@ export function save(game: GameMachine) {
     /* storage full or blocked: not important */
   }
 }
+
+// ---------- The last finished game, saved automatically ----------
+// So the results are not lost if someone presses SPACE on the podium before "Save results".
+
+const LAST_GAME_KEY = 'ork-jule-erg:last-game';
+
+export function saveLastGame(csv: string, file: string) {
+  try {
+    localStorage.setItem(LAST_GAME_KEY, JSON.stringify({ csv, file }));
+  } catch {
+    /* storage full or blocked: not important */
+  }
+}
+
+export function loadLastGame(): { csv: string; file: string } | null {
+  try {
+    const raw = localStorage.getItem(LAST_GAME_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Download some text as a file (CSV results). */
+export function downloadText(text: string, file: string) {
+  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = file;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}

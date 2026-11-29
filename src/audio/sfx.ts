@@ -62,6 +62,11 @@ export function playSfx(name: SfxName) {
   if (!a) return;
   const t = a.ctx.currentTime + 0.01;
   switch (name) {
+    case 'chime':
+      // "Locked on!": two quick bright notes, clearly different from the countdown beeps.
+      tone(a, 1318, t, 0.25, 'triangle', 0.35);
+      tone(a, 1976, t + 0.08, 0.35, 'triangle', 0.3);
+      break;
     case 'pop':
       tone(a, 500, t, 0.15, 'sine', 0.6, 1200);
       bell(a, t + 0.05, 3000, 0.1);

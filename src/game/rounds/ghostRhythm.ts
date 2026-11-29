@@ -38,6 +38,10 @@ export function createGhostRhythm(opts: Partial<RoundOptions> = {}): RoundType {
   let ctx: RoundContext;
   let nowMs = 0;
   let plan: GhostStep[] = [];
+  // Where the ghost is in its stroke (0 = catch). It moves on smoothly at the current rate, so when
+  // the rate changes the ghost speeds up or slows down instead of jumping back to the catch.
+  let phase = 0;
+  let lastTick = 0;
   const last: Record<number, StrokeEvent | undefined> = {};
   const scored: Record<number, boolean[]> = {};
   const all: Record<number, number> = {};
@@ -65,6 +69,8 @@ export function createGhostRhythm(opts: Partial<RoundOptions> = {}): RoundType {
       ctx = c;
       nowMs = c.startMs;
       plan = ghostPlan(durationS, c.rng);
+      phase = 0;
+      lastTick = c.startMs;
       for (const s of c.slots) {
         scored[s] = [];
         all[s] = 0;
@@ -84,6 +90,9 @@ export function createGhostRhythm(opts: Partial<RoundOptions> = {}): RoundType {
     },
 
     onTick(now) {
+      const dt = Math.max(0, now - lastTick);
+      phase = (phase + dt / (60000 / plan[stepAt(now)].rate)) % 1;
+      lastTick = now;
       nowMs = now;
     },
 
@@ -98,10 +107,7 @@ export function createGhostRhythm(opts: Partial<RoundOptions> = {}): RoundType {
     visual() {
       if (!ctx) return undefined;
       // The ghost "rows" at its rate: phase 0 is the catch, so the light pulses once per stroke.
-      const i = stepAt(nowMs);
-      const cycleMs = 60000 / plan[i].rate;
-      const since = nowMs - at(plan[i].atS);
-      return { kind: 'ghost', phase: ((since % cycleMs) + cycleMs) % cycleMs / cycleMs };
+      return { kind: 'ghost', phase };
     },
 
     liveView(slot: Slot): LaneView {

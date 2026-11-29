@@ -84,6 +84,8 @@ export interface RoundRecord {
   roundName: string;
   mode: ScoreMode;
   result: RoundResult;
+  /** Who was rowing on each slot (for pairs sharing an erg). */
+  rowers: Record<number, string>;
   streakBonus: Record<number, number>;
   totalsAfter: Record<number, number>;
   ranksBefore: Record<number, number>;
@@ -108,6 +110,20 @@ export class GameMachine {
    * (stroke times and "now" are shifted back by this), so their inner timetables never skip ahead.
    */
   private livePausedMs = 0;
+  /** Slots that have locked onto the current call (for the "locked on" chime), and the call it was for. */
+  private locked = new Set<number>();
+  private lockedCall = '';
+  private lastTickSecond = 0;
+  /** After one ESC during a game: until this time, a second ESC ends the game. */
+  escArmedUntil = 0;
+  /** Is a game running (warm-up to the last leaderboard)? */
+  get inGame(): boolean {
+    return ['warmup', 'intro', 'countdown', 'live', 'result', 'leaderboard', 'sleigh'].includes(this.phase);
+  }
+  /** Show "Press ESC again to end the game"? */
+  get escArmed(): boolean {
+    return this.escArmedUntil > this.now;
+  }
 
   slots: PlayerSlot[];
   settings: Settings;
@@ -300,6 +316,12 @@ export class GameMachine {
   press(key: 'space' | 'pause' | 'skip' | 'escape') {
     if (key === 'pause') return this.togglePause();
     if (key === 'escape') {
+      // During a game, ESC must be pressed twice within 2 s, so one stray key press can't end it.
+      if (this.inGame && !(this.escArmedUntil > this.now)) {
+        this.escArmedUntil = this.now + 2000;
+        return;
+      }
+      this.escArmedUntil = 0;
       this.paused = false;
       this.round = null;
       this.emit({ kind: 'music', level: 'normal' });
@@ -422,6 +444,16 @@ export class GameMachine {
     const key = personKey(e.slot, info.rower % this.persons(e.slot).length);
     (this.warmStrokes[key] ??= []).push(e);
   }
+  /** Warm-up strokes counted so far for whoever is rowing on this slot now. */
+  warmupStrokes(slot: Slot): number {
+    const info = this.slotInfo(slot);
+    return this.warmStrokes[personKey(slot, info.rower % this.persons(slot).length)]?.length ?? 0;
+  }
+  /** For a pair: the partner who is resting now. */
+  restingName(slot: Slot): string | undefined {
+    const p = this.persons(slot);
+    return p.length > 1 ? p[(this.slotInfo(slot).rower + 1) % 2] : undefined;
+  }
   private warmupHalfMs() {
     return (this.warmupDurationS * 1000) / 2;
   }
@@ -494,11 +526,37 @@ export class GameMachine {
     }
     this.history.push({
       index: this.objectiveNumber - 1, roundId: this.round.id, roundName: this.round.name, mode: this.round.mode, result,
+      rowers: Object.fromEntries(this.activeSlots.map((s) => [s, this.rowerName(s)])),
       streakBonus: bonus, totalsAfter: { ...this.totals }, ranksBefore, ranksAfter: this.ranks(),
     });
     this.emit({ kind: 'voice', text: t.voice.timeUp, interrupt: true });
     this.emit({ kind: 'sfx', name: 'bells' });
     this.go('result');
+  }
+
+  /**
+   * Sounds that carry the energy without looking at the screen: a chime the first time each player
+   * locks onto the current call, and a tick in each of the last 3 seconds.
+   */
+  private liveSounds() {
+    if (!this.round) return;
+    const call = this.round.call();
+    if (call !== this.lockedCall) {
+      this.lockedCall = call;
+      this.locked.clear();
+    }
+    for (const s of this.activeSlots) {
+      if (this.locked.has(s)) continue;
+      if (this.round.liveView(s).status === 'on') {
+        this.locked.add(s);
+        this.emit({ kind: 'sfx', name: 'chime' });
+      }
+    }
+    const left = Math.ceil(this.liveRemainingS);
+    if (left <= 3 && left >= 1 && left !== this.lastTickSecond) {
+      this.lastTickSecond = left;
+      this.emit({ kind: 'sfx', name: 'tick' });
+    }
   }
 
   /** Team and pairs objectives: half your own points plus half your group's average. */
@@ -554,6 +612,9 @@ export class GameMachine {
         return;
       case 'live':
         this.livePausedMs = 0;
+        this.locked.clear();
+        this.lockedCall = '';
+        this.lastTickSecond = 0;
         if (!this.goPlayed) this.emit({ kind: 'sfx', name: 'go' });
         this.round!.start({
           slots: this.activeSlots,
@@ -623,6 +684,7 @@ export class GameMachine {
       }
       case 'live':
         this.round?.onTick(nowMs - this.livePausedMs);
+        this.liveSounds();
         if (el >= this.roundDurationS || this.round?.done?.()) this.endRound();
         break;
       case 'result':

@@ -10,7 +10,7 @@ export type Effect =
   | { kind: 'music'; level: 'normal' | 'duck' | 'loud' | 'off' };
 
 export type SfxName =
-  | 'pop' | 'beep' | 'go' | 'bells' | 'whoosh' | 'drumroll' | 'fanfare' | 'cheer' | 'tick';
+  | 'pop' | 'beep' | 'go' | 'bells' | 'whoosh' | 'drumroll' | 'fanfare' | 'cheer' | 'tick' | 'chime';
 
 /**
  * One person's "normal" stroke, measured in the warm-up (median of their strokes).

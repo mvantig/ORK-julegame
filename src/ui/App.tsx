@@ -17,12 +17,13 @@ import { Intro, Countdown } from './screens/Intro';
 import { Leaderboard } from './screens/Leaderboard';
 import { Live } from './screens/Live';
 import { Lobby } from './screens/Lobby';
-import { Podium } from './screens/Podium';
+import { Podium, csvFileName } from './screens/Podium';
 import { Result } from './screens/Result';
 import { Settings } from './screens/Settings';
 import { Sleigh, Warmup } from './screens/Breaks';
 import { Title } from './screens/Title';
-import { load, save } from './storage';
+import { load, save, saveLastGame } from './storage';
+import { resultsCsv } from '../game/csv';
 
 export function App() {
   const flags = useMemo(() => parseUrlFlags(window.location.search), []);
@@ -63,10 +64,19 @@ export function App() {
     }
   };
 
+  const musicOn = game.settings.musicOn;
+  const paused = game.paused;
   useEffect(() => {
-    if (jingleWanted && game.settings.musicOn) startJingle();
+    if (jingleWanted && musicOn && !paused) startJingle();
     else stopJingle();
-  });
+  }, [jingleWanted, musicOn, paused]);
+
+  // Save the results as soon as the podium starts, in case nobody clicks "Save results".
+  const phase = game.phase;
+  useEffect(() => {
+    if (phase === 'podium' && game.history.length) saveLastGame(resultsCsv(game), csvFileName(game));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
 
   // ---- The game loop: 10 times a second ----
   useEffect(() => {
@@ -98,7 +108,16 @@ export function App() {
           ev.preventDefault();
           game.press('space');
           break;
-        case 'p': game.press('pause'); break;
+        case 'p':
+          game.press('pause');
+          // Paused: silence the voice and music so the coach can talk to the room.
+          if (game.paused) {
+            stopVoice();
+            setMusicLevel(0);
+          } else {
+            setMusicLevel(volumes.jingle);
+          }
+          break;
         case 's': game.press('skip'); break;
         case 'escape': stopVoice(); game.press('escape'); break;
         case 'm': game.updateSettings({ musicOn: !game.settings.musicOn }); save(game); break;
@@ -113,7 +132,8 @@ export function App() {
           else void document.documentElement.requestFullscreen?.();
           break;
         case '1': case '2': case '3': case '4':
-          if (['title', 'lobby', 'settings'].includes(game.phase)) {
+          // Lobby only, and never on a real PM5 (that would drop its Bluetooth connection).
+          if (game.phase === 'lobby' && game.slotInfo(Number(k) as Slot).mode !== 'pm5') {
             const slot = Number(k) as Slot;
             game.setSlot(slot, { mode: game.slotInfo(slot).mode === 'bot' ? 'off' : 'bot' });
             changed();
@@ -153,7 +173,7 @@ export function App() {
 
   let screen: React.ReactNode;
   switch (game.phase) {
-    case 'title': screen = <Title />; break;
+    case 'title': screen = <Title onStart={() => { game.press('space'); setJingleWanted(true); game.drainEffects().forEach(runEffect); redraw(); }} />; break;
     case 'lobby': screen = <Lobby game={game} ergs={ergs} onChange={changed} />; break;
     case 'settings': screen = <Settings game={game} onChange={changed} />; break;
     case 'warmup': screen = <Warmup game={game} />; break;
@@ -178,6 +198,7 @@ export function App() {
           </div>
         </div>
       )}
+      {game.escArmed && <div className="esc-confirm">⚠️ {t.round.escAgain}</div>}
       {manual && <ManualPanel sim={manual} onChange={redraw} />}
       {debug && <DebugOverlay game={game} ergs={ergs} now={performance.now()} onChange={redraw} />}
       <div className="keys-hint">{t.keys}</div>
