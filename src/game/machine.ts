@@ -103,6 +103,11 @@ export class GameMachine {
   now = 0;
   paused = false;
   private pausedAt = 0;
+  /**
+   * Time spent paused during the current live objective. Rounds see a clock without the pauses
+   * (stroke times and "now" are shifted back by this), so their inner timetables never skip ahead.
+   */
+  private livePausedMs = 0;
 
   slots: PlayerSlot[];
   settings: Settings;
@@ -240,6 +245,7 @@ export class GameMachine {
   setSlot(slot: Slot, patch: Partial<PlayerSlot>) {
     const s = this.slotInfo(slot);
     Object.assign(s, patch);
+    this.preparedPlan = null; // names or players changed: plan again
     if (patch.mode !== undefined) {
       s.joined = false;
       s.joinStrokes = 0;
@@ -276,6 +282,7 @@ export class GameMachine {
         info.joinStrokes++;
         if (info.joinStrokes >= config.joinStrokes) {
           info.joined = true;
+          this.preparedPlan = null; // the roster changed: plan again
           this.emit({ kind: 'sfx', name: 'pop' });
         }
       }
@@ -284,7 +291,10 @@ export class GameMachine {
     if (!info.joined) return;
     this.strokesTotal[e.slot] = (this.strokesTotal[e.slot] ?? 0) + 1;
     if (this.phase === 'warmup' && !this.paused) this.warmupStroke(e);
-    if (this.phase === 'live' && this.round && !this.paused) this.round.onStroke(e);
+    if (this.phase === 'live' && this.round && !this.paused) {
+      const shift = this.livePausedMs;
+      this.round.onStroke(shift ? { ...e, t: e.t - shift, catchT: e.catchT !== undefined ? e.catchT - shift : undefined } : e);
+    }
   }
 
   press(key: 'space' | 'pause' | 'skip' | 'escape') {
@@ -308,6 +318,7 @@ export class GameMachine {
     } else {
       // Shift the screen's start time so the timer continues where it stopped.
       this.phaseStartMs += this.now - this.pausedAt;
+      if (this.phase === 'live') this.livePausedMs += this.now - this.pausedAt;
       this.paused = false;
     }
   }
@@ -542,6 +553,7 @@ export class GameMachine {
         this.goPlayed = false;
         return;
       case 'live':
+        this.livePausedMs = 0;
         if (!this.goPlayed) this.emit({ kind: 'sfx', name: 'go' });
         this.round!.start({
           slots: this.activeSlots,
@@ -610,7 +622,7 @@ export class GameMachine {
         break;
       }
       case 'live':
-        this.round?.onTick(nowMs);
+        this.round?.onTick(nowMs - this.livePausedMs);
         if (el >= this.roundDurationS || this.round?.done?.()) this.endRound();
         break;
       case 'result':

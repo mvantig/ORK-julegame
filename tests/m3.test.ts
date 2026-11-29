@@ -230,6 +230,67 @@ describe('the six round types', () => {
     expect(plan.length).toBe(1);
   });
 
+  it('Freeze!: stopping before the call, or not rowing in this freeze, earns nothing', () => {
+    const r = createRound('freeze', 'short'); // two freezes
+    const c = ctxFor([1, 2]);
+    r.start(c);
+    const calls: number[] = [];
+    let wasEasy = false;
+    // Player 1 takes one hard stroke at 1 s and then sits still. Player 2 rows and freezes properly.
+    r.onStroke(stroke(1, 1000, { powerW: 160 }));
+    let next2 = 500;
+    for (let tt = 0; tt < 40000; tt += 100) {
+      r.onTick(tt);
+      const easy = r.call().includes('EASY');
+      if (easy && !wasEasy) calls.push(tt);
+      wasEasy = easy;
+      if (tt >= next2) {
+        r.onStroke(stroke(2, tt, { powerW: easy ? 20 : 160 }));
+        next2 = tt + 2500;
+      }
+    }
+    expect(calls.length).toBe(2);
+    const res = r.result().perSlot;
+    expect(res[1].points).toBe(50); // only the participation minimum
+    expect(res[2].points).toBeGreaterThanOrEqual(1000);
+  });
+
+  it('pausing a live Rate Ladder does not skip steps', () => {
+    const g = new GameMachine({ rng: seededRng(3), settings: { order: 'mine', myItems: ['rateLadder'], warmup: false } });
+    g.tick(0);
+    g.press('space');
+    g.setSlot(1, { mode: 'manual' });
+    [1, 2, 3].forEach((n) => g.stroke(stroke(1, n * 1000)));
+    g.press('space');
+    g.press('space');
+    g.press('skip');
+    g.press('skip');
+    expect(g.phase).toBe('live');
+    const t0 = g.now;
+    const step1 = g.round!.call();
+    g.tick(t0 + 5000);
+    g.press('pause');
+    g.tick(t0 + 40000);
+    g.press('pause');
+    g.tick(t0 + 40100);
+    expect(g.round!.call()).toBe(step1); // still on the first step
+    expect(g.round!.intent(1).targetRate).toBe(Number(step1.match(/\d+/)![0]));
+  });
+
+  it('the prepared plan is redrawn when players change on the settings screen', () => {
+    const g = new GameMachine({ rng: seededRng(3), settings: { order: 'christmasMix' } });
+    g.tick(0);
+    g.press('space');
+    for (const s of FOUR) {
+      g.setSlot(s, { mode: 'bot' });
+      [1, 2, 3].forEach((n) => g.stroke(stroke(s, n * 1000)));
+    }
+    g.press('space');
+    expect(objectivesOf(g.preparePlan()).map((o) => o.id)).toContain('pairRate');
+    g.setSlot(4, { mode: 'off' });
+    expect(objectivesOf(g.preparePlan()).map((o) => o.id)).not.toContain('pairRate');
+  });
+
   it('Ghost Rhythm: the ghost changes rate every 10-15 s by at least 2', () => {
     const p = ghostPlan(60, seededRng(3));
     for (let i = 1; i < p.length; i++) {

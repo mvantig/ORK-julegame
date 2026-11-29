@@ -65,19 +65,22 @@ export function createFreeze(opts: Partial<RoundOptions> & { plan?: Freeze[] } =
     const call = at(f.callAtS);
     const end = at(f.endS);
     const ss = strokes[slot] ?? [];
-    // Early: the last stroke in the few seconds before the call was already easy.
-    const before = ss.filter((e) => e.t >= Math.max(at(f.rowFromS), call - 4000) && e.t < call);
-    const early = before.length > 0 && isEasy(slot, before[before.length - 1]);
-    if (early) return { reactionS: null, early: true };
+    // You must have been rowing in THIS freeze: at least one stroke between its "Row!" and the call.
+    const rowing = ss.filter((e) => e.t >= at(f.rowFromS) && e.t < call);
+    const lastBefore = rowing[rowing.length - 1];
+    if (!lastBefore) return { reactionS: null, early: false };
+    // Early: the last stroke before the call was already easy.
+    if (call - lastBefore.t <= 4000 && isEasy(slot, lastBefore)) return { reactionS: null, early: true };
     const firstEasy = ss.find((e) => e.t >= call && e.t < end && isEasy(slot, e));
     // Stopping also counts: no stroke for 1.8 cycles after the last one.
-    const lastBefore = before[before.length - 1] ?? ss.filter((e) => e.t < call).pop();
+    const cycle = (lastBefore.driveTimeS + lastBefore.recoveryTimeS) * 1000 || 3000;
+    const next = ss.find((e) => e.t > lastBefore.t);
+    const gapEnd = lastBefore.t + 1.8 * cycle;
     let stopAt: number | null = null;
-    if (lastBefore) {
-      const cycle = (lastBefore.driveTimeS + lastBefore.recoveryTimeS) * 1000 || 3000;
-      const next = ss.find((e) => e.t > lastBefore.t);
-      const gapEnd = lastBefore.t + 1.8 * cycle;
-      if ((!next || next.t > gapEnd) && gapEnd < Math.min(end, nowMs)) stopAt = Math.max(call, gapEnd);
+    if ((!next || next.t > gapEnd) && gapEnd < Math.min(end, nowMs)) {
+      // Stopped before the call: that is going easy too early, not a perfect reaction.
+      if (gapEnd < call) return { reactionS: null, early: true };
+      stopAt = gapEnd;
     }
     const times = [firstEasy?.t, stopAt].filter((x): x is number => x !== undefined && x !== null);
     if (!times.length) return { reactionS: null, early: false };
