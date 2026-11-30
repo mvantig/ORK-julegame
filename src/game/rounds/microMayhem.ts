@@ -10,7 +10,7 @@
 import type { Intent, Slot, StrokeEvent } from '../../erg/types';
 import { config } from '../../config';
 import { t } from '../../i18n';
-import { judgeMicro, MICRO_POOL, MICROS, TREE, type MicroId, type MicroJudgeInput, type Verdict } from '../micro';
+import { judgeMicro, MICRO_POOL, MICROS, rateOfE, TREE, type MicroId, type MicroJudgeInput, type Verdict } from '../micro';
 import { tunerHint } from '../gauge';
 import { withParticipation } from '../scoring';
 import type { LaneView, RoundContext, RoundOptions, RoundResult, RoundType } from '../types';
@@ -70,7 +70,7 @@ export function createMicroMayhem(opts: Partial<RoundOptions> = {}): RoundType {
   });
   const rateNow = (slot: Slot) => {
     const e = last[slot];
-    return e && isFresh(e, nowMs) ? 60 / (e.driveTimeS + e.recoveryTimeS) : ctx.baselines[slot].rate;
+    return e && isFresh(e, nowMs) && isFinite(rateOfE(e)) && rateOfE(e) > 0 ? rateOfE(e) : ctx.baselines[slot].rate;
   };
   /** A fixed quip for this lane and micro-game (so it does not flicker). */
   const quip = (slot: Slot, p: Played, pass: boolean) => {

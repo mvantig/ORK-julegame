@@ -128,6 +128,27 @@ function playRound(slots: Slot[], durationS: number, play: (slot: Slot, id: Micr
   return { r, seen, effects, endedAt };
 }
 
+describe('review fixes', () => {
+  it('a stroke without PM5 stroke times uses the decoder rate, and cannot pass Quick or Slide by accident', () => {
+    const noTimes = (rate: number) => ({ ...stroke(0, rate, { powerW: 200 }), driveTimeS: 0, recoveryTimeS: 0 });
+    expect(judge('upTwo', [noTimes(22)])).toBe('pass');
+    expect(judge('quick', [noTimes(20), noTimes(20)])).toBe('fail');
+    expect(judge('slide', [noTimes(18), noTimes(18)])).toBe('fail');
+    // The next micro-game's rate at the call is the decoder's rate, not Infinity.
+    const r = createMicroMayhem();
+    r.start(ctx([1], 75));
+    r.onStroke({ ...noTimes(23), t: 1500 });
+    r.onTick(2000);
+    expect(r.intent(1).targetRate ?? 0).toBeLessThan(40);
+  });
+
+  it('bots on the boss aim at the rate being scored now', () => {
+    for (let done = 0; done < TREE.length; done++) expect(MICROS.tree.intent(20, done).targetRate).toBe(TREE[done]);
+    const followed = TREE.map((rate, i) => stroke(i * 3000, MICROS.tree.intent(20, i).targetRate!));
+    expect(judge('tree', followed)).toBe('pass');
+  });
+});
+
 describe('Micro Mayhem round', () => {
   it('is in the objective list as a solo party round for 1 or more players', () => {
     const o = OBJECTIVES.find((x) => x.id === 'microMayhem')!;

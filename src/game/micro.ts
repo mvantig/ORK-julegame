@@ -36,7 +36,13 @@ export interface MicroDef {
   boss?: boolean;
 }
 
-const rateOfE = (e: StrokeEvent) => 60 / (e.driveTimeS + e.recoveryTimeS);
+/** One stroke's rate. If the PM5 sent no stroke times (its extra packet was lost), use the decoder's rate. */
+export const rateOfE = (e: StrokeEvent) => {
+  const cycle = e.driveTimeS + e.recoveryTimeS;
+  return cycle > 0 ? 60 / cycle : e.instRate;
+};
+/** Did the PM5 send this stroke's drive and recovery times? (Games about timing need them.) */
+const hasTimes = (e: StrokeEvent) => e.driveTimeS > 0 && e.recoveryTimeS > 0;
 const pct = (v: number, of: number) => Math.round((v / of) * 100);
 /** Normal drive and recovery times from the warm-up rate and ratio. */
 export const normalDriveS = (b: Baseline) => 60 / b.rate / (1 + b.ratio);
@@ -67,13 +73,13 @@ export const MICROS: Record<MicroId, MicroDef> = {
   },
   slide: {
     id: 'slide', strokes: 3, need: allButOne(3),
-    ok: (e, _i, x) => e.recoveryTimeS / e.driveTimeS >= slideRatio(x.base) - 0.001,
+    ok: (e, _i, x) => hasTimes(e) && e.recoveryTimeS / e.driveTimeS >= slideRatio(x.base) - 0.001,
     intent: (r) => ({ targetRate: Math.min(r, 20), ratio: 2.8 }),
-    gauge: (e, x) => ({ kind: 'ratio', value: e ? Math.round((e.recoveryTimeS / e.driveTimeS) * 10) / 10 : undefined, target: slideRatio(x.base), tolerance: 0, closeBand: 0.3, span: 1.2, atLeast: true, label: `1:${slideRatio(x.base)}` }),
+    gauge: (e, x) => ({ kind: 'ratio', value: e && hasTimes(e) ? Math.round((e.recoveryTimeS / e.driveTimeS) * 10) / 10 : undefined, target: slideRatio(x.base), tolerance: 0, closeBand: 0.3, span: 1.2, atLeast: true, label: `1:${slideRatio(x.base)}` }),
   },
   quick: {
     id: 'quick', strokes: 3, need: allButOne(3),
-    ok: (e, _i, x) => e.driveTimeS <= normalDriveS(x.base) * 0.9 && e.powerW >= x.base.powerW * 0.95,
+    ok: (e, _i, x) => hasTimes(e) && e.driveTimeS <= normalDriveS(x.base) * 0.9 && e.powerW >= x.base.powerW * 0.95,
     intent: (r) => ({ targetRate: r + 2, pressure: 1.3, quick: true }),
   },
   punch: {
@@ -139,7 +145,7 @@ export const MICROS: Record<MicroId, MicroDef> = {
   tree: {
     id: 'tree', strokes: TREE.length, need: (tol) => (tol < 1 ? TREE.length - 2 : TREE.length - 3), boss: true, // 6 of 8 on Hard, 5 of 8 otherwise
     ok: (e, i, x) => isOnTarget(Math.round(rateOfE(e)), TREE[i], x.tolerance + 0.5),
-    intent: (_r, done) => ({ targetRate: TREE[Math.min(TREE.length - 1, done + 1)] }),
+    intent: (_r, done) => ({ targetRate: TREE[Math.min(TREE.length - 1, done)] }),
     gauge: (e, x) => ({ kind: 'rate', value: e ? Math.round(rateOfE(e)) : undefined, target: TREE[Math.min(TREE.length - 1, x.strokes.length)], tolerance: x.tolerance + 0.5, closeBand: 1.5, span: 5 }),
   },
 };
