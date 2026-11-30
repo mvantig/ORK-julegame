@@ -1,5 +1,5 @@
 @echo off
-REM Double-click this file to start ORK Jule-Erg with bots on ergs 2-4 and erg 1 free for a real PM5.
+REM Double-click this file to start Erg Party with bots on ergs 2-4 and erg 1 free for a real PM5.
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (

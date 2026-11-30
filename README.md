@@ -1,6 +1,7 @@
-# ORK Jule-Erg
+# Erg Party: Jule Edition
 
 A Christmas party game for 1 to 8 Concept2 rowing machines (one person alone, or a whole group), made for Oslo Roklubb's winter indoor sessions.
+Erg Party is the game; Jule Edition is its Christmas theme, so a non-themed version can follow later.
 The coach's laptop shows the calls ("RATE 22!") and everyone's numbers; players score points for
 following the calls quickly and accurately, not for being the strongest.
 
