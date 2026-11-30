@@ -193,12 +193,12 @@ export const en = {
   },
   ghostRhythm: {
     name: 'Ghost Rhythm',
-    rule: 'Row in time with the ghost reindeer. Its rate changes without warning!',
-    call: 'FOLLOW THE GHOST!',
+    rule: 'Everyone rows at the ghost\'s rate, shown big at the top. It changes without warning!',
+    call: (r: number) => `GHOST RATE ${r}`,
   },
   ghostCrew: {
     name: 'Ghost Crew',
-    rule: 'The whole crew follows the ghost together. Everyone shares the crew score.',
+    rule: 'The whole crew rows at the ghost\'s rate, shown big at the top. Everyone shares the crew score.',
   },
   pairRate: {
     name: 'Pair Rate',
@@ -532,6 +532,8 @@ export const en = {
     freezeRow: (words: string) => `Row! Rate ${words}!`,
     easy: 'EASY!',
     ghost: 'Follow the ghost!',
+    ghostRate: (r: number) => `Follow the ghost! Rate ${r}.`,
+    ghostChange: (r: number) => `Ghost rate ${r}!`,
     chunk: (c: string) => ({ strong: 'Strong ten!', technique: 'Technique! Slow slide!', steady: 'Steady!' } as Record<string, string>)[c] ?? c,
     pressure: (level: string) => ({ light: 'Light pressure!', half: 'Half pressure!', full: 'Full pressure!' } as Record<string, string>)[level] ?? level,
     ratio: (words: string) => `Rate ${words}. Slow slide!`,

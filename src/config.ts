@@ -3,7 +3,7 @@
 export const config = {
   /** Screen timings in seconds. */
   timing: {
-    introS: 5,
+    introS: 8,           // the objective card: about 2.5 s of transition, then time to read the rule
     countdownS: 3,
     resultS: 7,
     leaderboardS: 10,    // auto-advance if the coach does not press SPACE
