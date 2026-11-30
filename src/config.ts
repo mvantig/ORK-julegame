@@ -45,6 +45,16 @@ export const config = {
     steadySleigh: { durationS: { short: 45, normal: 60, long: 75 }, settleS: 10, zeroAtShare: 0.04, steadyMax: 700, placePoints: [300, 200, 100, 0] },
     /** Quiz: answer by rowing the rate next to your answer. */
     quizRow: { questions: { short: 2, normal: 3, long: 4 }, answerS: 15, revealS: 3, rates: [18, 22, 26, 30], answerBand: 2, fastestBonus: 50 },
+    /** Two sides pull a rope by following the call (rate, and at least `pressure` of your own power). */
+    tugOfWar: { durationS: { short: 30, normal: 45, long: 60 }, rates: [22, 24, 26], changeS: 15, pressure: 1.0, winPoints: 400 },
+    /** The crown goes to whoever is closest to the called rate; the call changes every changeS seconds. */
+    kingOfTheHill: { durationS: { short: 30, normal: 45, long: 60 }, rates: [18, 20, 22, 24, 26, 28], changeS: [10, 15] },
+    /** Settle at `rate`, then "Power ten!": 10 strokes at `pressure` or more of your own power. */
+    powerTenPairs: { settleS: { short: 6, normal: 8, long: 12 }, pushS: 24, rate: 24, strokes: 10, pressure: 1.15 },
+    /** Four blocks, each a bit stronger (share of your own power), at rate 24. The crew's snowball needs goalShare of strokes on target. */
+    snowballSleigh: { blockS: { short: 12, normal: 15, long: 20 }, steps: [1.0, 1.05, 1.1, 1.15], rate: 24, goalShare: 0.6 },
+    /** Row at rate 16 with a pause at hands away; the catch comes on a beat every beatS seconds. */
+    pauseDrill: { durationS: { short: 36, normal: 45, long: 60 }, beatS: 3.75, firstBeatS: 4, pauseS: 1.2 },
   },
   /** Game length slider (minutes). */
   gameMinutes: { min: 5, max: 30, step: 5, default: 10 },

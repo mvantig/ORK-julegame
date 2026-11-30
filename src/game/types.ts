@@ -42,12 +42,14 @@ export interface RoundContext {
   /** durationS / the normal duration: rounds with an inner timetable scale it by this (fast mode). */
   timeScale: number;
   startMs: number;                     // the moment of GO
+  /** Who plays with whom (team: everyone; pairs: the pairs; Tug of War: the two sides). */
+  groups?: Slot[][];
   rng: () => number;
   emit: (e: Effect) => void;
 }
 
 /** What kind of number a lane's tuner shows. Each kind has its own UP/DOWN words. */
-export type GaugeKind = 'rate' | 'split' | 'pressure' | 'ratio' | 'distance';
+export type GaugeKind = 'rate' | 'split' | 'pressure' | 'ratio' | 'distance' | 'timing';
 
 export interface Gauge {
   kind: GaugeKind;
@@ -84,7 +86,11 @@ export interface LaneView {
 export type RoundVisual =
   | { kind: 'ghost'; phase: number }   // phase 0..1 through the ghost's stroke (0 = catch)
   | { kind: 'freeze'; frozen: boolean }
-  | { kind: 'quiz'; question: string; answers: { text: string; rate: number }[]; reveal: number | null };
+  | { kind: 'quiz'; question: string; answers: { text: string; rate: number }[]; reveal: number | null }
+  /** Tug of War: the cracker on the rope, -1 (left side wins) to 1 (right side wins). */
+  | { kind: 'tug'; pos: number; left: string; right: string; snapped?: 'left' | 'right' }
+  /** Snowball Sleigh: how far the crew's snowball has rolled towards Santa's sleigh (0 to 1). */
+  | { kind: 'snowball'; progress: number }
 
 export interface SlotRoundResult {
   points: number;          // final points for this round (incl. participation and team share, excl. streak)
