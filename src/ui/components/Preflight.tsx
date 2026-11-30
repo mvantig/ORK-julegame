@@ -3,7 +3,7 @@
 // and who has joined. Each line gets a green ✓ or an amber ! with what to do.
 import { useEffect, useState } from 'react';
 import { playSfx } from '../../audio/sfx';
-import { listVoices, say } from '../../audio/voice';
+import { bestVoice, listVoices, say } from '../../audio/voice';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
 import { wakeLockActive } from '../wakeLock';
@@ -56,7 +56,7 @@ export function Preflight({ game, onClose }: { game: GameMachine; onClose: () =>
         <Row ok={!!bt} label={t.preflight.bluetooth} detail={bt ? t.preflight.bluetoothOk : t.preflight.bluetoothOff} />
         <Row ok label={t.preflight.sound} detail={t.preflight.soundDetail}
           action={<button className="btn" onClick={() => playSfx('sync')}>{t.preflight.soundTest}</button>} />
-        <Row ok={voices > 0 && game.settings.voiceOn} label={t.preflight.voice} detail={game.settings.voiceOn ? t.preflight.voices(voices) : t.preflight.voiceOff}
+        <Row ok={voices > 0 && game.settings.voiceOn} label={t.preflight.voice} detail={game.settings.voiceOn ? t.preflight.voices(voices, game.settings.voiceName || bestVoice(listVoices())?.name) : t.preflight.voiceOff}
           action={<button className="btn" onClick={() => say(t.preflight.voiceTestText, true)}>{t.preflight.voiceTest}</button>} />
         <Row ok={full} label={t.preflight.fullscreen} detail={full ? t.preflight.fullscreenOn : t.preflight.fullscreenOff}
           action={!full && <button className="btn" onClick={() => void document.documentElement.requestFullscreen?.()}>{t.preflight.fullscreenGo}</button>} />

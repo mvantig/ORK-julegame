@@ -447,7 +447,7 @@ export const en = {
     voiceTest: '🗣️ Say a test call',
     voiceOff: 'Voice calls are off (press V to turn them on)',
     voiceTestText: 'Rate twenty! Ready to row.',
-    voices: (n: number) => (n ? `${n} voices found` : 'No voices found: voice calls will be silent'),
+    voices: (n: number, using?: string) => (n ? `${n} voices found${using ? ` · using ${using}` : ''}` : 'No voices found: voice calls will be silent'),
     fullscreen: 'Full screen',
     fullscreenOn: 'On',
     fullscreenOff: 'Off: press F or click',
@@ -465,6 +465,11 @@ export const en = {
     streak: (n: number) => `On a streak of ${n}!`,
     next: 'SPACE for the next objective',
     final: 'SPACE for the podium',
+  },
+  champion: {
+    heading: 'Christmas champions',
+    save: 'Save champion picture',
+    footer: 'Rowed on Concept2 ergs · well done everyone!',
   },
   podium: {
     heading: 'And the winners are…',

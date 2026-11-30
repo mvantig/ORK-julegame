@@ -21,12 +21,29 @@ function pickVoice(): SpeechSynthesisVoice | undefined {
     const v = voices.find((v) => v.name === preferredName);
     if (v) return v;
   }
-  // Prefer a clear English voice (Microsoft voices on Windows sound good).
-  return (
-    voices.find((v) => v.lang === 'en-GB' && /Microsoft/.test(v.name)) ??
-    voices.find((v) => v.lang.startsWith('en') && /Microsoft/.test(v.name)) ??
-    voices.find((v) => v.lang.startsWith('en'))
-  );
+  return bestVoice(voices);
+}
+
+/**
+ * The most natural-sounding English voice on this laptop. Edge and Chrome offer "Natural" and Google
+ * voices that sound far less robotic, but they need the internet: only use them when online, so the
+ * calls never go silent at a club without wifi. Then Microsoft's built-in voices, then any English one.
+ */
+export function bestVoice(voices: SpeechSynthesisVoice[], online = typeof navigator === 'undefined' || navigator.onLine): SpeechSynthesisVoice | undefined {
+  const en = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
+  const score = (v: SpeechSynthesisVoice) => {
+    let s = 0;
+    const natural = /natural|neural/i.test(v.name);
+    const google = /google/i.test(v.name);
+    if (!v.localService && !online) return -100;      // needs the internet and we have none
+    if (natural) s += 50;
+    else if (google) s += 30;
+    if (/microsoft/i.test(v.name)) s += 10;
+    if (v.lang === 'en-GB') s += 5;
+    if (v.localService) s += 2;                        // a tie goes to the voice that works offline
+    return s;
+  };
+  return [...en].sort((a, b) => score(b) - score(a))[0];
 }
 
 /** Say something. interrupt = drop anything still waiting and say this now. */
@@ -55,8 +72,10 @@ function next() {
     u.voice = v;
     u.lang = v.lang;
   }
-  u.rate = 1.1;
-  u.pitch = 1.05;
+  // Natural voices already sound lively; the older robotic ones get a little more energy.
+  const natural = !!v && /natural|neural|google/i.test(v.name);
+  u.rate = natural ? 1.05 : 1.1;
+  u.pitch = natural ? 1 : 1.05;
   u.volume = volumes.voice;
   u.onstart = () => duck(true);
   u.onend = () => next();

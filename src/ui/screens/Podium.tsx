@@ -4,7 +4,8 @@ import { t } from '../../i18n';
 import { Confetti } from '../components/Confetti';
 import { Star } from '../components/Star';
 import { colourVar } from '../theme';
-import { downloadText } from '../storage';
+import { downloadBlob, downloadText } from '../storage';
+import { championCard, championFileName } from '../championCard';
 import { Avatar } from '../components/Avatar';
 
 export const csvFileName = (game: GameMachine) => `ork-jule-erg-${game.gameDate.slice(0, 16).replace(/[:T]/g, '-')}.csv`;
@@ -63,7 +64,10 @@ export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => vo
       )}
       {step >= 3 && (
         <div className="lobby-foot">
-          <button className="btn big gold" onClick={() => downloadCsv(game)}>💾 {t.podium.save}</button>
+          {order.length > 1 && (
+            <button className="btn big gold" onClick={() => void championCard(game).then((b) => downloadBlob(b, championFileName(game)))}>📸 {t.champion.save}</button>
+          )}
+          <button className="btn big" onClick={() => downloadCsv(game)}>💾 {t.podium.save}</button>
           <button className="btn big red" onClick={onAgain}>{t.podium.again}</button>
         </div>
       )}

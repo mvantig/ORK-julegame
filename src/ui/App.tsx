@@ -8,6 +8,7 @@ import { GameMachine } from '../game/machine';
 import type { Effect } from '../game/types';
 import { setMusicLevel, volumes } from '../audio/mixer';
 import { playSfx, startJingle, stopJingle } from '../audio/sfx';
+import { startBeat, stopBeat } from '../audio/beat';
 import { say, setVoice, stopVoice } from '../audio/voice';
 import { t } from '../i18n';
 import { DebugOverlay } from './components/DebugOverlay';
@@ -74,6 +75,23 @@ export function App() {
     if (jingleWanted && musicOn && !paused) startJingle();
     else stopJingle();
   }, [jingleWanted, musicOn, paused]);
+
+  // Rowing music: from the warm-up to the end of each objective, on the beat of the target rate.
+  const beatPhase = ['warmup', 'sleigh', 'intro', 'countdown', 'live'].includes(game.phase);
+  useEffect(() => {
+    if (!(beatPhase && musicOn && !paused)) { stopBeat(); return; }
+    startBeat(() => {
+      const g = gameRef.current;
+      const it = g.intent();
+      const v = g.phase === 'live' ? g.round?.visual?.() : undefined;
+      return {
+        rate: it.targetRate,
+        hush: !!it.pause || (v?.kind === 'freeze' && v.frozen),
+        sparkle: g.inSync,
+      };
+    });
+    return () => stopBeat();
+  }, [beatPhase, musicOn, paused]);
 
   // Save the results as soon as the podium starts, in case nobody clicks "Save results".
   const phase = game.phase;

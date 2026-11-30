@@ -65,7 +65,10 @@ export function loadLastGame(): { csv: string; file: string } | null {
 
 /** Download some text as a file (CSV results). */
 export function downloadText(text: string, file: string) {
-  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+  downloadBlob(new Blob([text], { type: 'text/csv;charset=utf-8' }), file);
+}
+
+export function downloadBlob(blob: Blob, file: string) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = file;

@@ -151,7 +151,7 @@ const ART: Record<string, React.ReactNode> = {
 
 export function Avatar({ id, className }: { id: string; className?: string }) {
   return (
-    <svg className={`avatar-svg ${className ?? ''}`} viewBox="0 0 100 100" aria-hidden>
+    <svg xmlns="http://www.w3.org/2000/svg" className={`avatar-svg ${className ?? ''}`} viewBox="0 0 100 100" aria-hidden>
       {ART[id] ?? ART.star}
     </svg>
   );
