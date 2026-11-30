@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { parseUrlFlags } from '../config';
 import { ErgManager } from '../erg/manager';
-import type { Slot } from '../erg/types';
+import { SLOTS, type Slot } from '../erg/types';
 import { GameMachine } from '../game/machine';
 import type { Effect } from '../game/types';
 import { setMusicLevel, volumes } from '../audio/mixer';
@@ -134,7 +134,7 @@ export function App() {
           if (document.fullscreenElement) void document.exitFullscreen();
           else void document.documentElement.requestFullscreen?.();
           break;
-        case '1': case '2': case '3': case '4':
+        case '1': case '2': case '3': case '4': case '5': case '6': case '7': case '8':
           // Lobby only, and never on a real PM5 (that would drop its Bluetooth connection).
           if (game.phase === 'lobby' && game.slotInfo(Number(k) as Slot).mode !== 'pm5') {
             const slot = Number(k) as Slot;
@@ -156,7 +156,7 @@ export function App() {
     };
     const onUp = (ev: KeyboardEvent) => {
       if (ev.key.toLowerCase() === 'e') {
-        for (const s of [1, 2, 3, 4] as Slot[]) {
+        for (const s of SLOTS) {
           const m = ergs.manual(s);
           if (m) m.manual.easy = false;
         }
@@ -171,7 +171,7 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const manualSlot = ([1, 2, 3, 4] as Slot[]).find((s) => ergs.manual(s));
+  const manualSlot = SLOTS.find((s) => ergs.manual(s));
   const manual = manualSlot ? ergs.manual(manualSlot) : null;
 
   let screen: React.ReactNode;

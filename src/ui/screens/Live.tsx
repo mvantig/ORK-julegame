@@ -1,4 +1,6 @@
 import { config } from '../../config';
+import type { Slot } from '../../erg/types';
+import { layoutProps } from '../layout';
 import { formatSplit, wattsFromSplit } from '../../erg/physics';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
@@ -9,8 +11,9 @@ import { PointsMeter } from '../components/PointsMeter';
 import { Tuner, tunerHint } from '../components/Tuner';
 import { RoundVisualView } from '../components/RoundVisual';
 
-export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: ErgManager; onReconnect: (slot: 1 | 2 | 3 | 4) => void }) {
+export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: ErgManager; onReconnect: (slot: Slot) => void }) {
   const r = game.round!;
+  const lanes = layoutProps(game.activeSlots.length, game.settings.layout);
   const left = game.liveRemainingS;
   const pct = (left / game.roundDurationS) * 100;
   return (
@@ -20,7 +23,7 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
         <div style={{ width: `${pct}%` }} />
       </div>
       <RoundVisualView visual={r.visual?.()} />
-      <div className={`lanes layout-${game.settings.layout}`}>
+      <div className={`lanes ${lanes.className}`} style={lanes.style}>
         {game.activeSlots.map((slot) => {
           const p = game.slotInfo(slot);
           const v = r.liveView(slot);

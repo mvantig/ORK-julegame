@@ -78,7 +78,8 @@ export function parseUrlFlags(search: string): UrlFlags {
   const sim = q.get('sim');
   let simSlots: number[] = [];
   if (sim === 'all') simSlots = [1, 2, 3, 4];
-  else if (sim) simSlots = sim.split(',').map(Number).filter((n) => n >= 1 && n <= 4);
+  else if (sim && /^[5-8]$/.test(sim)) simSlots = Array.from({ length: Number(sim) }, (_, i) => i + 1); // ?sim=6: six bots
+  else if (sim) simSlots = sim.split(',').map(Number).filter((n) => n >= 1 && n <= 8);
   return {
     simSlots,
     fast: q.get('fast') === '1',

@@ -15,6 +15,10 @@
   --s2: #e8b923;
   --s3: #35c27f;
   --s4: #6fd0ff;
+  --s5: #c58bff; /* ergs 5-8, for bigger centres */
+  --s6: #ff9f43;
+  --s7: #ff7ac6;
+  --s8: #e8f1ff;
   --radius: 2.2vh;
   --fast: 300ms;
 }
@@ -57,8 +61,8 @@ button, select, input { font: inherit; }
 .heading { font-size: 7vh; font-weight: 900; margin: 0; }
 .subheading { font-size: 3vh; color: var(--muted); margin: 0; }
 .tiles { display: grid; gap: 2.5vh; width: 100%; flex: 1; min-height: 0; }
-.tiles.layout-grid { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; max-width: 150vh; }
-.tiles.layout-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tiles.layout-big { max-width: 150vh; }
+.tiles.count-1 { max-width: 90vh; }
 .tiles.layout-row .tile-top { flex-wrap: wrap; }
 .tiles.layout-row .btn { font-size: 1.9vh; padding: 0.6vh 1.1vh; }
 .tile {
@@ -211,8 +215,6 @@ button, select, input { font: inherit; }
 .timebar.low > div { background: var(--red); animation: blink 0.5s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0.4; } }
 .lanes { display: grid; gap: 2vh; width: 100%; flex: 1; min-height: 0; }
-.lanes.layout-grid { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
-.lanes.layout-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lane {
   position: relative; border-radius: var(--radius); padding: 1.5vh 8vh 1.5vh 2vh; overflow: hidden;
   background: rgba(255, 255, 255, 0.06); border: 0.6vh solid var(--off);
@@ -416,3 +418,40 @@ button, select, input { font: inherit; }
 .measured { font-size: 2vh; font-weight: 900; background: var(--on); color: var(--ork-night); border-radius: 99vh; padding: 0.2vh 1.2vh; }
 .intro-rowers { display: flex; gap: 2vh; flex-wrap: wrap; justify-content: center; }
 .intro-rower { font-size: 3vh; font-weight: 800; border: 0.3vh solid var(--c); border-radius: 99vh; padding: 0.6vh 2vh; }
+
+/* ---------- Any number of ergs: 1 big lane, or 5-8 compact lanes (3 x 2 or 4 x 2) ---------- */
+/* Columns and rows are set by layout.ts. Compact lanes keep the bar big and shrink the rest. */
+.lanes.count-1 .lane-rate { font-size: 22vh; }
+.lanes.count-1 .lane-text { font-size: 14vh; }
+.lanes.count-1 .lane-split { font-size: 18vh; }
+.lanes.count-1 .tuner-bar { height: 6vh; }
+.lanes.layout-compact { gap: 1.4vh; }
+.lanes.layout-compact .lane { padding: 1vh 6vh 1vh 1.4vh; border-width: 0.5vh; }
+.lanes.layout-compact .lane-head { font-size: 2.3vh; gap: 0.8vh; }
+.lanes.layout-compact .lane-head .avatar { font-size: 3.2vh; }
+.lanes.layout-compact .lane-rate { font-size: 9vh; }
+.lanes.layout-compact .lane-split { font-size: 6.5vh; }
+.lanes.layout-compact .lane-text { font-size: 5.5vh; }
+.lanes.layout-compact .lane-unit { font-size: 2.2vh; }
+.lanes.layout-compact .lane-badge { top: 5vh; left: 1.4vh; right: 6vh; text-align: center; font-size: 1.9vh; }
+.lanes.layout-compact .lane-sub { font-size: 2.6vh; }
+.lanes.layout-compact .tuner-hint { font-size: 2.2vh; }
+.lanes.layout-compact .tuner-bar { height: 3.4vh; }
+.tiles.layout-compact { gap: 1.4vh; }
+.tiles.layout-compact .tile { padding: 1.2vh; gap: 0.6vh; }
+.tiles.layout-compact .tile-top { flex-wrap: wrap; gap: 0.8vh; }
+.tiles.layout-compact .slot-num { width: 4.5vh; height: 4.5vh; font-size: 3vh; }
+.tiles.layout-compact .avatar { font-size: 5vh; }
+.tiles.layout-compact input.name { font-size: 2.2vh; }
+.tiles.layout-compact .tile-status { font-size: 2.4vh; }
+.tiles.layout-compact .ready { font-size: 3.6vh; }
+.tiles.layout-compact .btn { font-size: 1.7vh; padding: 0.5vh 0.9vh; }
+
+/* Result and leaderboard with 5-8 players: slimmer rows so everyone fits on one screen. */
+.rows.many .row { height: 8vh; font-size: 3vh; gap: 1.5vh; }
+.rows.result.many .row { margin-bottom: 1vh; }
+.rows.many .avatar { font-size: 4.5vh; }
+.rows.many .pts { font-size: 4.2vh; }
+.rows.many .gain { font-size: 3vh; }
+.rows.many .rank { font-size: 4.2vh; }
+.rows.many .info { font-size: 1.9vh; }

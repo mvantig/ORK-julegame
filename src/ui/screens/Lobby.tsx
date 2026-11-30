@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { config } from '../../config';
 import type { ErgManager } from '../../erg/manager';
 import { bluetoothAvailable } from '../../erg/pm5/adapter';
-import { SLOTS, type Slot } from '../../erg/types';
+import { MAX_ERGS, SLOTS, type Slot } from '../../erg/types';
 import { AVATARS, type BotKind, type GameMachine, type SlotMode } from '../../game/machine';
 import { t } from '../../i18n';
 import { AVATAR_EMOJI, colourVar } from '../theme';
 import { ErgId, SourceBadge } from '../components/SourceBadge';
 import { CONNECT_ATTEMPTS } from '../../erg/pm5/adapter';
 import { downloadText, loadLastGame } from '../storage';
+import { layoutChoiceMatters, layoutProps } from '../layout';
 
 interface Props {
   game: GameMachine;
@@ -54,11 +55,13 @@ export function Lobby({ game, ergs, onChange }: Props) {
   const joined = game.activeSlots.length;
   const drag = dragCheck(game);
   const lastGame = loadLastGame();
+  const count = game.ergCount;
+  const tiles = layoutProps(count, game.settings.layout);
   return (
     <div className="screen">
       <h1 className="heading">{t.lobby.heading}</h1>
-      <div className={`tiles layout-${game.settings.layout}`}>
-        {SLOTS.map((slot) => {
+      <div className={`tiles ${tiles.className}`} style={tiles.style}>
+        {game.lobbySlots.map((slot) => {
           const p = game.slotInfo(slot);
           const left = config.joinStrokes - p.joinStrokes;
           const mode = (m: SlotMode) => set(slot, { mode: m });
@@ -147,9 +150,18 @@ export function Lobby({ game, ergs, onChange }: Props) {
           ? <button className="btn big gold" onClick={() => { game.press('space'); onChange(); }}>{t.lobby.startHint(joined)}</button>
           : <span>{t.lobby.startHint(joined)}</span>}
         {lastGame && <button className="btn" onClick={() => downloadText(lastGame.csv, lastGame.file)}>💾 {t.lobby.lastGame}</button>}
-        <button className="btn" onClick={() => { game.updateSettings({ layout: game.settings.layout === 'grid' ? 'row' : 'grid' }); onChange(); }}>
-          {t.lobby.layout}: {game.settings.layout === 'grid' ? t.lobby.layoutGrid : t.lobby.layoutRow}
+        {/* Any number of ergs from 1 to 8: add or remove them here, before the game starts. */}
+        <button className="btn big" disabled={count >= MAX_ERGS} title={t.lobby.addErgHint(MAX_ERGS)} onClick={() => { game.addErg(); onChange(); }}>
+          ➕ {t.lobby.addErg}
         </button>
+        {count > 1 && (
+          <button className="btn" onClick={() => { game.removeErg(); onChange(); }}>➖ {t.lobby.removeErg}</button>
+        )}
+        {layoutChoiceMatters(count) && (
+          <button className="btn" onClick={() => { game.updateSettings({ layout: game.settings.layout === 'grid' ? 'row' : 'grid' }); onChange(); }}>
+            {t.lobby.layout}: {game.settings.layout === 'grid' ? t.lobby.layoutGrid : t.lobby.layoutRow(count)}
+          </button>
+        )}
       </div>
     </div>
   );

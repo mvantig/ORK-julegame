@@ -3,10 +3,11 @@ import { ErgManager } from '../erg/manager';
 import { GameMachine, type BotKind, type Settings } from './machine';
 import { seededRng } from './rng';
 import type { Effect } from './types';
+import type { Slot } from '../erg/types';
 
 export function simulateGame(opts: {
   seed: number;
-  bots: BotKind[];                  // one per slot, up to 4
+  bots: BotKind[];                  // one per slot, up to MAX_ERGS (8)
   settings?: Partial<Settings>;
   fast?: boolean;
   maxMinutes?: number;
@@ -14,7 +15,7 @@ export function simulateGame(opts: {
   const rng = seededRng(opts.seed);
   const game = new GameMachine({ rng, fast: opts.fast, settings: opts.settings });
   const ergs = new ErgManager(game, rng);
-  opts.bots.forEach((k, i) => game.setSlot((i + 1) as 1 | 2 | 3 | 4, { mode: 'bot', botKind: k }));
+  opts.bots.forEach((k, i) => game.setSlot((i + 1) as Slot, { mode: 'bot', botKind: k }));
   ergs.sync();
 
   const effects: Effect[] = [];

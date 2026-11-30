@@ -1,8 +1,10 @@
 // The erg layer: one interface, several implementations (simulated now, real PM5 in milestone 2).
 // The game logic only ever sees ErgSample and StrokeEvent, never Bluetooth bytes.
 
-export type Slot = 1 | 2 | 3 | 4;
-export const SLOTS: Slot[] = [1, 2, 3, 4];
+/** The most ergs one game can have. Set by the laptop's Bluetooth and by what stays readable on screen. */
+export const MAX_ERGS = 8;
+export type Slot = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export const SLOTS: Slot[] = [1, 2, 3, 4, 5, 6, 7, 8];
 
 /** Normalised status update, emitted every ~500 ms. */
 export interface ErgSample {

@@ -24,7 +24,7 @@ export function Result({ game }: { game: GameMachine }) {
           ))}
         </div>
       )}
-      <div className="rows result">
+      <div className={`rows result ${order.length > 4 ? 'many' : ''}`}>
         {order.map((slot) => {
           const r = h.result.perSlot[slot];
           const p = game.slotInfo(slot);

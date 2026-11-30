@@ -5,11 +5,13 @@ import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
 import { AVATAR_EMOJI, callStyle, colourVar } from '../theme';
 import { Tuner } from '../components/Tuner';
+import { layoutProps } from '../layout';
 import { MIN_BASELINE_STROKES } from '../../game/baseline';
 
 function Lanes({ game, target, showTuner }: { game: GameMachine; target: number; showTuner: boolean }) {
+  const lanes = layoutProps(game.activeSlots.length, game.settings.layout);
   return (
-    <div className={`lanes layout-${game.settings.layout}`}>
+    <div className={`lanes ${lanes.className}`} style={lanes.style}>
       {game.activeSlots.map((slot) => {
         const p = game.slotInfo(slot);
         const st = game.lastStroke[slot];

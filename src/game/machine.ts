@@ -9,7 +9,7 @@
 
 import { config } from '../config';
 import type { ErgSample, Intent, Slot, StrokeEvent } from '../erg/types';
-import { SLOTS } from '../erg/types';
+import { MAX_ERGS, SLOTS } from '../erg/types';
 import { t } from '../i18n';
 import { createRound } from './rounds';
 import { groupScores, streakBonus } from './scoring';
@@ -69,7 +69,10 @@ export interface Settings {
   musicOn: boolean;
   voiceName: string;     // '' = automatic
   latencyMs: number;     // Bluetooth speaker delay; GO sound starts this much early
+  /** With 3 or 4 ergs: a 2 x 2 grid or all in a row. Other numbers have one fixed layout. */
   layout: 'grid' | 'row';
+  /** How many ergs (lobby tiles) to show: 1 to MAX_ERGS. "+ Add erg" and "Remove" change it. */
+  ergCount: number;
   pm5SampleRate: '500ms' | '250ms';  // how often a PM5 sends status packets
 }
 
@@ -77,7 +80,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gameMinutes: config.gameMinutes.default, objectiveLength: 'normal', order: 'random', sleighEvery: config.sleighEvery,
   pool: OBJECTIVES.map((o) => o.id), myItems: [], mySessions: [], warmup: true,
   difficulty: 'normal', voiceOn: true, musicOn: true,
-  voiceName: '', latencyMs: 200, layout: 'grid', pm5SampleRate: '500ms',
+  voiceName: '', latencyMs: 200, layout: 'grid', ergCount: 1, pm5SampleRate: '500ms',
 };
 
 export const AVATARS = ['reindeer', 'snowman', 'elf', 'gingerbread', 'penguin', 'santa', 'star', 'tree'];
@@ -153,7 +156,7 @@ export class GameMachine {
 
   latest: Record<number, ErgSample | undefined> = {};
   /** false while a slot's erg connection is lost (its lane shows "lost"; its strokes simply stop). */
-  online: Record<number, boolean> = { 1: true, 2: true, 3: true, 4: true };
+  online: Record<number, boolean> = Object.fromEntries(SLOTS.map((s) => [s, true]));
   lastStroke: Record<number, StrokeEvent | undefined> = {};
 
   private effects: Effect[] = [];
@@ -165,8 +168,8 @@ export class GameMachine {
     this.rng = opts.rng ?? Math.random;
     this.settings = { ...DEFAULT_SETTINGS, ...opts.settings };
     this.slots = SLOTS.map((slot, i) => ({
-      slot, mode: 'off', botKind: (['steady', 'beginner', 'showoff', 'steady'] as BotKind[])[i],
-      names: `Player ${slot}`, avatar: AVATARS[i], joined: false, joinStrokes: 0, rower: 0,
+      slot, mode: 'off', botKind: (['steady', 'beginner', 'showoff', 'steady'] as BotKind[])[i % 4],
+      names: `Player ${slot}`, avatar: AVATARS[i % AVATARS.length], joined: false, joinStrokes: 0, rower: 0,
       ...(opts.initialSlots?.[i] ?? {}),
     }));
   }
@@ -178,6 +181,30 @@ export class GameMachine {
   }
   slotInfo(slot: Slot): PlayerSlot {
     return this.slots[slot - 1];
+  }
+  /**
+   * Ergs shown in the lobby: the chosen number, but never fewer than the highest erg in use
+   * (a bot added with a number key, or a saved setup), and always 1 to MAX_ERGS.
+   */
+  get ergCount(): number {
+    const used = Math.max(0, ...this.slots.filter((s) => s.mode !== 'off').map((s) => s.slot));
+    return Math.max(1, Math.min(MAX_ERGS, Math.max(this.settings.ergCount || 1, used)));
+  }
+  /** The lobby slots on screen, 1 up to ergCount. */
+  get lobbySlots(): Slot[] {
+    return SLOTS.slice(0, this.ergCount);
+  }
+  /** "+ Add erg" in the lobby (only before the game starts). */
+  addErg() {
+    if (this.phase !== 'lobby' || this.ergCount >= MAX_ERGS) return;
+    this.updateSettings({ ergCount: this.ergCount + 1 });
+  }
+  /** "Remove erg" in the lobby: takes away the last one (its erg or bot is switched off). */
+  removeErg() {
+    if (this.phase !== 'lobby' || this.ergCount <= 1) return;
+    const last = this.ergCount as Slot;
+    this.setSlot(last, { mode: 'off' });
+    this.updateSettings({ ergCount: last - 1 });
   }
   get tolerance(): number {
     return config.tolerance[this.settings.difficulty] ?? 1;

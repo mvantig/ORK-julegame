@@ -38,7 +38,10 @@ export const en = {
     lastGame: 'Last game results (CSV)',
     layout: 'Layout',
     layoutGrid: '2 x 2',
-    layoutRow: '4 in a row',
+    layoutRow: (n: number) => `${n} in a row`,
+    addErg: 'Add erg',
+    removeErg: 'Remove',
+    addErgHint: (max: number) => `Up to ${max} ergs. More than 4 works best with a USB Bluetooth adapter.`,
     startHint: (n: number) => (n === 0 ? 'Waiting for players…' : `${n} player${n === 1 ? '' : 's'} ready. Press SPACE for settings`),
   },
   status: {

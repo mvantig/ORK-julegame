@@ -1,5 +1,5 @@
 // Slot colours and avatar pictures.
-export const SLOT_COLOURS: Record<number, string> = { 1: 'var(--s1)', 2: 'var(--s2)', 3: 'var(--s3)', 4: 'var(--s4)' };
+export const SLOT_COLOURS: Record<number, string> = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((s) => [s, `var(--s${s})`]));
 
 export const AVATAR_EMOJI: Record<string, string> = {
   reindeer: '🦌', snowman: '⛄', elf: '🧝', gingerbread: '🍪',
