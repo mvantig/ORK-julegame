@@ -431,6 +431,7 @@ export const en = {
     awake: 'Screen stays awake',
     awakeOk: 'Yes, during the game',
     awakeNo: 'Not supported here: set the laptop to never sleep',
+    awakeRefused: 'The browser said no: set the laptop to never sleep',
     ergs: 'Players ready',
     ergsN: (n: number) => (n ? `${n} joined` : 'Nobody yet: row 3 strokes on each erg'),
     close: 'Close',

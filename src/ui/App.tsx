@@ -22,6 +22,7 @@ import { Result } from './screens/Result';
 import { Settings } from './screens/Settings';
 import { Sleigh, Warmup } from './screens/Breaks';
 import { Title } from './screens/Title';
+import { setWakeLockActive } from './wakeLock';
 import { load, loadBests, save, saveBests, saveLastGame } from './storage';
 import { resultsCsv } from '../game/csv';
 
@@ -96,9 +97,13 @@ export function App() {
       try {
         if (document.visibilityState === 'visible' && 'wakeLock' in navigator) {
           lock = await navigator.wakeLock.request('screen');
+          setWakeLockActive(true);
+          lock.addEventListener('release', () => setWakeLockActive(false));
           if (stopped) void lock.release();
         }
-      } catch { /* not allowed here: the pre-flight check says so */ }
+      } catch {
+        setWakeLockActive(false); // not allowed here: the pre-flight check says so
+      }
     };
     void grab();
     // The browser drops the lock when the tab is hidden: take it again when it comes back.

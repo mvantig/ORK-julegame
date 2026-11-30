@@ -6,6 +6,7 @@ import { playSfx } from '../../audio/sfx';
 import { listVoices, say } from '../../audio/voice';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
+import { wakeLockActive } from '../wakeLock';
 
 function Row({ ok, label, detail, action }: { ok: boolean; label: string; detail: string; action?: React.ReactNode }) {
   return (
@@ -33,9 +34,11 @@ export function Preflight({ game, onClose }: { game: GameMachine; onClose: () =>
   }, []);
   useEffect(() => {
     // While this is open, the game's keys are off (SPACE would start the game): ESC, SPACE or Enter close it.
+    // A focused test button still works with Enter or SPACE.
     const onKey = (ev: KeyboardEvent) => {
       ev.stopPropagation();
-      if (['Escape', ' ', 'Enter'].includes(ev.key)) { ev.preventDefault(); onClose(); }
+      const onButton = (ev.target as HTMLElement)?.tagName === 'BUTTON';
+      if (ev.key === 'Escape' || (!onButton && [' ', 'Enter'].includes(ev.key))) { ev.preventDefault(); onClose(); }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -43,7 +46,8 @@ export function Preflight({ game, onClose }: { game: GameMachine; onClose: () =>
 
   const voices = listVoices().length;
   const full = !!document.fullscreenElement;
-  const awake = 'wakeLock' in navigator;
+  // Green only when the lock is really held (the browser can refuse it, e.g. on battery saver).
+  const awake = wakeLockActive();
   const joined = game.activeSlots.filter((s) => game.slotInfo(s).joined).length;
   return (
     <div className="preflight" onClick={onClose}>
@@ -56,7 +60,7 @@ export function Preflight({ game, onClose }: { game: GameMachine; onClose: () =>
           action={<button className="btn" onClick={() => say(t.preflight.voiceTestText, true)}>{t.preflight.voiceTest}</button>} />
         <Row ok={full} label={t.preflight.fullscreen} detail={full ? t.preflight.fullscreenOn : t.preflight.fullscreenOff}
           action={!full && <button className="btn" onClick={() => void document.documentElement.requestFullscreen?.()}>{t.preflight.fullscreenGo}</button>} />
-        <Row ok={awake} label={t.preflight.awake} detail={awake ? t.preflight.awakeOk : t.preflight.awakeNo} />
+        <Row ok={awake} label={t.preflight.awake} detail={awake ? t.preflight.awakeOk : 'wakeLock' in navigator ? t.preflight.awakeRefused : t.preflight.awakeNo} />
         <Row ok={joined > 0} label={t.preflight.ergs} detail={t.preflight.ergsN(joined)} />
         <button className="btn big gold" style={{ alignSelf: 'center' }} onClick={onClose}>{t.preflight.close}</button>
       </div>
