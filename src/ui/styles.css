@@ -455,3 +455,4 @@ button, select, input { font: inherit; }
 .rows.many .gain { font-size: 3vh; }
 .rows.many .rank { font-size: 4.2vh; }
 .rows.many .info { font-size: 1.9vh; }
+.lanes.layout-compact .group-tag { font-size: 1.5vh; padding: 0.1vh 0.7vh; }
