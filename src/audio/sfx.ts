@@ -57,6 +57,112 @@ function bell(a: A, start: number, base = 2600, vol = 0.15, out?: AudioNode) {
   }
 }
 
+/** A volume and a stereo position (left -1 to right 1) that moves from one side to the other, into the sfx bus. */
+function panner(a: A, start: number, dur: number, from: number, to: number, gain = 1): AudioNode {
+  const g = a.ctx.createGain();
+  g.gain.value = gain;
+  const p = a.ctx.createStereoPanner();
+  p.pan.setValueAtTime(from, start);
+  p.pan.linearRampToValueAtTime(to, start + dur);
+  g.connect(p).connect(a.sfx);
+  return g;
+}
+
+/** Filtered noise with its own loudness curve: points are [seconds from start, volume]. */
+function sweep(a: A, start: number, points: [number, number][], filterFrom: number, filterTo: number, q: number, out: AudioNode) {
+  const dur = points[points.length - 1][0];
+  const len = Math.ceil(a.ctx.sampleRate * dur);
+  const buf = a.ctx.createBuffer(1, len, a.ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = a.ctx.createBufferSource();
+  src.buffer = buf;
+  const f = a.ctx.createBiquadFilter();
+  f.type = 'bandpass';
+  f.frequency.setValueAtTime(filterFrom, start);
+  f.frequency.exponentialRampToValueAtTime(filterTo, start + dur);
+  f.Q.value = q;
+  const g = a.ctx.createGain();
+  g.gain.setValueAtTime(0.0001, start);
+  for (const [at, vol] of points) g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0001), start + at);
+  src.connect(f).connect(g).connect(out);
+  src.start(start);
+  src.stop(start + dur);
+}
+
+/** A tone into any node (for panned sounds). */
+function toneTo(a: A, out: AudioNode, freq: number, start: number, dur: number, type: OscillatorType, vol: number, slideTo?: number) {
+  const o = a.ctx.createOscillator();
+  const g = a.ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, start);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, start + dur);
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(vol, start + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  o.connect(g).connect(out);
+  o.start(start);
+  o.stop(start + dur + 0.05);
+}
+
+// ---- Transition sounds. Each is timed to its CSS animation in styles.css ("Transitions"). ----
+
+/** Sleigh (2.38 s, sleighFly): jingling bells that ride from left to right with the sleigh,
+ *  loudest as it passes the middle (about 1.2 s), with a soft whoosh of air. */
+function trSleigh(a: A, t: number) {
+  const out = panner(a, t, 2.38, -0.9, 0.9, 2.2);
+  for (let i = 0; i < 30; i++) {
+    const at = i * 0.078 + Math.random() * 0.02;
+    const near = 1 - Math.abs(at - 1.19) / 1.19;   // 0 at the edges, 1 in the middle
+    bell(a, t + at, 2300 + Math.random() * 700, 0.05 + 0.14 * near, out);
+  }
+  sweep(a, t, [[0.3, 0.02], [1.19, 0.16], [2.38, 0.01]], 500, 2200, 0.7, out);
+}
+
+/** Snow burst (2.38 s, flakeOut): a sparkly upward shimmer as the flakes fly out, a cold wind,
+ *  and a twinkle as the banner lands (about 0.8 s). */
+function trSnow(a: A, t: number) {
+  const out = panner(a, t, 0.01, 0, 0, 3.2);
+  [1047, 1319, 1568, 2093, 2637, 3136].forEach((f, i) => toneTo(a, out, f, t + i * 0.045, 0.6, 'triangle', 0.14));
+  sweep(a, t, [[0.25, 0.06], [1.1, 0.12], [2.38, 0.01]], 1800, 700, 2.5, out);
+  sweep(a, t + 0.1, [[0.4, 0.04], [1.6, 0.06], [2.2, 0.01]], 3500, 1500, 4, out);
+  for (const [at, f] of [[0.78, 2637], [0.86, 3136], [0.95, 3951], [1.5, 3136], [1.62, 3951], [1.9, 2637]] as const) bell(a, t + at, f, 0.1, out);
+}
+
+/** Present (2.09 s, giftDrop): a falling slide whistle, a thump when it lands (0.63 s), four little
+ *  wobble knocks (1.0 to 1.32 s), then a pop and a party horn as it bursts into confetti (1.33 s). */
+function trGift(a: A, t: number) {
+  const out = panner(a, t, 0.01, 0, 0, 1.4);
+  toneTo(a, out, 1700, t, 0.6, 'sine', 0.22, 450);
+  toneTo(a, out, 140, t + 0.62, 0.22, 'sine', 0.7, 55);
+  sweep(a, t + 0.62, [[0.02, 0.25], [0.15, 0.01]], 300, 150, 0.8, out);
+  [1.0, 1.1, 1.21, 1.32].forEach((at, i) => toneTo(a, out, i % 2 ? 620 : 520, t + at, 0.07, 'square', 0.1));
+  toneTo(a, out, 400, t + 1.33, 0.14, 'sine', 0.6, 1400);
+  sweep(a, t + 1.33, [[0.02, 0.3], [0.25, 0.01]], 2500, 6000, 0.8, out);
+  toneTo(a, out, 523, t + 1.4, 0.45, 'sawtooth', 0.12, 784);
+  toneTo(a, out, 659, t + 1.4, 0.45, 'sawtooth', 0.08, 988);
+  for (let i = 0; i < 8; i++) bell(a, t + 1.38 + i * 0.06, 2600 + Math.random() * 1200, 0.08, out);
+}
+
+/** Candy cane (2.28 s, wipe): a big swoosh that sweeps left to right with the stripes, fastest in the
+ *  middle (1.14 s), with a run of xylophone plinks, one for each stripe going by. */
+function trStripes(a: A, t: number) {
+  const out = panner(a, t, 2.28, -0.9, 0.9, 3.4);
+  sweep(a, t, [[0.4, 0.04], [1.14, 0.3], [1.9, 0.04], [2.28, 0.01]], 300, 3500, 0.9, out);
+  const notes = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+  notes.forEach((f, i) => toneTo(a, out, f * 2, t + 0.55 + i * 0.12, 0.18, 'triangle', 0.14));
+}
+
+/** Final objective (3.04 s): a drum roll that builds while the gold stripes sweep in, then a
+ *  crash and a brass hit exactly as the banner pops to full size (35 %, about 1.06 s). */
+function trFinal(a: A, t: number) {
+  const out = panner(a, t, 0.01, 0, 0, 0.85);
+  for (let i = 0; i < 20; i++) noise(a, t + i * 0.05, 0.08, 0.12 + i * 0.012, 180, 0.7, undefined, out);
+  sweep(a, t + 1.04, [[0.03, 0.35], [1.6, 0.01]], 6000, 3000, 0.5, out);
+  toneTo(a, out, 70, t + 1.04, 0.5, 'sine', 0.7, 40);
+  for (const f of [392, 523, 659, 784]) toneTo(a, out, f, t + 1.06, 1.1, 'sawtooth', 0.12);
+}
+
 export function playSfx(name: SfxName) {
   const a = audio();
   if (!a) return;
@@ -127,6 +233,11 @@ export function playSfx(name: SfxName) {
       [784, 988, 1175, 1568].forEach((f, i) => tone(a, f, t + i * 0.07, 0.3, 'triangle', 0.22));
       bell(a, t + 0.3, 3000, 0.12);
       break;
+    case 'trSleigh': trSleigh(a, t); break;
+    case 'trSnow': trSnow(a, t); break;
+    case 'trGift': trGift(a, t); break;
+    case 'trStripes': trStripes(a, t); break;
+    case 'trFinal': trFinal(a, t); break;
     case 'cheer':
       for (let i = 0; i < 8; i++) noise(a, t + i * 0.12, 0.9, 0.12, 900 + Math.random() * 1500, 3);
       break;

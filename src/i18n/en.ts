@@ -78,6 +78,8 @@ export const en = {
       warmup: 'Warm-up first?',
       warmupOpts: { on: 'Yes', off: 'Skip' } as Record<string, string>,
       warmupOffNote: 'Uses everyone\'s last warm-up',
+      double: 'Last round ×2?',
+      doubleOpts: { on: 'Yes', off: 'No' } as Record<string, string>,
       cup: 'Team cup?',
       cupOpts: { on: 'On', off: 'Off' } as Record<string, string>,
       more: '⚙️ More options',
@@ -152,6 +154,7 @@ export const en = {
   },
   round: {
     roundOf: (i: number, n: number) => `Objective ${i} of ${n}`,
+    count: (i: number, n: number) => `${i} of ${n}`,
     getReady: 'Get ready…',
     go: 'GO!',
     paused: 'PAUSED',
@@ -438,6 +441,12 @@ export const en = {
     steady: 'Most on target',
     workhorse: 'Hardest worker',
     strokes: (n: number) => `${n} strokes`,
+  },
+  bonus: {
+    badge: '⭐ BONUS ROUND · DOUBLE POINTS',
+    short: '×2 POINTS',
+    voice: 'Bonus round! Double points! ',
+    result: 'Bonus round: points doubled!',
   },
   cup: {
     full: 'TEAM CUP FULL!',

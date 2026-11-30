@@ -46,7 +46,19 @@ Working now:
 - **Transitions between objectives**: a short animation as each objective's card comes in (Santa's
   sleigh, a snow burst, a present bursting open, a candy-cane wipe, and a gold "FINAL OBJECTIVE!"),
   plus one motivating line from the standings ("Only 40 points between Kari and Ola!").
-  They play inside the card's 5 seconds, so they never take rowing time.
+  Each transition has its own sound, always the same one and timed to the animation (sleigh bells
+  that pass left to right, a sparkly snow gust, a falling present that thumps, wobbles and pops, a
+  candy-cane swoosh, and a drum roll with a crash for the final one). The moving parts start after
+  the "speaker delay" setting, so sound and picture stay in step on a Bluetooth speaker.
+  They play inside the card's 8 seconds, so they never take rowing time.
+- **"X of Y"**: the live screen shows which objective this is ("3 of 8") in the top-left corner,
+  and the card and result screens say "Objective 3 of 8".
+- **Bonus round** (on by default, "Last round ×2?" in Game settings): the last objective counts
+  double. The card, the live screen and the result screen all say so. Personal bests are judged on
+  the normal points.
+- **Power glow**: each lane glows in its rower's colour, brighter the harder they pull compared with
+  their own warm-up power. The leader (in games with more than one rower) gets a golden glow and a
+  gold shimmer sweeping across their lane.
 - Every lane flashes on each stroke (so you see the erg counting), "ALL ON TARGET!" pops up when everyone hits the call at once,
   the last 5 seconds count down huge in the middle and a whistle ends each objective. Result screens give up to 2 fun
   awards (Fastest off the mark, Big climber, Most on target, Hardest worker) and the leaderboard shows ▲ for climbers.

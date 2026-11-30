@@ -41,7 +41,9 @@ export function Result({ game }: { game: GameMachine }) {
   const order = [...game.activeSlots].sort((a, b) => (h.result.perSlot[b]?.points ?? 0) - (h.result.perSlot[a]?.points ?? 0));
   return (
     <div className="screen">
+      <div className="intro-round">{t.round.roundOf(h.index + 1, game.roundCount)}</div>
       <h1 className="heading">{t.result.heading}</h1>
+      {h.double && <div className="bonus-badge small">{t.bonus.result}</div>}
       {h.result.groups && (
         <div className="result-groups">
           {h.result.groups.map((g) => (

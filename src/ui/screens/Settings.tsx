@@ -79,7 +79,7 @@ export function Settings({ game, onChange }: Props) {
               </div>
             </div>
           </div>
-          <div className="quick-row">
+          <div className="quick-row three">
             <div>
               <div className="quick-q">{t.settings.quick.warmup}</div>
               <div className="quick-opts">
@@ -87,6 +87,14 @@ export function Settings({ game, onChange }: Props) {
                   <button key={String(v)} className={`btn big ${s.warmup === v ? 'active' : ''}`} onClick={() => set({ warmup: v })}>{t.settings.quick.warmupOpts[v ? 'on' : 'off']}</button>
                 ))}
                 {!s.warmup && <span className="quick-note">{t.settings.quick.warmupOffNote}</span>}
+              </div>
+            </div>
+            <div>
+              <div className="quick-q">{t.settings.quick.double}</div>
+              <div className="quick-opts">
+                {[true, false].map((v) => (
+                  <button key={String(v)} className={`btn big ${s.finalDouble === v ? 'active' : ''}`} onClick={() => set({ finalDouble: v })}>{t.settings.quick.doubleOpts[v ? 'on' : 'off']}</button>
+                ))}
               </div>
             </div>
             <div>

@@ -14,7 +14,7 @@ describe('transitions', () => {
     expect(transitionFor(1, true)).toBe('sleigh'); // a one-objective game is not "final" from the start
   });
 
-  it('play a sound as the card comes in (drumroll before the last one)', () => {
+  it('play its own sound as the card comes in (the final one before the last objective)', () => {
     const g = new GameMachine({ rng: seededRng(1), settings: { order: 'mine', myItems: ['hitTheRate', 'hitTheRate'], warmup: false } });
     g.tick(0);
     g.press('space');
@@ -24,14 +24,14 @@ describe('transitions', () => {
     g.drainEffects();
     g.press('space');
     expect(g.phase).toBe('intro');
-    expect(g.drainEffects()).toContainEqual({ kind: 'sfx', name: 'bells' }); // sleigh
+    expect(g.drainEffects()).toContainEqual({ kind: 'sfx', name: 'trSleigh' }); // sleigh
     g.press('skip');
     g.press('skip');
     g.tick(g.now + 60_000);
     g.press('space');
     expect(g.phase).toBe('intro');
     expect(g.transition).toBe('final');
-    expect(g.drainEffects()).toContainEqual({ kind: 'sfx', name: 'drumroll' });
+    expect(g.drainEffects()).toContainEqual({ kind: 'sfx', name: 'trFinal' });
   });
 });
 

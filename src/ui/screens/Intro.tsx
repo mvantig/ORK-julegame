@@ -27,8 +27,9 @@ export function Intro({ game }: { game: GameMachine }) {
   const r = game.round!;
   return (
     <div className="screen intro-after" key={`intro-${game.roundIndex}`}>
-      <TransitionOverlay kind={game.transition} />
+      <TransitionOverlay kind={game.transition} delayMs={game.settings.latencyMs} />
       <div className="intro-round">{t.round.roundOf(game.objectiveNumber, game.roundCount)}</div>
+      {game.isBonusRound && <div className="bonus-badge">{t.bonus.badge}</div>}
       <div className="intro-icon"><ObjectiveIcon id={r.id} fallback={r.icon} /></div>
       <h1 className="intro-name">{r.name}</h1>
       <div className="intro-mode">{MODE_ICON[r.mode]} {t.modes[r.mode]}</div>
