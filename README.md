@@ -37,7 +37,9 @@ Working now:
   sleigh, a snow burst, a present bursting open, a candy-cane wipe, and a gold "FINAL OBJECTIVE!"),
   plus one motivating line from the standings ("Only 40 points between Kari and Ola!").
   They play inside the card's 5 seconds, so they never take rowing time.
-- Lanes keep one big number and one tuner bar that says what to do (UP / DOWN / FASTER / HARDER / SLOWER SLIDE).
+- Lanes keep one big number and one tuner bar that says what to do (UP / DOWN / FASTER / HARDER / SLOWER SLIDE),
+  plus the points in big gold next to the name, with a "+40" that pops up when points land. Erg and connection
+  details stay in the lobby (a lane only shows a 📡 signal when a real erg is reconnecting).
 - Lobby shows each erg's **drag factor** and warns when one erg is far from the others.
 - Real Concept2 PM5 over Bluetooth, with automatic reconnect; debug overlay (press **D**) with a
   timing check for rowing in sync later.
@@ -85,6 +87,7 @@ Coach keys during play:
 | 1-8 | bot on/off for that erg (lobby only) |
 | D | debug numbers |
 | F | full screen |
+| H | show or hide the key list (hidden while people row) |
 | ESC | back to the lobby |
 
 Manual rower keys (when one tile is set to Manual): **↑ ↓** rate, **← →** power, hold **E** for
