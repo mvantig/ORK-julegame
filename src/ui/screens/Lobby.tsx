@@ -8,6 +8,7 @@ import { t } from '../../i18n';
 import { AVATAR_EMOJI, colourVar } from '../theme';
 import { ErgId, SourceBadge } from '../components/SourceBadge';
 import { CONNECT_ATTEMPTS } from '../../erg/pm5/adapter';
+import { Preflight } from '../components/Preflight';
 import { downloadText, loadLastGame } from '../storage';
 import { layoutChoiceMatters, layoutProps } from '../layout';
 
@@ -37,6 +38,7 @@ export function dragCheck(game: GameMachine) {
 
 export function Lobby({ game, ergs, onChange }: Props) {
   const [errors, setErrors] = useState<Record<number, string>>({});
+  const [preflight, setPreflight] = useState(false);
   const bt = bluetoothAvailable();
   // Runs inside the button click: browsers only open the Bluetooth chooser from a click.
   const connect = (slot: Slot) => {
@@ -59,6 +61,7 @@ export function Lobby({ game, ergs, onChange }: Props) {
   const tiles = layoutProps(count, game.settings.layout);
   return (
     <div className="screen">
+      {preflight && <Preflight game={game} onClose={() => setPreflight(false)} />}
       <h1 className="heading">{t.lobby.heading}</h1>
       <div className={`tiles ${tiles.className}`} style={tiles.style}>
         {game.lobbySlots.map((slot) => {
@@ -149,6 +152,7 @@ export function Lobby({ game, ergs, onChange }: Props) {
         {joined > 0
           ? <button className="btn big gold" onClick={() => { game.press('space'); onChange(); }}>{t.lobby.startHint(joined)}</button>
           : <span>{t.lobby.startHint(joined)}</span>}
+        <button className="btn big" onClick={() => setPreflight(true)}>✈️ {t.preflight.button}</button>
         {lastGame && <button className="btn" onClick={() => downloadText(lastGame.csv, lastGame.file)}>💾 {t.lobby.lastGame}</button>}
         {/* Any number of ergs from 1 to 8: add or remove them here, before the game starts. */}
         <button className="btn big" disabled={count >= MAX_ERGS} title={t.lobby.addErgHint(MAX_ERGS)} onClick={() => { game.addErg(); onChange(); }}>

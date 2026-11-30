@@ -21,7 +21,7 @@ function ctx(timeScale = 1): RoundContext {
 }
 
 describe('live sounds', () => {
-  it('chimes once when a lane first locks on, and ticks in the last 3 seconds', () => {
+  it('chimes once when a lane first locks on, and ticks in the last 5 seconds', () => {
     const g = new GameMachine({ rng: seededRng(1), settings: { order: 'mine', myItems: ['hitTheRate'], warmup: false } });
     g.tick(0);
     g.press('space');
@@ -42,13 +42,13 @@ describe('live sounds', () => {
       chimes += sfx().filter((n) => n === 'chime').length;
     }
     expect(chimes).toBe(1);
-    // Last seconds: one tick per second for 3, 2, 1.
+    // Last seconds: one tick per second for 5, 4, 3, 2, 1.
     let ticks = 0;
     for (let ms = 8000 + 40_000; ms < 8000 + 45_000; ms += 250) {
       g.tick(ms);
       ticks += sfx().filter((n) => n === 'tick').length;
     }
-    expect(ticks).toBe(3);
+    expect(ticks).toBe(5);
   });
 });
 

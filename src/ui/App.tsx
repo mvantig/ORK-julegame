@@ -22,6 +22,7 @@ import { Result } from './screens/Result';
 import { Settings } from './screens/Settings';
 import { Sleigh, Warmup } from './screens/Breaks';
 import { Title } from './screens/Title';
+import { setWakeLockActive } from './wakeLock';
 import { load, loadBests, save, saveBests, saveLastGame } from './storage';
 import { resultsCsv } from '../game/csv';
 
@@ -82,6 +83,44 @@ export function App() {
     if (phase === 'result' || phase === 'podium') saveBests(game.bests);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
+
+  // ---- Never die mid-game ----
+  // Keep the laptop screen awake from the lobby to the podium (a sleeping screen mid-game ruins the night),
+  // and ask before the tab is closed or reloaded while a game is running.
+  const awake = phase !== 'title';
+  const inGame = game.inGame;
+  useEffect(() => {
+    if (!awake) return;
+    let lock: WakeLockSentinel | null = null;
+    let stopped = false;
+    const grab = async () => {
+      try {
+        if (document.visibilityState === 'visible' && 'wakeLock' in navigator) {
+          lock = await navigator.wakeLock.request('screen');
+          setWakeLockActive(true);
+          lock.addEventListener('release', () => setWakeLockActive(false));
+          if (stopped) void lock.release();
+        }
+      } catch {
+        setWakeLockActive(false); // not allowed here: the pre-flight check says so
+      }
+    };
+    void grab();
+    // The browser drops the lock when the tab is hidden: take it again when it comes back.
+    const onVis = () => { if (document.visibilityState === 'visible') void grab(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      stopped = true;
+      document.removeEventListener('visibilitychange', onVis);
+      void lock?.release().catch(() => {});
+    };
+  }, [awake]);
+  useEffect(() => {
+    if (!inGame) return;
+    const onLeave = (ev: BeforeUnloadEvent) => { ev.preventDefault(); ev.returnValue = ''; };
+    window.addEventListener('beforeunload', onLeave);
+    return () => window.removeEventListener('beforeunload', onLeave);
+  }, [inGame]);
 
   // ---- The game loop: 10 times a second ----
   useEffect(() => {

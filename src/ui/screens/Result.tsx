@@ -1,14 +1,40 @@
 import { useEffect, useState } from 'react';
+import { playSfx } from '../../audio/sfx';
+import type { Slot } from '../../erg/types';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
 import { AVATAR_EMOJI, colourVar } from '../theme';
+
+/** Counts a number up from 0 when the screen opens (the points "pour in"). */
+function useCountUp(target: number, start: boolean, ms = 1100) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!start) return;
+    const t0 = performance.now();
+    let id = 0;
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      setN(Math.round(target * (1 - (1 - k) ** 3)));
+      if (k < 1) id = requestAnimationFrame(step);
+    };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [target, start, ms]);
+  return n;
+}
+
+function Gain({ value, start }: { value: number; start: boolean }) {
+  return <span className="gain">+{useCountUp(value, start)}</span>;
+}
 
 export function Result({ game }: { game: GameMachine }) {
   const h = game.history[game.history.length - 1];
   const [grow, setGrow] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setGrow(true), 50); // start the bars at 0 so they animate
-    return () => clearTimeout(id);
+    // A little pop as the counting finishes.
+    const done = setTimeout(() => playSfx('pop'), 1200);
+    return () => { clearTimeout(id); clearTimeout(done); };
   }, []);
   if (!h) return null;
   const order = [...game.activeSlots].sort((a, b) => (h.result.perSlot[b]?.points ?? 0) - (h.result.perSlot[a]?.points ?? 0));
@@ -24,7 +50,19 @@ export function Result({ game }: { game: GameMachine }) {
           ))}
         </div>
       )}
-      <div className={`rows result ${order.length > 4 ? 'many' : ''}`}>
+      {!!h.awards?.length && (
+        <div className={`awards ${order.length > 4 ? 'many' : ''}`}>
+          {h.awards.map((a, i) => (
+            <div key={a.slot} className="award" style={{ ...colourVar(a.slot), animationDelay: `${1.3 + i * 0.5}s` }}>
+              <span className="award-icon">{a.icon}</span>
+              <span className="award-title">{a.title}</span>
+              <span className="award-who">{AVATAR_EMOJI[game.slotInfo(a.slot as Slot).avatar]} {h.rowers?.[a.slot] ?? game.slotInfo(a.slot as Slot).names}</span>
+              <span className="award-detail">{a.detail}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className={`rows result ${order.length > 4 ? 'many' : ''} ${h.awards?.length ? 'with-awards' : ''}`}>
         {order.map((slot) => {
           const r = h.result.perSlot[slot];
           const p = game.slotInfo(slot);
@@ -46,7 +84,7 @@ export function Result({ game }: { game: GameMachine }) {
               </span>
               {h.bests?.[slot]?.isNew && <span className="best-tag">{t.result.newBest}</span>}
               <div className="bar"><div style={{ width: grow ? `${Math.min(100, ((r.points + bonus) / 1300) * 100)}%` : 0 }} /></div>
-              <span className="gain">+{r.points + bonus}</span>
+              <Gain value={r.points + bonus} start={grow} />
             </div>
           );
         })}

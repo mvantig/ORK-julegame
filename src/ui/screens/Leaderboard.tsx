@@ -33,6 +33,8 @@ export function Leaderboard({ game }: { game: GameMachine }) {
           return (
             <div key={slot} className="row" style={{ ...colourVar(slot), top: `${(rank - 1) * ROW_VH}vh` }}>
               <span className="rank">{rank}</span>
+              {/* Climbed this objective: a green arrow with the number of places. */}
+              {moved && (before[slot] ?? rank) > rank && <span className="climb">▲{(before[slot] ?? rank) - rank}</span>}
               <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
               <span className="nm">{p.names}</span>
               {streak >= 2 && <span className="streak">🔥 {t.leaderboard.streak(streak)}</span>}

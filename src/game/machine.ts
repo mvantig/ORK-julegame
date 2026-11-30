@@ -14,6 +14,7 @@ import { checkBest, nightBestKey, objectiveBestKey, type BestCheck, type Bests }
 import { t } from '../i18n';
 import { createRound } from './rounds';
 import { groupScores, streakBonus } from './scoring';
+import { roundAwards, type Award } from './awards';
 import type { Baseline, Effect, ObjectiveLength, RoundResult, RoundType, ScoreMode, SfxName } from './types';
 import { assignTitles } from './podium';
 import { computeBaseline, DEFAULT_BASELINE, personKey, personNames } from './baseline';
@@ -101,6 +102,8 @@ export interface RoundRecord {
   totalsAfter: Record<number, number>;
   ranksBefore: Record<number, number>;
   ranksAfter: Record<number, number>;
+  /** Fun awards for the result screen (up to 2, group games only). */
+  awards?: Award[];
 }
 
 export interface GameOptions {
@@ -125,6 +128,9 @@ export class GameMachine {
   private locked = new Set<number>();
   private lockedCall = '';
   private lastTickSecond = 0;
+  /** Everyone on target at once (2 or more players): the screen celebrates. */
+  inSync = false;
+  private lastSyncSound = -Infinity;
   /** After one ESC during a game: until this time, a second ESC ends the game. */
   escArmedUntil = 0;
   /** Is a game running (warm-up to the last leaderboard)? */
@@ -598,11 +604,16 @@ export class GameMachine {
       const key = objectiveBestKey(this.rowerName(s), this.round.id, this.settings.objectiveLength, this.settings.difficulty);
       bests[s] = checkBest(this.bests, key, r.points);
     }
+    const rowers = Object.fromEntries(this.activeSlots.map((s) => [s, this.rowerName(s)]));
+    const ranksAfter = this.ranks();
+    const awards = roundAwards({ roundId: this.round.id, result, rowers, ranksBefore, ranksAfter, slots: [...this.activeSlots] });
     this.history.push({
       index: this.objectiveNumber - 1, roundId: this.round.id, roundName: this.round.name, mode: this.round.mode, result,
-      rowers: Object.fromEntries(this.activeSlots.map((s) => [s, this.rowerName(s)])),
-      streakBonus: bonus, bests, totalsAfter: { ...this.totals }, ranksBefore, ranksAfter: this.ranks(),
+      rowers, streakBonus: bonus, bests, totalsAfter: { ...this.totals }, ranksBefore, ranksAfter, awards,
     });
+    this.inSync = false;
+    // The whistle: time's up.
+    this.emit({ kind: 'sfx', name: 'whistle' });
     this.emit({ kind: 'voice', text: t.voice.timeUp, interrupt: true });
     // Rowing alone: cheer a new personal best out loud.
     if (this.activeSlots.length === 1 && bests[this.activeSlots[0]]?.isNew) this.emit({ kind: 'voice', text: t.voice.newBest });
@@ -612,7 +623,7 @@ export class GameMachine {
 
   /**
    * Sounds that carry the energy without looking at the screen: a chime the first time each player
-   * locks onto the current call, and a tick in each of the last 3 seconds.
+   * locks onto the current call, a sound when everyone is on target, and a tick in each of the last 5 seconds.
    */
   private liveSounds() {
     if (!this.round) return;
@@ -628,8 +639,16 @@ export class GameMachine {
         this.emit({ kind: 'sfx', name: 'chime' });
       }
     }
+    // Everyone on target at once: a bright sound (at most every 8 s) and a banner on screen.
+    const live = this.activeSlots.filter((s) => this.online[s]);
+    const sync = live.length >= 2 && live.every((s) => this.round!.liveView(s).status === 'on');
+    if (sync && !this.inSync && this.now - this.lastSyncSound > 8000) {
+      this.lastSyncSound = this.now;
+      this.emit({ kind: 'sfx', name: 'sync' });
+    }
+    this.inSync = sync;
     const left = Math.ceil(this.liveRemainingS);
-    if (left <= 3 && left >= 1 && left !== this.lastTickSecond) {
+    if (left <= 5 && left >= 1 && left !== this.lastTickSecond) {
       this.lastTickSecond = left;
       this.emit({ kind: 'sfx', name: 'tick' });
     }
