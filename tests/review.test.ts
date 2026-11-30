@@ -1,6 +1,12 @@
 // Tests for the review fixes: lock-on chime and last-seconds ticks, Chunk Club technique
 // rate gauge and fast-mode chunks, and the rower column in the CSV.
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { config } from '../src/config';
+
+// These tests step the clock by hand with a 5-second objective card.
+const introS = config.timing.introS;
+beforeAll(() => { config.timing.introS = 5; });
+afterAll(() => { config.timing.introS = introS; });
 import { GameMachine } from '../src/game/machine';
 import { seededRng } from '../src/game/rng';
 import { resultsCsv } from '../src/game/csv';

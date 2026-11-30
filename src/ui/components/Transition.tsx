@@ -1,4 +1,4 @@
-// A short, fun animation as the next objective's card comes in (about 1.3 s, inside the intro time,
+// A short, fun animation as the next objective's card comes in (about 2.5 s, slow enough to read, inside the intro time,
 // so it never takes rowing time). They take turns: Santa's sleigh flies past, a snow burst,
 // a present bursts open, a candy-cane wipe; the last objective gets a gold "FINAL OBJECTIVE!" wipe.
 // Pure CSS animations (styles.css, "Transitions"); turned off when the computer asks for less motion.

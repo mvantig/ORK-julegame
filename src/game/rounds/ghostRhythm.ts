@@ -1,6 +1,7 @@
 // Round type 5: Ghost Rhythm.
 // A ghost reindeer rows on screen at a rate that changes without warning every 10-15 s (18-26).
-// Players follow its pulse, not a number. Points = share of strokes within the tolerance of the
+// The ghost's rate is shown big in the call ("GHOST RATE 22") and said out loud at every change,
+// and the ghost pulses on screen at that rate, so everyone knows the common rate. Points = share of strokes within the tolerance of the
 // ghost's current rate (up to 1000), ignoring the first 3 s after each change (grace period).
 // The team version (Ghost Crew) is the same round scored for the whole crew together.
 
@@ -42,6 +43,7 @@ export function createGhostRhythm(opts: Partial<RoundOptions> = {}): RoundType {
   // the rate changes the ghost speeds up or slows down instead of jumping back to the catch.
   let phase = 0;
   let lastTick = 0;
+  let lastStep = 0;
   const last: Record<number, StrokeEvent | undefined> = {};
   const scored: Record<number, boolean[]> = {};
   const all: Record<number, number> = {};
@@ -71,11 +73,12 @@ export function createGhostRhythm(opts: Partial<RoundOptions> = {}): RoundType {
       plan = ghostPlan(durationS, c.rng);
       phase = 0;
       lastTick = c.startMs;
+      lastStep = 0;
       for (const s of c.slots) {
         scored[s] = [];
         all[s] = 0;
       }
-      c.emit({ kind: 'voice', text: t.voice.ghost, interrupt: true });
+      c.emit({ kind: 'voice', text: t.voice.ghostRate(plan[0].rate), interrupt: true });
     },
 
     onStroke(e) {
@@ -94,10 +97,16 @@ export function createGhostRhythm(opts: Partial<RoundOptions> = {}): RoundType {
       phase = (phase + dt / (60000 / plan[stepAt(now)].rate)) % 1;
       lastTick = now;
       nowMs = now;
+      // A new ghost rate: say it, so nobody has to read it mid-stroke.
+      const i = stepAt(now);
+      if (i !== lastStep) {
+        lastStep = i;
+        ctx.emit({ kind: 'voice', text: t.voice.ghostChange(plan[i].rate), interrupt: true });
+      }
     },
 
     call() {
-      return t.ghostRhythm.call;
+      return t.ghostRhythm.call(ctx ? plan[stepAt(nowMs)].rate : 20);
     },
 
     intent() {
@@ -119,8 +128,8 @@ export function createGhostRhythm(opts: Partial<RoundOptions> = {}): RoundType {
         rate,
         status: rate !== undefined ? rateStatus(rate, target, ctx.tolerance, ctx.closeBand) : 'idle',
         points: Math.round(cfg.maxPoints * share(slot) * progress),
-        // The tuner says UP / DOWN but hides the number: follow the ghost, not the monitor.
-        gauge: rateGauge(rate, target, ctx.tolerance, ctx.closeBand, '👻'),
+        // The tuner shows the ghost's rate as the target, like Hit the Rate.
+        gauge: rateGauge(rate, target, ctx.tolerance, ctx.closeBand),
       };
     },
 
