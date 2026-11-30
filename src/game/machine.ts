@@ -194,6 +194,7 @@ export class GameMachine {
 
   private effects: Effect[] = [];
   private beepsDone = 0;
+  private introVoiceDone = false;
   private goPlayed = false;
 
   constructor(opts: GameOptions = {}) {
@@ -774,7 +775,8 @@ export class GameMachine {
       case 'intro':
         this.emit({ kind: 'sfx', name: TRANSITION_SFX[this.transition] });
         this.emit({ kind: 'music', level: 'duck' });
-        if (this.round) this.emit({ kind: 'voice', text: `${this.isBonusRound ? t.bonus.voice : ''}${this.round.name}! ${this.round.rule}` });
+        // The voice waits until the transition's big moment is over (see tick), so the two don't fight.
+        this.introVoiceDone = false;
         return;
       case 'countdown':
         this.beepsDone = 0;
@@ -845,6 +847,10 @@ export class GameMachine {
         if (el >= this.sleighDurationS) this.nextRound();
         break;
       case 'intro':
+        if (!this.introVoiceDone && el >= config.timing.introVoiceS) {
+          this.introVoiceDone = true;
+          if (this.round) this.emit({ kind: 'voice', text: `${this.isBonusRound ? t.bonus.voice : ''}${this.round.name}! ${this.round.rule}` });
+        }
         if (el >= tm.introS) this.go('countdown');
         break;
       case 'countdown': {
