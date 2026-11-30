@@ -260,7 +260,7 @@ export const en = {
     row: 'ROW!',
     early: 'Early',
     late: 'Late',
-    onBeat: 'On the beat!',
+    onBeat: 'On beat',
     crew: (n: number) => `❄️ ${n} together`,
     note: (on: number, of: number) => `${on} of ${of} catches on the beat`,
   },
