@@ -40,6 +40,7 @@ export function App() {
     gameRef.current = g;
     ergsRef.current = new ErgManager(g);
     ergsRef.current.sampleRate = g.settings.pm5SampleRate; // used when a PM5 connects
+    ergsRef.current.pm5Rate = g.settings.rateSource === 'pm5';
     ergsRef.current.sync();
   }
   const game = gameRef.current;
@@ -53,6 +54,7 @@ export function App() {
 
   const changed = () => {
     ergs.setSampleRate(game.settings.pm5SampleRate);
+    ergs.setRateSource(game.ergRateSource);
     ergs.sync();
     save(game);
     setVoice(game.settings.voiceName);
@@ -148,6 +150,7 @@ export function App() {
     setVoice(game.settings.voiceName);
     const id = window.setInterval(() => {
       const now = performance.now();
+      ergs.setRateSource(game.ergRateSource); // Micro Mayhem: no waiting for the PM5's rate
       ergs.step(now);
       game.tick(now);
       game.drainEffects().forEach(runEffect);

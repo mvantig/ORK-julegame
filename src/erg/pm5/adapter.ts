@@ -50,12 +50,13 @@ export class Pm5BleAdapter implements ErgAdapter {
   private inFlight: Promise<void> | null = null;
   private rateChar: BluetoothRemoteGATTCharacteristic | null = null;
 
-  constructor(public slot: Slot, private sampleRate: SampleRateKey = '500ms') {
+  constructor(public slot: Slot, private sampleRate: SampleRateKey = '500ms', waitForStatus = false) {
     this.decoder = new Pm5Decoder(
       slot,
       (s) => this.sampleCbs.forEach((cb) => cb(s)),
       (e) => this.strokeCbs.forEach((cb) => cb(e)),
     );
+    this.decoder.waitForStatus = waitForStatus;
   }
 
   onSample(cb: (s: ErgSample) => void) {

@@ -2,6 +2,9 @@
 // so it never takes rowing time). They take turns: Santa's sleigh flies past, a snow burst,
 // a present bursts open, a candy-cane wipe; the last objective gets a gold "FINAL OBJECTIVE!" wipe.
 // Pure CSS animations (styles.css, "Transitions"); turned off when the computer asks for less motion.
+// Each one has its own sound (audio/sfx.ts), timed to these animations. A Bluetooth speaker plays
+// sound late, so the moving parts start that much later (the "speaker delay" setting) to stay in step.
+import { useEffect, useState } from 'react';
 import type { TransitionKind } from '../../game/hype';
 import { t } from '../../i18n';
 
@@ -12,10 +15,24 @@ const FLAKES = Array.from({ length: 14 }, (_, i) => {
 });
 const CONFETTI = ['⭐', '🎉', '✨', '🎄', '⭐', '✨', '🎉', '❄️'];
 
-export function TransitionOverlay({ kind }: { kind: TransitionKind }) {
+export function TransitionOverlay({ kind, delayMs = 0 }: { kind: TransitionKind; delayMs?: number }) {
   const banner = kind === 'final' ? t.transition.final : t.transition.next;
+  const [go, setGo] = useState(delayMs <= 0);
+  useEffect(() => {
+    if (go) return;
+    const id = window.setTimeout(() => setGo(true), delayMs);
+    return () => window.clearTimeout(id);
+  }, [go, delayMs]);
   return (
     <div className={`transition tr-${kind}`} aria-hidden>
+      {go && <TransitionParts kind={kind} banner={banner} />}
+    </div>
+  );
+}
+
+function TransitionParts({ kind, banner }: { kind: TransitionKind; banner: string }) {
+  return (
+    <>
       {kind === 'sleigh' && (
         <div className="tr-sleigh-team">
           <span className="tr-banner">{banner}</span>
@@ -55,6 +72,6 @@ export function TransitionOverlay({ kind }: { kind: TransitionKind }) {
           <span className="tr-banner tr-center">{banner}</span>
         </>
       )}
-    </div>
+    </>
   );
 }

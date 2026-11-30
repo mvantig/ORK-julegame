@@ -13,6 +13,7 @@ import { MAX_ERGS, SLOTS } from '../erg/types';
 import { checkBest, nightBestKey, objectiveBestKey, type BestCheck, type Bests } from './bests';
 import { t } from '../i18n';
 import { createRound } from './rounds';
+import { setRateSource, type RateSource } from './rounds/common';
 import { groupScores, streakBonus } from './scoring';
 import { roundAwards, type Award } from './awards';
 import type { Baseline, Effect, ObjectiveLength, RoundResult, RoundType, ScoreMode, SfxName } from './types';
@@ -23,8 +24,8 @@ import { leaderboardS, planFixed, planRandom, planSeconds, READY_SESSIONS, warmu
 import { OBJECTIVES } from './rounds';
 
 
-/** The sound that goes with each transition. */
-const TRANSITION_SFX: Record<TransitionKind, SfxName> = { sleigh: 'bells', snow: 'whoosh', gift: 'pop', stripes: 'whoosh', final: 'drumroll' };
+/** The sound that goes with each transition: always the same one, timed to its animation. */
+const TRANSITION_SFX: Record<TransitionKind, SfxName> = { sleigh: 'trSleigh', snow: 'trSnow', gift: 'trGift', stripes: 'trStripes', final: 'trFinal' };
 
 export type Phase =
   | 'title' | 'lobby' | 'settings' | 'warmup' | 'intro' | 'countdown' | 'live' | 'result' | 'leaderboard'
@@ -68,6 +69,8 @@ export interface Settings {
   warmup: boolean;
   /** Team cup: one shared cup on screen that fills while rowers are on target. */
   teamCup: boolean;
+  /** The last objective is a bonus round: its points count double. */
+  finalDouble: boolean;
   difficulty: 'easy' | 'normal' | 'hard';
   voiceOn: boolean;
   musicOn: boolean;
@@ -78,13 +81,15 @@ export interface Settings {
   /** How many ergs (lobby tiles) to show: 1 to MAX_ERGS. "+ Add erg" and "Remove" change it. */
   ergCount: number;
   pm5SampleRate: '500ms' | '250ms';  // how often a PM5 sends status packets
+  /** Stroke rate shown and scored: 'pm5' = exactly what the PM5 shows (default), 'instant' = per stroke, reacts at once. */
+  rateSource: RateSource;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   gameMinutes: config.gameMinutes.default, objectiveLength: 'normal', order: 'random', sleighEvery: config.sleighEvery,
-  pool: OBJECTIVES.map((o) => o.id), myItems: [], mySessions: [], warmup: true, teamCup: true,
+  pool: OBJECTIVES.map((o) => o.id), myItems: [], mySessions: [], warmup: true, teamCup: true, finalDouble: true,
   difficulty: 'normal', voiceOn: true, musicOn: true,
-  voiceName: '', latencyMs: 200, layout: 'grid', ergCount: 1, pm5SampleRate: '500ms',
+  voiceName: '', latencyMs: 200, layout: 'grid', ergCount: 1, pm5SampleRate: '500ms', rateSource: 'pm5',
 };
 
 export const AVATARS = ['reindeer', 'snowman', 'elf', 'gingerbread', 'penguin', 'santa', 'star', 'tree'];
@@ -106,6 +111,8 @@ export interface RoundRecord {
   ranksAfter: Record<number, number>;
   /** Fun awards for the result screen (up to 2, group games only). */
   awards?: Award[];
+  /** The bonus round: points counted double. */
+  double?: boolean;
 }
 
 export interface GameOptions {
@@ -193,6 +200,7 @@ export class GameMachine {
     this.fast = !!opts.fast;
     this.rng = opts.rng ?? Math.random;
     this.settings = { ...DEFAULT_SETTINGS, ...opts.settings };
+    setRateSource(this.settings.rateSource);
     this.slots = SLOTS.map((slot, i) => ({
       slot, mode: 'off', botKind: (['steady', 'beginner', 'showoff', 'steady'] as BotKind[])[i % 4],
       names: `Player ${slot}`, avatar: AVATARS[i % AVATARS.length], joined: false, joinStrokes: 0, rower: 0,
@@ -277,6 +285,20 @@ export class GameMachine {
   get isLastObjective(): boolean {
     return !this.playlist.slice(this.roundIndex + 1).some((i) => i.kind === 'objective');
   }
+  /** Which rate the PM5s should wait for right now. Micro Mayhem judges only the instant rate within a
+   *  few strokes, so its strokes must not wait for the next status packet (that could miss a fuse). */
+  get ergRateSource(): RateSource {
+    return this.round?.id === 'microMayhem' ? 'instant' : this.settings.rateSource;
+  }
+
+  /** The bonus round: the last objective of a game with more than one, when double points are on. */
+  get isBonusRound(): boolean {
+    return this.settings.finalDouble && this.roundCount > 1 && this.isLastObjective;
+  }
+  /** Points multiplier for the current objective (2 in the bonus round). */
+  get pointsFactor(): number {
+    return this.isBonusRound ? 2 : 1;
+  }
 
   /** The people on a slot: one name, or two for a pair sharing an erg. */
   persons(slot: Slot): string[] {
@@ -358,6 +380,7 @@ export class GameMachine {
 
   updateSettings(patch: Partial<Settings>) {
     Object.assign(this.settings, patch);
+    setRateSource(this.settings.rateSource);
     this.preparedPlan = null; // the settings screen draws a new plan
   }
 
@@ -613,15 +636,7 @@ export class GameMachine {
     const result = this.round.result();
     this.applyGroups(result);
     const ranksBefore = this.ranks();
-    const bonus: Record<number, number> = {};
-    for (const s of this.activeSlots) {
-      const r = result.perSlot[s];
-      if (!r) continue;
-      this.streaks[s] = r.hit ? (this.streaks[s] ?? 0) + 1 : 0;
-      bonus[s] = r.hit ? streakBonus(this.streaks[s]) : 0;
-      this.totals[s] = (this.totals[s] ?? 0) + r.points + bonus[s];
-    }
-    // Personal bests (the objective's own points, without the streak bonus).
+    // Personal bests (the objective's own points, without the streak bonus or double points).
     const bests: Record<number, BestCheck> = {};
     for (const s of this.activeSlots) {
       const r = result.perSlot[s];
@@ -629,12 +644,24 @@ export class GameMachine {
       const key = objectiveBestKey(this.rowerName(s), this.round.id, this.settings.objectiveLength, this.settings.difficulty);
       bests[s] = checkBest(this.bests, key, r.points);
     }
+    // The bonus round: the objective's points count double (shown doubled on the result screen too).
+    const factor = this.pointsFactor;
+    const bonus: Record<number, number> = {};
+    for (const s of this.activeSlots) {
+      const r = result.perSlot[s];
+      if (!r) continue;
+      r.points *= factor;
+      this.streaks[s] = r.hit ? (this.streaks[s] ?? 0) + 1 : 0;
+      bonus[s] = r.hit ? streakBonus(this.streaks[s]) : 0;
+      this.totals[s] = (this.totals[s] ?? 0) + r.points + bonus[s];
+    }
     const rowers = Object.fromEntries(this.activeSlots.map((s) => [s, this.rowerName(s)]));
     const ranksAfter = this.ranks();
     const awards = roundAwards({ roundId: this.round.id, result, rowers, ranksBefore, ranksAfter, slots: [...this.activeSlots] });
     this.history.push({
       index: this.objectiveNumber - 1, roundId: this.round.id, roundName: this.round.name, mode: this.round.mode, result,
       rowers, streakBonus: bonus, bests, totalsAfter: { ...this.totals }, ranksBefore, ranksAfter, awards,
+      double: factor > 1,
     });
     this.inSync = false;
     // The whistle: time's up.
@@ -747,7 +774,7 @@ export class GameMachine {
       case 'intro':
         this.emit({ kind: 'sfx', name: TRANSITION_SFX[this.transition] });
         this.emit({ kind: 'music', level: 'duck' });
-        if (this.round) this.emit({ kind: 'voice', text: `${this.round.name}! ${this.round.rule}` });
+        if (this.round) this.emit({ kind: 'voice', text: `${this.isBonusRound ? t.bonus.voice : ''}${this.round.name}! ${this.round.rule}` });
         return;
       case 'countdown':
         this.beepsDone = 0;

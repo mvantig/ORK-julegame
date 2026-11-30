@@ -12,6 +12,16 @@ import { Tuner, tunerHint } from '../components/Tuner';
 import { RoundVisualView } from '../components/RoundVisual';
 import { Avatar } from '../components/Avatar';
 import { TeamCup } from '../components/TeamCup';
+import { rateOf } from '../../game/rounds/common';
+
+/**
+ * How strongly a lane glows: the harder someone pulls compared with their own warm-up, the brighter.
+ * 0 at rest, about 0.6 at their normal power, 1 at 1.6 times it. Their own level, so everyone can glow.
+ */
+export function powerGlow(powerW: number | undefined, normalW: number, rowing: boolean): number {
+  if (!rowing || !powerW || normalW <= 0) return 0;
+  return Math.round(Math.min(1, (powerW / normalW) / 1.6) * 100) / 100;
+}
 
 export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: ErgManager; onReconnect: (slot: Slot) => void }) {
   const r = game.round!;
@@ -21,11 +31,17 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
   // Rowing alone: keep the tall meter with the gold personal-best line. In a group the points sit next to the name.
   const solo = game.activeSlots.length === 1;
   const cupFull = game.settings.teamCup && game.now < game.cupFullUntil;
+  // The leader gets a golden glow (group games, once someone has points).
+  const ranks = game.ranks();
+  const leaderGlow = (slot: Slot) => !solo && ranks[slot] === 1 && (game.totals[slot] ?? 0) > 0;
   return (
     <div className={`screen live ${game.inSync ? 'in-sync' : ''}`}>
       {/* The last 5 seconds: a huge number in the middle, one per second. */}
       {left > 0 && left <= 5 && <div className="final-count" key={Math.ceil(left)}>{Math.ceil(left)}</div>}
-      <h1 className="call" key={r.call()} style={callStyle(r.call())}>{r.call()}</h1>
+      {/* How far into the game we are, and the double-points finale. */}
+      <div className="round-count">{t.round.count(game.objectiveNumber, game.roundCount)}</div>
+      {game.isBonusRound && <div className="bonus-flag">{t.bonus.short}</div>}
+      <h1 className="call" key={r.call()} style={callStyle(r.call(), 70)}>{r.call()}</h1>
       <div className={`timebar ${left < 5 ? 'low' : ''}`}>
         <div style={{ width: `${pct}%` }} />
       </div>
@@ -38,10 +54,10 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
         {game.activeSlots.map((slot) => {
           const p = game.slotInfo(slot);
           const v = r.liveView(slot);
-          // Optionally show the monitor's steadier averaged rate on screen (scoring still uses instRate).
           // Until the first stroke after GO, show the player's last stroke from before.
           const prev = game.lastStroke[slot];
-          const shownRate = config.showMonitorRate ? game.latest[slot]?.strokeRate : v.rate ?? (prev && Math.round(prev.instRate));
+          // The rate shown is the rate scored (setting "Stroke rate": the PM5's own rate by default).
+          const shownRate = v.rate ?? (prev && rateOf(prev));
           // Split and watts: copy the monitor's own current pace (updated every 0.5 s) so the lane
           // matches what the rower sees on the PM5. Watts follow from that pace, like on the PM5.
           // Falls back to the last stroke's values (bots, or no recent status packet).
@@ -57,7 +73,11 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
           // so does the colour.
           const status = gauge !== v.gauge && gauge ? (tunerHint(gauge).cls as typeof v.status) : v.status;
           return (
-            <div key={slot} className={`lane ${game.online[slot] ? status : 'lost'} ${solo ? 'with-meter' : ''}`} style={colourVar(slot)}>
+            <div
+              key={slot}
+              className={`lane ${game.online[slot] ? status : 'lost'} ${solo ? 'with-meter' : ''} ${leaderGlow(slot) ? 'leader' : ''}`}
+              style={{ ...colourVar(slot), ['--glow' as string]: powerGlow(power, game.baselineFor(slot).powerW, !!prev && game.now - prev.t < 3000) }}
+            >
               <div className="lane-head">
                 <span className="lane-num">{slot}</span>
                 <span className="avatar"><Avatar id={p.avatar} /></span>

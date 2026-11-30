@@ -1,15 +1,25 @@
 // Small helpers shared by the round types.
-import { config } from '../../config';
 import type { StrokeEvent } from '../../erg/types';
 import type { Gauge, ObjectiveLength, RoundContext } from '../types';
 
 /**
- * The rate we score and show for one stroke. We use our own per-stroke rate (60 / (drive + recovery)),
- * which reacts within one stroke; the monitor's averaged rate lags 2-3 strokes.
- * Rounded to whole strokes per minute, so what players see on screen is exactly what is scored.
+ * Which rate the game shows and scores (setting "Stroke rate"):
+ * - 'pm5' (default): the rate the PM5 shows on its own screen, so the game always matches the monitor.
+ *   It is the monitor's smoothed rate, so it follows a change 2-3 strokes later.
+ * - 'instant': our own rate from each single stroke (60 / (drive + recovery)), which reacts at once.
+ */
+export type RateSource = 'pm5' | 'instant';
+let rateSource: RateSource = 'pm5';
+export const setRateSource = (s: RateSource) => { rateSource = s; };
+export const getRateSource = () => rateSource;
+
+/**
+ * The rate we score and show for one stroke, rounded to whole strokes per minute, so what players
+ * see on screen is exactly what is scored. Without a monitor rate (e.g. a stroke before the first
+ * status packet) the stroke's own rate is used.
  */
 export const rateOf = (e: StrokeEvent) =>
-  Math.round(config.scoreOnInstRate || e.monitorRate === undefined ? e.instRate : e.monitorRate);
+  Math.round(rateSource === 'instant' || !e.monitorRate ? e.instRate : e.monitorRate);
 
 /** A lane goes idle if no stroke for 5 s. */
 export const isFresh = (last: StrokeEvent | undefined, nowMs: number): last is StrokeEvent =>
