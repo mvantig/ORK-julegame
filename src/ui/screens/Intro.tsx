@@ -26,7 +26,9 @@ function hypeText(h: Hype): string {
 export function Intro({ game }: { game: GameMachine }) {
   const r = game.round!;
   return (
-    <div className="screen intro-after" key={`intro-${game.roundIndex}`}>
+    // The speaker delay holds back the transition's moving parts (to match the late sound), so the
+    // curtain's fade and the card's parts wait the same amount (--tr-delay in styles.css).
+    <div className="screen intro-after" key={`intro-${game.roundIndex}`} style={{ ['--tr-delay' as string]: `${game.settings.latencyMs}ms` }}>
       <TransitionOverlay kind={game.transition} delayMs={game.settings.latencyMs} />
       <div className="intro-round">{t.round.roundOf(game.objectiveNumber, game.roundCount)}</div>
       {game.isBonusRound && <div className="bonus-badge">{t.bonus.badge}</div>}

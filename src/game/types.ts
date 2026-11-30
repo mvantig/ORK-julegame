@@ -51,7 +51,7 @@ export interface RoundContext {
 }
 
 /** What kind of number a lane's tuner shows. Each kind has its own UP/DOWN words. */
-export type GaugeKind = 'rate' | 'split' | 'pressure' | 'ratio' | 'distance' | 'timing';
+export type GaugeKind = 'rate' | 'split' | 'pressure' | 'ratio' | 'distance' | 'timing' | 'drive' | 'pause';
 
 export interface Gauge {
   kind: GaugeKind;

@@ -53,7 +53,7 @@ export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => vo
         </div>
       )}
       {order.length > 3 && (
-        <div className={`others ${step >= 3 ? 'show' : ''}`}>
+        <div className={`others ${order.length > 5 ? 'many' : ''} ${step >= 3 ? 'show' : ''}`}>
           {order.slice(3).map((slot, i) => (
             <span key={slot}>
               {i + 4}. <Avatar id={game.slotInfo(slot).avatar} className="inline" /> {game.slotInfo(slot).names} · {game.totals[slot]} {t.podium.pts} ·{' '}
