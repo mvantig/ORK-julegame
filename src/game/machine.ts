@@ -17,7 +17,7 @@ import { groupScores, streakBonus } from './scoring';
 import { roundAwards, type Award } from './awards';
 import type { Baseline, Effect, ObjectiveLength, RoundResult, RoundType, ScoreMode, SfxName } from './types';
 import { assignTitles } from './podium';
-import { computeBaseline, DEFAULT_BASELINE, personKey, personNames } from './baseline';
+import { baselineName, computeBaseline, DEFAULT_BASELINE, personKey, personNames } from './baseline';
 import { hypeFor, transitionFor, type Hype, type TransitionKind } from './hype';
 import { leaderboardS, planFixed, planRandom, planSeconds, READY_SESSIONS, warmupS, type PlanItem } from './session';
 import { OBJECTIVES } from './rounds';
@@ -66,6 +66,8 @@ export interface Settings {
   mySessions: SavedSession[];
   /** Warm-up at the start (measures everyone's normal stroke). */
   warmup: boolean;
+  /** Team cup: one shared cup on screen that fills while rowers are on target. */
+  teamCup: boolean;
   difficulty: 'easy' | 'normal' | 'hard';
   voiceOn: boolean;
   musicOn: boolean;
@@ -80,7 +82,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   gameMinutes: config.gameMinutes.default, objectiveLength: 'normal', order: 'random', sleighEvery: config.sleighEvery,
-  pool: OBJECTIVES.map((o) => o.id), myItems: [], mySessions: [], warmup: true,
+  pool: OBJECTIVES.map((o) => o.id), myItems: [], mySessions: [], warmup: true, teamCup: true,
   difficulty: 'normal', voiceOn: true, musicOn: true,
   voiceName: '', latencyMs: 200, layout: 'grid', ergCount: 1, pm5SampleRate: '500ms',
 };
@@ -131,6 +133,11 @@ export class GameMachine {
   /** Everyone on target at once (2 or more players): the screen celebrates. */
   inSync = false;
   private lastSyncSound = -Infinity;
+  /** Team cup: how full it is now (0 to 1), how many times it filled this game, and the "full!" moment. */
+  cup = 0;
+  cupsFilled = 0;
+  cupFullUntil = 0;
+  private lastCupMs = 0;
   /** After one ESC during a game: until this time, a second ESC ends the game. */
   escArmedUntil = 0;
   /** Is a game running (warm-up to the last leaderboard)? */
@@ -165,6 +172,11 @@ export class GameMachine {
 
   /** Personal bests, loaded from and saved to the browser by the app (see ui/storage.ts). */
   bests: Bests = {};
+  /**
+   * Each person's last measured warm-up, by name, loaded from and saved to the browser by the app.
+   * When the warm-up is switched off, scoring uses these (or a standard rower for someone new).
+   */
+  knownBaselines: Record<string, Baseline> = {};
   /** At the podium: each slot's game total against their best game so far. */
   nightBests: Record<number, BestCheck> = {};
 
@@ -494,6 +506,9 @@ export class GameMachine {
     this.gameDate = new Date().toISOString();
     this.baselines = {};
     this.warmStrokes = {};
+    this.cup = 0;
+    this.cupsFilled = 0;
+    this.cupFullUntil = 0;
     for (const s of this.activeSlots) {
       this.totals[s] = 0;
       this.streaks[s] = 0;
@@ -501,7 +516,16 @@ export class GameMachine {
       this.slotInfo(s).rower = 0;
     }
     if (this.settings.warmup) this.go('warmup');
-    else this.nextRound();
+    else {
+      // No warm-up: use each person's numbers from their last warm-up, if this laptop has them.
+      for (const slot of this.activeSlots) {
+        this.persons(slot).forEach((name, i) => {
+          const known = this.knownBaselines[baselineName(name)];
+          if (known) this.baselines[personKey(slot, i)] = { ...known };
+        });
+      }
+      this.nextRound();
+    }
   }
 
   // ---------- warm-up ----------
@@ -542,6 +566,7 @@ export class GameMachine {
       this.persons(slot).forEach((_, i) => {
         const key = personKey(slot, i);
         this.baselines[key] = computeBaseline(this.warmStrokes[key] ?? []);
+        if (this.baselines[key].measured) this.knownBaselines[baselineName(this.persons(slot)[i])] = this.baselines[key];
       });
     }
     this.nextRound();
@@ -654,6 +679,29 @@ export class GameMachine {
     }
   }
 
+  /**
+   * Team cup: fills while rowers are on target, faster the more of them are on target. When it is
+   * full, the room celebrates, the count goes up and it starts again. It gives no points: it is a
+   * shared goal for the whole room.
+   */
+  private cupTick() {
+    const dtS = Math.min(0.5, Math.max(0, (this.now - this.lastCupMs) / 1000));
+    this.lastCupMs = this.now;
+    if (!this.settings.teamCup || !this.round) return;
+    const live = this.activeSlots.filter((s) => this.online[s]);
+    if (!live.length) return;
+    const on = live.filter((s) => this.round!.liveView(s).status === 'on').length / live.length;
+    const fillS = config.teamCupFillS / (this.fast ? config.fastFactor : 1);
+    this.cup += (on * dtS) / fillS;
+    if (this.cup >= 1) {
+      this.cup = 0;
+      this.cupsFilled++;
+      this.cupFullUntil = this.now + 3000;
+      this.emit({ kind: 'sfx', name: 'cheer' });
+      this.emit({ kind: 'voice', text: t.voice.cupFull(this.cupsFilled) });
+    }
+  }
+
   /** Team and pairs objectives: half your own points plus half your group's average. */
   private applyGroups(result: RoundResult) {
     const mode = this.round?.mode;
@@ -710,6 +758,7 @@ export class GameMachine {
         this.locked.clear();
         this.lockedCall = '';
         this.lastTickSecond = 0;
+        this.lastCupMs = this.now;
         if (!this.goPlayed) this.emit({ kind: 'sfx', name: 'go' });
         this.round!.start({
           slots: this.activeSlots,
@@ -788,6 +837,7 @@ export class GameMachine {
       case 'live':
         this.round?.onTick(nowMs - this.livePausedMs);
         this.liveSounds();
+        this.cupTick();
         if (el >= this.roundDurationS || this.round?.done?.()) this.endRound();
         break;
       case 'result':

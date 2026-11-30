@@ -11,6 +11,7 @@ import { LanePoints, PointsMeter, PointsPop } from '../components/PointsMeter';
 import { Tuner, tunerHint } from '../components/Tuner';
 import { RoundVisualView } from '../components/RoundVisual';
 import { Avatar } from '../components/Avatar';
+import { TeamCup } from '../components/TeamCup';
 
 export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: ErgManager; onReconnect: (slot: Slot) => void }) {
   const r = game.round!;
@@ -19,6 +20,7 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
   const pct = (left / game.roundDurationS) * 100;
   // Rowing alone: keep the tall meter with the gold personal-best line. In a group the points sit next to the name.
   const solo = game.activeSlots.length === 1;
+  const cupFull = game.settings.teamCup && game.now < game.cupFullUntil;
   return (
     <div className={`screen live ${game.inSync ? 'in-sync' : ''}`}>
       {/* The last 5 seconds: a huge number in the middle, one per second. */}
@@ -28,9 +30,11 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
         <div style={{ width: `${pct}%` }} />
       </div>
       <RoundVisualView visual={r.visual?.()} />
+      <div className="live-body">
       <div className={`lanes ${lanes.className}`} style={lanes.style}>
         {/* Everyone on target at once: the whole screen celebrates, with a banner between the lanes. */}
-        {game.inSync && <div className="sync-banner">{r.mode === 'team' ? t.sync.crew : t.sync.all}</div>}
+        {cupFull ? <div className="sync-banner cup-banner">🏆 {t.cup.full}</div>
+          : game.inSync && <div className="sync-banner">{r.mode === 'team' ? t.sync.crew : t.sync.all}</div>}
         {game.activeSlots.map((slot) => {
           const p = game.slotInfo(slot);
           const v = r.liveView(slot);
@@ -110,6 +114,8 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
             </div>
           );
         })}
+      </div>
+      {game.settings.teamCup && <TeamCup game={game} />}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 // Remembers player names, avatars, bot types and settings between sessions (browser localStorage).
+import type { Baseline } from '../game/types';
 import type { GameMachine } from '../game/machine';
 import { OBJECTIVES } from '../game/rounds';
 import { MAX_ERGS } from '../erg/types';
@@ -93,6 +94,29 @@ export function loadBests(): Record<string, number> {
 export function saveBests(bests: Record<string, number>) {
   try {
     localStorage.setItem(BESTS_KEY, JSON.stringify(bests));
+  } catch {
+    /* storage full or blocked: not important */
+  }
+}
+
+// ---------- Remembered warm-ups ----------
+// Each person's last measured warm-up, by name, so a game without warm-up still scores people
+// against their own level.
+const BASELINES_KEY = 'ork-jule-erg:baselines';
+
+export function loadBaselines(): Record<string, Baseline> {
+  try {
+    const raw = localStorage.getItem(BASELINES_KEY);
+    const data = raw ? JSON.parse(raw) : {};
+    return data && typeof data === 'object' ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveBaselines(b: Record<string, Baseline>) {
+  try {
+    localStorage.setItem(BASELINES_KEY, JSON.stringify(b));
   } catch {
     /* storage full or blocked: not important */
   }

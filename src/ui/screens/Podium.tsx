@@ -62,6 +62,10 @@ export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => vo
           ))}
         </div>
       )}
+      {/* The team cup: what the whole room did together. */}
+      {game.settings.teamCup && game.cupsFilled > 0 && (
+        <div className={`night-best ${step >= 3 ? 'show' : ''}`}>{t.cup.podium(game.cupsFilled)}</div>
+      )}
       {step >= 3 && (
         <div className="lobby-foot">
           {order.length > 1 && (

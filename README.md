@@ -31,6 +31,11 @@ Working now:
   comes last. All judged on your own warm-up stroke. The micro-games live in `src/game/micro.ts`.
 - **Warm-up** at the start measures everyone's normal stroke (split, power, drive length, ratio).
   Split Sniper and Chunk Club compare each rower to their OWN warm-up, so beginners can win.
+  It can be skipped in Game settings ("Warm-up first?"): the game then uses each person's last
+  warm-up on this laptop (by name), or a standard rower for someone new.
+- **Team cup** (on by default, "Team cup?" in Game settings): a big trophy beside the lanes fills
+  with gold while rowers are on target, faster the more of them are on target. Full: the room
+  cheers and it starts again. It gives no points; the podium shows how many cups the room filled.
 - **Pairs sharing an erg** (type "Kari & Ola"): both warm up (half each), and they **SWAP** at
   every Sleigh break. The game always uses the numbers of whoever is rowing.
 - **Team and pairs scoring**: you keep half your own points and get half your team's average.

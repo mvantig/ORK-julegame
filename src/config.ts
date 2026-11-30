@@ -82,6 +82,8 @@ export const config = {
   showMonitorRate: false,
   /** Strokes needed to join in the lobby. */
   joinStrokes: 3,
+  /** Team cup: seconds of everyone on target to fill it once (half the crew on target: twice as long). */
+  teamCupFillS: 45,
   /** Rounds are this many times shorter with ?fast=1. */
   fastFactor: 3,
 };

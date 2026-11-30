@@ -11,6 +11,9 @@ export const DEFAULT_BASELINE: Baseline = {
   measured: false,
 };
 
+/** The key a person's remembered warm-up is stored under: their name, ignoring case and spaces around it. */
+export const baselineName = (name: string) => name.trim().toLowerCase();
+
 /** Fewer strokes than this and we do not trust the numbers. */
 export const MIN_BASELINE_STROKES = 3;
 
