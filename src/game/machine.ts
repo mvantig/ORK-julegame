@@ -285,6 +285,12 @@ export class GameMachine {
   get isLastObjective(): boolean {
     return !this.playlist.slice(this.roundIndex + 1).some((i) => i.kind === 'objective');
   }
+  /** Which rate the PM5s should wait for right now. Micro Mayhem judges only the instant rate within a
+   *  few strokes, so its strokes must not wait for the next status packet (that could miss a fuse). */
+  get ergRateSource(): RateSource {
+    return this.round?.id === 'microMayhem' ? 'instant' : this.settings.rateSource;
+  }
+
   /** The bonus round: the last objective of a game with more than one, when double points are on. */
   get isBonusRound(): boolean {
     return this.settings.finalDouble && this.roundCount > 1 && this.isLastObjective;

@@ -55,3 +55,15 @@ describe('PM5 decoder waiting for the monitor rate', () => {
     expect(strokes[0].monitorRate).toBe(20);
   });
 });
+
+describe('Micro Mayhem and the PM5 rate', () => {
+  it('asks the PM5s not to wait for status packets during Micro Mayhem only', async () => {
+    const { GameMachine } = await import('../src/game/machine');
+    const g = new GameMachine({ settings: { rateSource: 'pm5' } });
+    expect(g.ergRateSource).toBe('pm5');
+    g.round = { id: 'microMayhem' } as never;
+    expect(g.ergRateSource).toBe('instant');
+    g.round = { id: 'hitTheRate' } as never;
+    expect(g.ergRateSource).toBe('pm5');
+  });
+});
