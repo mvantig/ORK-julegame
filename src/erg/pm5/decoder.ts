@@ -19,13 +19,20 @@ import {
 } from './parser';
 
 export const STROKE_WAIT_MS = 300;
+/**
+ * With the PM5's own rate on screen, a stroke also waits for the next status packet (0x0032), which
+ * carries the rate the PM5 now shows for this stroke, at most this long.
+ */
+export const STATUS_WAIT_MS = 600;
 
 /** The short id of the characteristic a packet came from, e.g. '0031'. */
 export type PacketKind = '0031' | '0032' | '0033' | '0035' | '0036' | string;
 
 export class Pm5Decoder {
   private sample: ErgSample;
-  private pending: { count: number; firstT: number; stroke?: StrokeData; extra?: AdditionalStrokeData } | null = null;
+  private pending: { count: number; firstT: number; stroke?: StrokeData; extra?: AdditionalStrokeData; status?: boolean } | null = null;
+  /** Wait for a fresh status packet before firing a stroke (set when the game shows the PM5's rate). */
+  waitForStatus = false;
   private lastEmittedCount = -1;
   private lastStroke: StrokeEvent | null = null;
   /** Counters for the debug overlay. jitterMs = how uneven the arrival of status packets is. */
@@ -65,6 +72,10 @@ export class Pm5Decoder {
           t, elapsedS: a.elapsedS, strokeRate: a.strokeRate, paceS500: a.paceS500, heartRate: a.heartRate,
         });
         this.onSample({ ...this.sample });
+        if (this.pending) {
+          this.pending.status = true;
+          if (this.ready(this.pending)) this.emitPending();
+        }
         return;
       }
       case '0035': {
@@ -112,11 +123,15 @@ export class Pm5Decoder {
     if (this.pending && this.pending.count !== count) this.emitPending();
     if (!this.pending) this.pending = { count, firstT: t };
     Object.assign(this.pending, part);
-    if (this.pending.stroke && this.pending.extra) this.emitPending();
+    if (this.ready(this.pending)) this.emitPending();
+  }
+
+  private ready(p: NonNullable<Pm5Decoder['pending']>) {
+    return !!(p.stroke && p.extra && (!this.waitForStatus || p.status));
   }
 
   private flush(t: number) {
-    if (this.pending && t - this.pending.firstT >= STROKE_WAIT_MS) this.emitPending();
+    if (this.pending && t - this.pending.firstT >= (this.waitForStatus ? STATUS_WAIT_MS : STROKE_WAIT_MS)) this.emitPending();
   }
 
   private emitPending() {

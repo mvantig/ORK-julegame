@@ -22,6 +22,8 @@ export class ErgManager {
   recorder = new Recorder();
   recordingSlot: Slot | null = null;
   sampleRate: SampleRateKey = '500ms';
+  /** Showing the PM5's own rate: strokes wait for the status packet that carries it. */
+  pm5Rate = true;
   private lastSecond = 0;
 
   constructor(private game: GameMachine, private rng: () => number = Math.random) {}
@@ -43,7 +45,7 @@ export class ErgManager {
         void sim.connect();
       } else if (info.mode === 'pm5') {
         // Created but not connected: connecting needs a click (see connectPm5).
-        const pm = new Pm5BleAdapter(slot, this.sampleRate);
+        const pm = new Pm5BleAdapter(slot, this.sampleRate, this.pm5Rate);
         pm.rawListeners.push((p) => {
           if (this.recordingSlot === slot) this.recorder.add(p);
         });
@@ -90,6 +92,15 @@ export class ErgManager {
   setSampleRate(key: SampleRateKey) {
     this.sampleRate = key;
     for (const slot of SLOTS) void this.pm5(slot)?.setSampleRate(key);
+  }
+
+  /** Settings changed which rate is shown: PM5 strokes wait for the monitor's rate, or not. */
+  setRateSource(source: 'pm5' | 'instant') {
+    this.pm5Rate = source === 'pm5';
+    for (const slot of SLOTS) {
+      const pm = this.pm5(slot);
+      if (pm) pm.decoder.waitForStatus = this.pm5Rate;
+    }
   }
 
   pm5(slot: Slot): Pm5BleAdapter | null {

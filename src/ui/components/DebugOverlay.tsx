@@ -11,7 +11,7 @@ export function DebugOverlay({ game, ergs, now, onChange }: { game: GameMachine;
   const [msg, setMsg] = useState('');
   const lines = [
     `phase=${game.phase} t=${game.phaseElapsedS.toFixed(1)}s paused=${game.paused} intent=${JSON.stringify(game.intent())}`,
-    `scoring on: ${config.scoreOnInstRate ? 'instRate (our per-stroke rate)' : 'PM5 averaged rate'}`,
+    `rate shown and scored: ${game.settings.rateSource === 'instant' ? 'instant (our per-stroke rate)' : 'PM5 (the monitor\'s own rate)'}`,
   ];
   for (const slot of SLOTS) {
     const a = ergs.adapters[slot];

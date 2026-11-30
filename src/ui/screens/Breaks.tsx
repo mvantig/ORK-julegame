@@ -8,6 +8,7 @@ import { Tuner } from '../components/Tuner';
 import { layoutProps } from '../layout';
 import { MIN_BASELINE_STROKES } from '../../game/baseline';
 import { Avatar } from '../components/Avatar';
+import { rateOf } from '../../game/rounds/common';
 import { ObjectiveIcon } from '../components/ObjectiveIcon';
 
 function Lanes({ game, target, showTuner }: { game: GameMachine; target: number; showTuner: boolean }) {
@@ -18,7 +19,7 @@ function Lanes({ game, target, showTuner }: { game: GameMachine; target: number;
         const p = game.slotInfo(slot);
         const st = game.lastStroke[slot];
         const fresh = st && game.now - st.t < 5000;
-        const rate = fresh ? Math.round(st.instRate) : undefined;
+        const rate = fresh ? rateOf(st) : undefined;
         const persons = game.persons(slot);
         const other = persons.length > 1 ? persons[(p.rower + 1) % 2] : undefined;
         const tol = config.tolerance.easy;

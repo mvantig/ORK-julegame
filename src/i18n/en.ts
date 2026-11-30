@@ -117,6 +117,8 @@ export const en = {
     voicePick: 'Voice',
     voiceDefault: 'Automatic (English)',
     latency: 'Speaker delay (Bluetooth)',
+    rateSource: 'Stroke rate',
+    rateSources: { pm5: 'Same as the PM5 screen', instant: 'Instant (reacts 2-3 strokes sooner)' } as Record<string, string>,
     sampleRate: 'PM5 update speed',
     sampleRates: { '500ms': 'Every 500 ms (best for 4 ergs)', '250ms': 'Every 250 ms' } as Record<string, string>,
     on: 'On',

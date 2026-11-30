@@ -40,6 +40,7 @@ export function App() {
     gameRef.current = g;
     ergsRef.current = new ErgManager(g);
     ergsRef.current.sampleRate = g.settings.pm5SampleRate; // used when a PM5 connects
+    ergsRef.current.pm5Rate = g.settings.rateSource === 'pm5';
     ergsRef.current.sync();
   }
   const game = gameRef.current;
@@ -53,6 +54,7 @@ export function App() {
 
   const changed = () => {
     ergs.setSampleRate(game.settings.pm5SampleRate);
+    ergs.setRateSource(game.settings.rateSource);
     ergs.sync();
     save(game);
     setVoice(game.settings.voiceName);

@@ -76,10 +76,6 @@ export const config = {
   tolerance: { easy: 2, normal: 1, hard: 0.5 } as Record<string, number>,
   /** Extra band outside the tolerance that counts as "close" (amber). */
   closeBandSpm: 1.5,
-  /** Score on our own per-stroke rate (reacts within one stroke) rather than the monitor's averaged rate. */
-  scoreOnInstRate: true,
-  /** Show the monitor's averaged rate in the lanes (steadier to read) instead of instRate. */
-  showMonitorRate: false,
   /** Strokes needed to join in the lobby. */
   joinStrokes: 3,
   /** Team cup: seconds of everyone on target to fill it once (half the crew on target: twice as long). */

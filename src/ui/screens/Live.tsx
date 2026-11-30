@@ -12,6 +12,7 @@ import { Tuner, tunerHint } from '../components/Tuner';
 import { RoundVisualView } from '../components/RoundVisual';
 import { Avatar } from '../components/Avatar';
 import { TeamCup } from '../components/TeamCup';
+import { rateOf } from '../../game/rounds/common';
 
 export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: ErgManager; onReconnect: (slot: Slot) => void }) {
   const r = game.round!;
@@ -38,10 +39,10 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
         {game.activeSlots.map((slot) => {
           const p = game.slotInfo(slot);
           const v = r.liveView(slot);
-          // Optionally show the monitor's steadier averaged rate on screen (scoring still uses instRate).
           // Until the first stroke after GO, show the player's last stroke from before.
           const prev = game.lastStroke[slot];
-          const shownRate = config.showMonitorRate ? game.latest[slot]?.strokeRate : v.rate ?? (prev && Math.round(prev.instRate));
+          // The rate shown is the rate scored (setting "Stroke rate": the PM5's own rate by default).
+          const shownRate = v.rate ?? (prev && rateOf(prev));
           // Split and watts: copy the monitor's own current pace (updated every 0.5 s) so the lane
           // matches what the rower sees on the PM5. Watts follow from that pace, like on the PM5.
           // Falls back to the last stroke's values (bots, or no recent status packet).

@@ -13,6 +13,7 @@ import { MAX_ERGS, SLOTS } from '../erg/types';
 import { checkBest, nightBestKey, objectiveBestKey, type BestCheck, type Bests } from './bests';
 import { t } from '../i18n';
 import { createRound } from './rounds';
+import { setRateSource, type RateSource } from './rounds/common';
 import { groupScores, streakBonus } from './scoring';
 import { roundAwards, type Award } from './awards';
 import type { Baseline, Effect, ObjectiveLength, RoundResult, RoundType, ScoreMode, SfxName } from './types';
@@ -78,13 +79,15 @@ export interface Settings {
   /** How many ergs (lobby tiles) to show: 1 to MAX_ERGS. "+ Add erg" and "Remove" change it. */
   ergCount: number;
   pm5SampleRate: '500ms' | '250ms';  // how often a PM5 sends status packets
+  /** Stroke rate shown and scored: 'pm5' = exactly what the PM5 shows (default), 'instant' = per stroke, reacts at once. */
+  rateSource: RateSource;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   gameMinutes: config.gameMinutes.default, objectiveLength: 'normal', order: 'random', sleighEvery: config.sleighEvery,
   pool: OBJECTIVES.map((o) => o.id), myItems: [], mySessions: [], warmup: true, teamCup: true,
   difficulty: 'normal', voiceOn: true, musicOn: true,
-  voiceName: '', latencyMs: 200, layout: 'grid', ergCount: 1, pm5SampleRate: '500ms',
+  voiceName: '', latencyMs: 200, layout: 'grid', ergCount: 1, pm5SampleRate: '500ms', rateSource: 'pm5',
 };
 
 export const AVATARS = ['reindeer', 'snowman', 'elf', 'gingerbread', 'penguin', 'santa', 'star', 'tree'];
@@ -193,6 +196,7 @@ export class GameMachine {
     this.fast = !!opts.fast;
     this.rng = opts.rng ?? Math.random;
     this.settings = { ...DEFAULT_SETTINGS, ...opts.settings };
+    setRateSource(this.settings.rateSource);
     this.slots = SLOTS.map((slot, i) => ({
       slot, mode: 'off', botKind: (['steady', 'beginner', 'showoff', 'steady'] as BotKind[])[i % 4],
       names: `Player ${slot}`, avatar: AVATARS[i % AVATARS.length], joined: false, joinStrokes: 0, rower: 0,
@@ -358,6 +362,7 @@ export class GameMachine {
 
   updateSettings(patch: Partial<Settings>) {
     Object.assign(this.settings, patch);
+    setRateSource(this.settings.rateSource);
     this.preparedPlan = null; // the settings screen draws a new plan
   }
 

@@ -33,6 +33,10 @@ Working now:
   Split Sniper and Chunk Club compare each rower to their OWN warm-up, so beginners can win.
   It can be skipped in Game settings ("Warm-up first?"): the game then uses each person's last
   warm-up on this laptop (by name), or a standard rower for someone new.
+- **Stroke rate** (More options): "Same as the PM5 screen" (default) shows and scores exactly the
+  rate the PM5 shows, so the game and the monitor always agree. "Instant" uses the rate of each
+  single stroke instead, which reacts 2-3 strokes sooner. Micro Mayhem always uses the instant rate,
+  because its micro-games last only a few strokes.
 - **Team cup** (on by default, "Team cup?" in Game settings): a big trophy beside the lanes fills
   with gold while rowers are on target, faster the more of them are on target. Full: the room
   cheers and it starts again. It gives no points; the podium shows how many cups the room filled.
