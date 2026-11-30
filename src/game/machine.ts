@@ -13,11 +13,16 @@ import { SLOTS } from '../erg/types';
 import { t } from '../i18n';
 import { createRound } from './rounds';
 import { groupScores, streakBonus } from './scoring';
-import type { Baseline, Effect, ObjectiveLength, RoundResult, RoundType, ScoreMode } from './types';
+import type { Baseline, Effect, ObjectiveLength, RoundResult, RoundType, ScoreMode, SfxName } from './types';
 import { assignTitles } from './podium';
 import { computeBaseline, DEFAULT_BASELINE, personKey, personNames } from './baseline';
+import { hypeFor, transitionFor, type Hype, type TransitionKind } from './hype';
 import { leaderboardS, planFixed, planRandom, planSeconds, READY_SESSIONS, warmupS, type PlanItem } from './session';
 import { OBJECTIVES } from './rounds';
+
+
+/** The sound that goes with each transition. */
+const TRANSITION_SFX: Record<TransitionKind, SfxName> = { sleigh: 'bells', snow: 'whoosh', gift: 'pop', stripes: 'whoosh', final: 'drumroll' };
 
 export type Phase =
   | 'title' | 'lobby' | 'settings' | 'warmup' | 'intro' | 'countdown' | 'live' | 'result' | 'leaderboard'
@@ -194,6 +199,20 @@ export class GameMachine {
     return this.playlist[this.roundIndex];
   }
   /** Is this the last objective of the game? */
+  /** The animated transition shown as the next objective's card comes in. */
+  get transition(): TransitionKind {
+    return transitionFor(this.objectiveNumber, this.isLastObjective);
+  }
+
+  /** One motivating line for the next-objective card, from the standings so far. */
+  get hype(): Hype {
+    return hypeFor({
+      objectiveNumber: this.objectiveNumber,
+      isLast: this.isLastObjective,
+      players: this.activeSlots.map((s) => ({ name: this.rowerName(s), total: this.totals[s] ?? 0, streak: this.streaks[s] ?? 0 })),
+    });
+  }
+
   get isLastObjective(): boolean {
     return !this.playlist.slice(this.roundIndex + 1).some((i) => i.kind === 'objective');
   }
@@ -602,7 +621,7 @@ export class GameMachine {
         this.preparedPlan = null; // players may have changed
         return;
       case 'intro':
-        this.emit({ kind: 'sfx', name: 'whoosh' });
+        this.emit({ kind: 'sfx', name: TRANSITION_SFX[this.transition] });
         this.emit({ kind: 'music', level: 'duck' });
         if (this.round) this.emit({ kind: 'voice', text: `${this.round.name}! ${this.round.rule}` });
         return;

@@ -1,0 +1,60 @@
+// A short, fun animation as the next objective's card comes in (about 1.3 s, inside the intro time,
+// so it never takes rowing time). They take turns: Santa's sleigh flies past, a snow burst,
+// a present bursts open, a candy-cane wipe; the last objective gets a gold "FINAL OBJECTIVE!" wipe.
+// Pure CSS animations (styles.css, "Transitions"); turned off when the computer asks for less motion.
+import type { TransitionKind } from '../../game/hype';
+import { t } from '../../i18n';
+
+/** Snowflakes for the snow burst: direction (x, y in vw/vh) and spin for each. */
+const FLAKES = Array.from({ length: 14 }, (_, i) => {
+  const a = (i / 14) * Math.PI * 2;
+  return { dx: Math.cos(a) * 60, dy: Math.sin(a) * 55, spin: (i % 2 ? 1 : -1) * (180 + i * 20), delay: (i % 3) * 60 };
+});
+const CONFETTI = ['⭐', '🎉', '✨', '🎄', '⭐', '✨', '🎉', '❄️'];
+
+export function TransitionOverlay({ kind }: { kind: TransitionKind }) {
+  const banner = kind === 'final' ? t.transition.final : t.transition.next;
+  return (
+    <div className={`transition tr-${kind}`} aria-hidden>
+      {kind === 'sleigh' && (
+        <div className="tr-sleigh-team">
+          <span className="tr-banner">{banner}</span>
+          {/* Sleigh behind, reindeer in front, all facing the way they fly (right). */}
+          <span className="tr-sleigh-emoji tr-face-right">🛷</span>
+          <span className="tr-sleigh-emoji tr-face-right">🦌</span>
+          <span className="tr-sleigh-emoji tr-face-right">🦌</span>
+          <span className="tr-trail">✨ ✨ ✨</span>
+        </div>
+      )}
+      {kind === 'snow' && (
+        <>
+          {FLAKES.map((f, i) => (
+            <span key={i} className="tr-flake" style={{
+              ['--dx' as string]: `${f.dx}vw`, ['--dy' as string]: `${f.dy}vh`, ['--spin' as string]: `${f.spin}deg`,
+              animationDelay: `${f.delay}ms`,
+            }}>❄️</span>
+          ))}
+          <span className="tr-banner tr-center">{banner}</span>
+        </>
+      )}
+      {kind === 'gift' && (
+        <>
+          <span className="tr-gift">🎁</span>
+          {CONFETTI.map((c, i) => {
+            const a = (i / CONFETTI.length) * Math.PI * 2;
+            return (
+              <span key={i} className="tr-confetti" style={{ ['--dx' as string]: `${Math.cos(a) * 40}vw`, ['--dy' as string]: `${Math.sin(a) * 38}vh` }}>{c}</span>
+            );
+          })}
+          <span className="tr-banner tr-center tr-late">{banner}</span>
+        </>
+      )}
+      {(kind === 'stripes' || kind === 'final') && (
+        <>
+          <div className="tr-wipe" />
+          <span className="tr-banner tr-center">{banner}</span>
+        </>
+      )}
+    </div>
+  );
+}

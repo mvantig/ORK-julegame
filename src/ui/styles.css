@@ -110,6 +110,92 @@ button, select, input { font: inherit; }
 .intro-icon { font-size: 22vh; line-height: 1; animation: pop 400ms cubic-bezier(.3, 1.8, .5, 1); }
 .intro-name { font-size: 12vh; font-weight: 900; margin: 0; line-height: 1; }
 .intro-rule { font-size: 4.5vh; max-width: 80vw; text-align: center; margin: 0; }
+.intro-hype {
+  font-size: 3.6vh; color: var(--gold); text-align: center; max-width: 80vw;
+  padding: 0.8vh 2.4vh; border-radius: 999px; background: rgba(232, 185, 35, 0.12); border: 0.3vh solid rgba(232, 185, 35, 0.45);
+}
+
+/* ---------- Transitions: a short animation as the next objective's card comes in ----------
+   The overlay covers the card for about a second, then fades away; the card's parts pop in after it. */
+.transition {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 50% 40%, var(--ork-blue), var(--ork-night));
+  animation: trOut 1.4s ease-in forwards;
+}
+.tr-final { animation-duration: 1.8s; }
+@keyframes trOut { 0%, 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+.intro-after > :not(.transition) { animation: enter 400ms ease-out 1.05s backwards; }
+.intro-after > .intro-icon { animation: pop 500ms cubic-bezier(.3, 1.8, .5, 1) 1.05s backwards; }
+.intro-after > .intro-hype { animation: pop 500ms cubic-bezier(.3, 1.8, .5, 1) 1.5s backwards; }
+
+.tr-banner {
+  font-size: 9vh; font-weight: 900; color: var(--snow); letter-spacing: 0.05em; white-space: nowrap;
+  text-shadow: 0 0.6vh 0 var(--red), 0 0 4vh rgba(232, 185, 35, 0.6);
+}
+.tr-center { position: absolute; animation: bannerPop 1.2s cubic-bezier(.3, 1.6, .5, 1) both; }
+.tr-late { animation-delay: 450ms; }
+@keyframes bannerPop { 0% { transform: scale(0.3); opacity: 0; } 35% { transform: scale(1.1); opacity: 1; } 75% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
+
+/* Santa's sleigh flies across, pulling the banner and a trail of sparkles. */
+.tr-sleigh-team {
+  position: absolute; top: 38vh; left: 0; display: flex; align-items: center; gap: 2vw;
+  animation: sleighFly 1.25s cubic-bezier(.4, 0, .6, 1) both;
+}
+.tr-sleigh-emoji { font-size: 16vh; line-height: 1; display: inline-block; }
+.tr-face-right { transform: scaleX(-1); }
+.tr-trail { font-size: 6vh; order: -2; opacity: 0.9; }
+.tr-sleigh-team .tr-banner { order: -1; }
+@keyframes sleighFly {
+  0% { transform: translate(-110%, 12vh) rotate(-4deg); }
+  50% { transform: translate(calc(50vw - 50%), -4vh) rotate(0deg); }
+  100% { transform: translate(110vw, -16vh) rotate(5deg); }
+}
+
+/* Snow burst: big flakes fly out from the middle, spinning. */
+.tr-flake {
+  position: absolute; font-size: 9vh; line-height: 1;
+  animation: flakeOut 1.2s cubic-bezier(.2, .7, .3, 1) both;
+}
+@keyframes flakeOut {
+  0% { transform: translate(0, 0) scale(0.2) rotate(0); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1.4) rotate(var(--spin)); opacity: 0; }
+}
+
+/* A present drops in, wobbles, and bursts open into stars. */
+.tr-gift { position: absolute; font-size: 26vh; line-height: 1; animation: giftDrop 1.1s ease-out both; }
+@keyframes giftDrop {
+  0% { transform: translateY(-80vh) scale(0.8); }
+  30% { transform: translateY(0) scale(1.05, 0.9); }
+  40% { transform: translateY(-3vh) scale(1); }
+  48%, 58% { transform: rotate(-10deg); }
+  53%, 63% { transform: rotate(10deg); }
+  70% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+.tr-confetti {
+  position: absolute; font-size: 7vh; line-height: 1;
+  animation: confettiOut 0.8s cubic-bezier(.2, .8, .3, 1) 0.7s both;
+}
+@keyframes confettiOut { 0% { transform: translate(0, 0) scale(0.3); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.2); opacity: 0; } }
+
+/* Candy-cane wipe: red and white stripes sweep across. The final objective gets gold and red. */
+.tr-wipe {
+  position: absolute; inset: -20vh -60vw; transform: skewX(-20deg);
+  background: repeating-linear-gradient(90deg, var(--red) 0 6vh, var(--snow) 6vh 12vh);
+  animation: wipe 1.2s cubic-bezier(.6, 0, .4, 1) both;
+}
+.tr-final .tr-wipe { background: repeating-linear-gradient(90deg, var(--red) 0 6vh, var(--gold) 6vh 12vh); animation-duration: 1.6s; }
+.tr-final .tr-banner { font-size: 11vh; animation-duration: 1.6s; }
+@keyframes wipe { 0% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(120%) skewX(-20deg); } }
+.tr-stripes .tr-banner, .tr-final .tr-banner { padding: 1vh 4vh; border-radius: var(--radius); background: var(--ork-night); }
+
+/* Someone who has asked their computer for less motion gets a plain card. */
+@media (prefers-reduced-motion: reduce) {
+  .transition { display: none; }
+  .intro-after > * { animation: none !important; }
+}
 .count-num { font-size: 50vh; font-weight: 900; line-height: 1; color: var(--gold); text-shadow: 0 1vh 0 var(--red); animation: countIn 1s ease-out; }
 @keyframes countIn { 0% { transform: scale(1.8); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 100% { transform: scale(0.85); opacity: 0.7; } }
 
