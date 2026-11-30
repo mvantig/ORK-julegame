@@ -19,13 +19,17 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
   // Rowing alone: keep the tall meter with the gold personal-best line. In a group the points sit next to the name.
   const solo = game.activeSlots.length === 1;
   return (
-    <div className="screen live">
+    <div className={`screen live ${game.inSync ? 'in-sync' : ''}`}>
+      {/* The last 5 seconds: a huge number in the middle, one per second. */}
+      {left > 0 && left <= 5 && <div className="final-count" key={Math.ceil(left)}>{Math.ceil(left)}</div>}
       <h1 className="call" key={r.call()} style={callStyle(r.call())}>{r.call()}</h1>
       <div className={`timebar ${left < 5 ? 'low' : ''}`}>
         <div style={{ width: `${pct}%` }} />
       </div>
       <RoundVisualView visual={r.visual?.()} />
       <div className={`lanes ${lanes.className}`} style={lanes.style}>
+        {/* Everyone on target at once: the whole screen celebrates, with a banner between the lanes. */}
+        {game.inSync && <div className="sync-banner">{r.mode === 'team' ? t.sync.crew : t.sync.all}</div>}
         {game.activeSlots.map((slot) => {
           const p = game.slotInfo(slot);
           const v = r.liveView(slot);
@@ -60,6 +64,8 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
                 <LanePoints points={v.points ?? 0} />
               </div>
               <PointsPop points={v.points ?? 0} />
+              {/* A quick pulse every time a stroke arrives: the erg is connected and counting. */}
+              {prev && game.online[slot] && <span className="lane-beat" key={prev.t} />}
               {/* Plain-text badges ("Hit in 2.4 s") get a tick; badges that start with their own symbol do not. */}
               {v.badge && <div className="lane-badge">{/^[\p{L}\p{N}]/u.test(v.badge) ? `✓ ${v.badge}` : v.badge}</div>}
               {!game.online[slot] && (

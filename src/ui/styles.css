@@ -216,7 +216,7 @@ button, select, input { font: inherit; }
 .timebar > div { height: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); transition: width 120ms linear; }
 .timebar.low > div { background: var(--red); animation: blink 0.5s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0.4; } }
-.lanes { display: grid; gap: 2vh; width: 100%; flex: 1; min-height: 0; }
+.lanes { position: relative; display: grid; gap: 2vh; width: 100%; flex: 1; min-height: 0; }
 .lane {
   position: relative; border-radius: var(--radius); padding: 1.5vh 2vh; overflow: hidden;
   background: rgba(255, 255, 255, 0.06); border: 0.6vh dashed var(--off);
@@ -234,7 +234,7 @@ button, select, input { font: inherit; }
 .lane-lost small { font-size: 3vh; color: var(--muted); }
 .lane-head { display: flex; align-items: center; gap: 1.2vh; font-size: 3.8vh; }
 .lane-points { font-size: 5.5vh; font-weight: 900; line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; flex: none; text-shadow: 0 0.3vh 0 rgba(0, 0, 0, 0.35); }
-.lane-pop { position: absolute; right: 2vh; top: 5vh; text-align: right; z-index: 3; pointer-events: none; font-size: 10vh; font-weight: 900; color: var(--gold); text-shadow: 0 0.6vh 0 var(--red), 0 0 3vh rgba(0, 0, 0, 0.5); animation: popUp 1.3s ease-out forwards; }
+.lane-pop { position: absolute; right: 2vh; top: 8vh; text-align: right; z-index: 3; pointer-events: none; font-size: 7.5vh; font-weight: 900; color: var(--gold); text-shadow: 0 0.6vh 0 var(--red), 0 0 3vh rgba(0, 0, 0, 0.5); animation: popUp 1.3s ease-out forwards; }
 .lane-head .avatar { font-size: 4.5vh; }
 .lane-head .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lane-head .dot { width: 3vh; height: 3vh; border-radius: 50%; background: var(--c); flex: none; }
@@ -437,7 +437,7 @@ button, select, input { font: inherit; }
 .lanes.layout-compact .lane { padding: 1vh 1.4vh; border-width: 0.5vh; }
 .lanes.layout-compact .lane.on { border-width: 0.8vh; }
 .lanes.layout-compact .lane-points { font-size: 4.2vh; }
-.lanes.layout-compact .lane-pop { font-size: 6vh; right: 1.4vh; top: 4vh; }
+.lanes.layout-compact .lane-pop { font-size: 6vh; right: 1.4vh; top: 5.5vh; }
 .lanes.layout-compact .lane-head { font-size: 3.2vh; gap: 0.8vh; }
 .lanes.layout-compact .lane-head .avatar { font-size: 3.8vh; }
 .lanes.layout-compact .lane-head .lane-num { width: 3.6vh; height: 3.6vh; font-size: 2.4vh; }
@@ -505,3 +505,59 @@ button, select, input { font: inherit; }
 .micro-spark { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 3.4vh; transition: left 200ms linear; }
 .micro-bang { position: absolute; left: 0; top: 50%; transform: translateY(-50%); font-size: 3.6vh; }
 @keyframes micro-flicker { 50% { opacity: 0.4; } }
+
+/* ---------- Polish step 2: feels alive ---------- */
+/* Stroke pulse: the lane's edge flashes white for a moment on every stroke. */
+.lane-beat { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1; box-shadow: inset 0 0 0 0.6vh rgba(255, 255, 255, 0.85), inset 0 0 4vh rgba(255, 255, 255, 0.35); animation: beat 450ms ease-out forwards; }
+@keyframes beat { from { opacity: 1; } to { opacity: 0; } }
+
+/* Everyone on target: the background warms to gold and a banner pops up between the lanes. */
+.screen.live.in-sync { background: radial-gradient(ellipse at 50% 30%, rgba(232, 185, 35, 0.28), transparent 70%); }
+.sync-banner {
+  position: absolute; top: 50%; left: 50%; z-index: 4; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+  font-size: 4.5vh; font-weight: 900; color: var(--ork-night); background: var(--gold); padding: 0.2vh 3vh; border-radius: 99vh;
+  box-shadow: 0 0 5vh rgba(232, 185, 35, 0.8); animation: syncPop 500ms cubic-bezier(.3, 1.8, .5, 1);
+}
+@keyframes syncPop { from { transform: translate(-50%, -50%) scale(0.4); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+
+/* The last 5 seconds: a huge number in the middle that pops in and fades, so the lanes stay readable. */
+.final-count {
+  position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; pointer-events: none;
+  font-size: 45vh; font-weight: 900; line-height: 1; color: var(--gold); -webkit-text-stroke: 0.6vh var(--ork-night);
+  text-shadow: 0 1.2vh 0 var(--red), 0 0 6vh rgba(0, 0, 0, 0.6); animation: finalCount 1s ease-out forwards;
+}
+@keyframes finalCount { 0% { transform: scale(1.6); opacity: 0; } 15% { transform: scale(1); opacity: 0.95; } 60% { opacity: 0.85; } 100% { transform: scale(0.9); opacity: 0; } }
+
+/* Fun awards on the result screen. */
+.awards { display: flex; gap: 2vh; flex-wrap: wrap; justify-content: center; max-width: 150vh; }
+.award {
+  display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto; column-gap: 1.5vh; align-items: center;
+  background: rgba(232, 185, 35, 0.14); border: 0.4vh solid var(--gold); border-radius: 2vh; padding: 1vh 2.6vh;
+  animation: pop 500ms cubic-bezier(.3, 1.8, .5, 1) backwards;
+}
+.award-icon { grid-row: span 2; font-size: 7vh; line-height: 1; }
+.award-title { font-size: 3vh; color: var(--gold); }
+.award-who { font-size: 4.2vh; font-weight: 900; color: var(--c); }
+.award-detail { grid-column: 3; grid-row: 1 / span 2; font-size: 4.4vh; font-weight: 900; padding-left: 2vh; color: var(--snow); }
+/* 5-8 players and awards: smaller awards and slimmer rows so everything still fits. */
+.awards.many .award { padding: 0.6vh 2vh; }
+.awards.many .award-icon { font-size: 5vh; }
+.awards.many .award-who { font-size: 3.4vh; }
+.awards.many .award-title { font-size: 2.6vh; }
+.awards.many .award-detail { font-size: 3.6vh; }
+.rows.result.many.with-awards .row { height: 6.6vh; margin-bottom: 0.8vh; }
+
+/* Leaderboard: green arrow for players who climbed. */
+.climb { font-size: 4vh; font-weight: 900; color: var(--on); animation: pop 500ms cubic-bezier(.3, 1.8, .5, 1); }
+.rows.many .climb { font-size: 3vh; }
+
+/* Pre-flight check (lobby). */
+.preflight { position: fixed; inset: 0; z-index: 12; background: rgba(11, 22, 51, 0.88); display: grid; place-items: center; }
+.preflight-box { background: var(--ork-deep); border: 0.4vh solid var(--gold); border-radius: 2.5vh; padding: 3vh 4vh; width: min(120vh, 94vw); display: flex; flex-direction: column; gap: 1.6vh; }
+.preflight-box h2 { margin: 0 0 1vh; font-size: 5vh; }
+.pf-row { display: grid; grid-template-columns: 5vh minmax(0, 1fr) auto; gap: 2vh; align-items: center; font-size: 3vh; }
+.pf-mark { width: 4.4vh; height: 4.4vh; border-radius: 50%; display: grid; place-items: center; font-size: 2.8vh; font-weight: 900; color: var(--ork-night); }
+.pf-mark.ok { background: var(--on); }
+.pf-mark.warn { background: var(--close); }
+.pf-row small { display: block; font-size: 2.2vh; color: var(--muted); font-weight: 600; }
+.preflight-box .btn { font-size: 2.4vh; }

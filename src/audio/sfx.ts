@@ -98,6 +98,35 @@ export function playSfx(name: SfxName) {
       notes.forEach((n, i) => tone(a, n, t + times[i], i === 5 ? 0.8 : 0.25, 'sawtooth', 0.18));
       break;
     }
+    case 'whistle': {
+      // A referee's whistle: a high tone with a fast trill, twice ("time's up!").
+      for (const [start, dur] of [[0, 0.18], [0.24, 0.55]] as const) {
+        const o = a.ctx.createOscillator();
+        const lfo = a.ctx.createOscillator();
+        const depth = a.ctx.createGain();
+        const g = a.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = 2300;
+        lfo.frequency.value = 28;
+        depth.gain.value = 180;
+        lfo.connect(depth).connect(o.frequency);
+        g.gain.setValueAtTime(0.0001, t + start);
+        g.gain.exponentialRampToValueAtTime(0.35, t + start + 0.02);
+        g.gain.setValueAtTime(0.35, t + start + dur - 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + start + dur);
+        o.connect(g).connect(a.sfx);
+        o.start(t + start);
+        lfo.start(t + start);
+        o.stop(t + start + dur + 0.05);
+        lfo.stop(t + start + dur + 0.05);
+      }
+      break;
+    }
+    case 'sync':
+      // Everyone on target: a quick rising sparkle.
+      [784, 988, 1175, 1568].forEach((f, i) => tone(a, f, t + i * 0.07, 0.3, 'triangle', 0.22));
+      bell(a, t + 0.3, 3000, 0.12);
+      break;
     case 'cheer':
       for (let i = 0; i < 8; i++) noise(a, t + i * 0.12, 0.9, 0.12, 900 + Math.random() * 1500, 3);
       break;

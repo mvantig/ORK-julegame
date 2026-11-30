@@ -37,6 +37,11 @@ Working now:
   sleigh, a snow burst, a present bursting open, a candy-cane wipe, and a gold "FINAL OBJECTIVE!"),
   plus one motivating line from the standings ("Only 40 points between Kari and Ola!").
   They play inside the card's 5 seconds, so they never take rowing time.
+- Every lane flashes on each stroke (so you see the erg counting), "ALL ON TARGET!" pops up when everyone hits the call at once,
+  the last 5 seconds count down huge in the middle and a whistle ends each objective. Result screens give up to 2 fun
+  awards (Fastest off the mark, Big climber, Most on target, Hardest worker) and the leaderboard shows ▲ for climbers.
+- **Pre-flight check** button in the lobby: Bluetooth, sound test, voice test, full screen, screen-awake and who has joined.
+  The laptop screen stays awake during a game, and the browser asks before closing the tab mid-game.
 - Lanes keep one big number and one tuner bar that says what to do (UP / DOWN / FASTER / HARDER / SLOWER SLIDE),
   plus the points in big gold next to the name, with a "+40" that pops up when points land. Erg and connection
   details stay in the lobby (a lane only shows a 📡 signal when a real erg is reconnecting).
