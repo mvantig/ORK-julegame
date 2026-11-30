@@ -154,7 +154,12 @@ export const MICROS: Record<MicroId, MicroDef> = {
     gauge: (e, x) => {
       const first = x.strokes[0];
       const half = Math.floor(twinsLimit(x.tolerance) * 100) / 2 - 0.5; // a little inside, as the needle is rounded
-      return { kind: 'pressure', value: e && first?.powerW ? pct(e.powerW, first.powerW) : undefined, target: 100, tolerance: half, closeBand: 6, span: 20, label: '= 1st' };
+      if (!e || !first?.powerW) return { kind: 'pressure', value: undefined, target: 100, tolerance: half, closeBand: 6, span: 20, label: '= 1st' };
+      // Length must match too (when the PM5 sends it): show whichever is further from stroke 1.
+      const power = pct(e.powerW, first.powerW);
+      const length = e.driveLengthM && first.driveLengthM ? pct(e.driveLengthM, first.driveLengthM) : 100;
+      const value = Math.abs(length - 100) > Math.abs(power - 100) ? length : power;
+      return { kind: 'pressure', value, target: 100, tolerance: half, closeBand: 6, span: 20, label: '= 1st' };
     },
   },
   snowball: {

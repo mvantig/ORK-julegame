@@ -47,6 +47,8 @@ describe('Micro Mayhem gauges', () => {
     expect(colour('twins', [first])).toBe('on');
     expect(colour('twins', [first, stroke({ powerW: 165 })])).toBe('on');
     expect(colour('twins', [first, stroke({ powerW: 190 })])).not.toBe('on');
+    // Same power but a much shorter stroke: not green, because Twins checks length too.
+    expect(colour('twins', [first, stroke({ driveLengthM: 1.2 })])).not.toBe('on');
     for (const tol of [0.5, 1, 2]) {
       const g = MICROS.twins.gauge!(first, { strokes: [first], base, rateAtCall: 20, tolerance: tol } as MicroJudgeInput)!;
       const lo = stroke({ powerW: 160 * (1 - g.tolerance / 100) });
