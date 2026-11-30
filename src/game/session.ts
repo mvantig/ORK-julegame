@@ -58,21 +58,47 @@ function fitToPlayers(id: string, players: number): string {
 }
 
 /**
- * Who plays with whom. Team objectives: everybody together. Pairs: two pairs, a different pairing
- * each time (12|34, 13|24, 14|23), so nobody is stuck with the same partner.
+ * Split players into pairs. An odd number gives one group of 3 (fair, because a group scores its
+ * average). Partners are shuffled, and a new pairing is tried a few times so it differs from the last.
+ */
+export function makePairs(slots: Slot[], rng: () => number, avoid?: Slot[][]): Slot[][] {
+  const key = (g: Slot[][]) => JSON.stringify(g.map((x) => [...x].sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]));
+  let groups: Slot[][] = [];
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const s = [...slots];
+    for (let i = s.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [s[i], s[j]] = [s[j], s[i]];
+    }
+    groups = [];
+    for (let i = 0; i + 1 < s.length; i += 2) groups.push([s[i], s[i + 1]]);
+    if (s.length % 2) groups[groups.length - 1].push(s[s.length - 1]);
+    if (!avoid || key(groups) !== key(avoid)) break;
+  }
+  return groups;
+}
+
+/**
+ * Who plays with whom. Team objectives: everybody together. Pairs: with 4 players a different
+ * pairing each time (12|34, 13|24, 14|23); with 5 to 8, shuffled pairs (plus one 3 if odd).
  */
 export function assignGroups(items: PlanItem[], slots: Slot[], rng: () => number): PlanItem[] {
   let pairing = Math.floor(rng() * 3);
+  let last: Slot[][] | undefined;
   return items.map((it) => {
     if (it.kind !== 'objective') return it;
     const mode = objective(it.id)?.mode;
     if (mode === 'team') return { ...it, groups: [[...slots]] };
-    if (mode === 'pairs' && slots.length >= 4) {
+    if (mode === 'pairs' && slots.length === 4) {
       const [a, b, c, d] = slots;
       const options: Slot[][][] = [[[a, b], [c, d]], [[a, c], [b, d]], [[a, d], [b, c]]];
       const groups = options[pairing % 3];
       pairing++;
       return { ...it, groups };
+    }
+    if (mode === 'pairs' && slots.length > 4) {
+      last = makePairs(slots, rng, last);
+      return { ...it, groups: last };
     }
     return it;
   });

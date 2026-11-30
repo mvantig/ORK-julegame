@@ -1,6 +1,7 @@
 // Remembers player names, avatars, bot types and settings between sessions (browser localStorage).
 import type { GameMachine } from '../game/machine';
 import { OBJECTIVES } from '../game/rounds';
+import { MAX_ERGS } from '../erg/types';
 
 /** The objectives before step 2. Saved settings without a "known" list were made with these. */
 const FIRST_OBJECTIVES = ['hitTheRate', 'rateLadder', 'splitSniper', 'freeze', 'ghostRhythm', 'chunkClub', 'ghostCrew', 'pairRate', 'pairLadder'];
@@ -21,7 +22,7 @@ export function load(game: GameMachine) {
       game.updateSettings(data.settings);
     }
     for (const s of data.slots ?? []) {
-      if (s.slot >= 1 && s.slot <= 4) game.setSlot(s.slot, { names: s.names, avatar: s.avatar, botKind: s.botKind });
+      if (s.slot >= 1 && s.slot <= MAX_ERGS) game.setSlot(s.slot, { names: s.names, avatar: s.avatar, botKind: s.botKind });
     }
   } catch {
     /* ignore broken or missing storage */

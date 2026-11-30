@@ -17,7 +17,7 @@ interface PacketStats {
 }
 
 export class ErgManager {
-  adapters: Record<number, ErgAdapter | null> = { 1: null, 2: null, 3: null, 4: null };
+  adapters: Record<number, ErgAdapter | null> = Object.fromEntries(SLOTS.map((s) => [s, null]));
   packets: Record<number, PacketStats> = {};
   recorder = new Recorder();
   recordingSlot: Slot | null = null;
