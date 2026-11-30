@@ -24,6 +24,10 @@ Working now:
 - **Pairs sharing an erg** (type "Kari & Ola"): both warm up (half each), and they **SWAP** at
   every Sleigh break. The game always uses the numbers of whoever is rowing.
 - **Team and pairs scoring**: you keep half your own points and get half your team's average.
+- **Transitions between objectives**: a short animation as each objective's card comes in (Santa's
+  sleigh, a snow burst, a present bursting open, a candy-cane wipe, and a gold "FINAL OBJECTIVE!"),
+  plus one motivating line from the standings ("Only 40 points between Kari and Ola!").
+  They play inside the card's 5 seconds, so they never take rowing time.
 - Lanes keep one big number and one tuner bar that says what to do (UP / DOWN / FASTER / HARDER / SLOWER SLIDE).
 - Lobby shows each erg's **drag factor** and warns when one erg is far from the others.
 - Real Concept2 PM5 over Bluetooth, with automatic reconnect; debug overlay (press **D**) with a

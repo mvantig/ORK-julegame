@@ -4,16 +4,33 @@ import { t } from '../../i18n';
 import { MODE_ICON } from '../../game/rounds';
 import { formatSplit } from '../../erg/physics';
 import { AVATAR_EMOJI, colourVar } from '../theme';
+import { TransitionOverlay } from '../components/Transition';
+import type { Hype } from '../../game/hype';
+
+/** The motivating line under the rule, in words. */
+function hypeText(h: Hype): string {
+  switch (h.kind) {
+    case 'first': return t.hype.first;
+    case 'last': return t.hype.last(h.gap);
+    case 'close': return t.hype.close(h.a, h.b, h.gap);
+    case 'streak': return t.hype.streak(h.name, h.n);
+    case 'chase': return t.hype.chase(h.leader, h.gap);
+    case 'solo': return t.hype.solo(h.name);
+    case 'tip': return t.hype.tips[h.i % t.hype.tips.length];
+  }
+}
 
 export function Intro({ game }: { game: GameMachine }) {
   const r = game.round!;
   return (
-    <div className="screen" key={`intro-${game.roundIndex}`}>
+    <div className="screen intro-after" key={`intro-${game.roundIndex}`}>
+      <TransitionOverlay kind={game.transition} />
       <div className="intro-round">{t.round.roundOf(game.objectiveNumber, game.roundCount)}</div>
       <div className="intro-icon">{r.icon}</div>
       <h1 className="intro-name">{r.name}</h1>
       <div className="intro-mode">{MODE_ICON[r.mode]} {t.modes[r.mode]}</div>
       <p className="intro-rule">{r.rule}</p>
+      <div className="intro-hype">{hypeText(game.hype)}</div>
       {/* Pairs sharing an erg: who rows this objective and who rests. */}
       {game.anyPairs && (
         <div className="intro-rowers">

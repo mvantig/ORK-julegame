@@ -242,6 +242,27 @@ export const en = {
     pick: (letter: string, right: boolean | null) => `${right === null ? '→' : right ? '✓' : '✗'} ${letter}`,
     note: (right: number, n: number) => `${right} of ${n} right`,
   },
+  /** Next-objective card: the transition banner and one motivating line. */
+  transition: {
+    next: 'NEXT UP!',
+    final: '🏁 FINAL OBJECTIVE!',
+  },
+  hype: {
+    first: 'Everyone starts at zero. Show us what you\'ve got! 💪',
+    last: (gap: number | null) => (gap !== null && gap <= 300 ? `Last one! Only ${gap} points at the top. Everything to play for! 🔥` : 'Last one! Leave nothing in the tank! 🔥'),
+    close: (a: string, b: string, gap: number) => (gap === 0 ? `${a} and ${b} are dead level! 🔥` : `Only ${gap} points between ${a} and ${b}! 🔥`),
+    streak: (name: string, n: number) => `${name} is on a streak of ${n}. Who can stop them? ⚡`,
+    chase: (leader: string, gap: number) => `${leader} leads by ${gap}. One great objective changes everything! 🎯`,
+    solo: (name: string) => `Nice work, ${name}! Beat your own score! ⭐`,
+    tips: [
+      'Legs, then body, then arms. Sharp catch! 🚣',
+      'Listen for the call: the fastest reaction scores most! 👂',
+      'Breathe out on the drive, relax on the slide. 🌬️',
+      'Follow the call, not the person next to you! 🎯',
+      'A tidy stroke beats a big stroke. 🎄',
+      'Eyes on your tuner bar: green is points! 🟢',
+    ],
+  },
   warmup: {
     heading: 'Sleigh warm-up',
     call: 'EASY · RATE 20',
