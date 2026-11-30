@@ -101,7 +101,8 @@ export function App() {
         if ((el as HTMLInputElement).type !== 'range' && (el as HTMLInputElement).type !== 'checkbox') return;
       }
       const k = ev.key;
-      const manual = ergs.manual(1) ?? ergs.manual(2) ?? ergs.manual(3) ?? ergs.manual(4);
+      const manualAt = SLOTS.find((s) => ergs.manual(s));
+      const manual = manualAt ? ergs.manual(manualAt) : null;
       const before = game.phase;
       switch (k.toLowerCase()) {
         case ' ':
