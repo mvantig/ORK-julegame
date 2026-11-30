@@ -40,7 +40,7 @@ Working now:
 - Every lane flashes on each stroke (so you see the erg counting), "ALL ON TARGET!" pops up when everyone hits the call at once,
   the last 5 seconds count down huge in the middle and a whistle ends each objective. Result screens give up to 2 fun
   awards (Fastest off the mark, Big climber, Most on target, Hardest worker) and the leaderboard shows ▲ for climbers.
-- **Looks designed**: eight drawn Christmas characters (no more emoji avatars), the bundled Rubik font (works offline),
+- **Looks designed**: eight drawn Christmas characters and a drawn picture for every objective (no more emoji), the bundled Rubik font (works offline),
   a settings screen with three big choices (What kind of night? How long? How hard?) and everything else under
   **More options**, and a "How to play" loop on the title screen after 15 seconds without a key press.
 - **Sounds like a show**: while people row, the game plays its own backing music whose beat follows the call: one bar per

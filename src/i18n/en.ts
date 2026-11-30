@@ -100,7 +100,7 @@ export const en = {
     mineSaveName: 'Name, e.g. Tuesday technique',
     mineLoad: 'Saved sessions',
     mineClear: 'Clear',
-    sleighItem: '🛷 Sleigh break',
+    sleighItem: 'Sleigh break',
     readyNote: 'A ready-made session of about 10 minutes.',
     difficulty: 'Difficulty',
     difficulties: { easy: 'Easy (±2 spm)', normal: 'Normal (±1 spm)', hard: 'Hard (±0.5 spm)' } as Record<string, string>,
