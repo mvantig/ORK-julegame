@@ -11,9 +11,11 @@ export function simulateGame(opts: {
   settings?: Partial<Settings>;
   fast?: boolean;
   maxMinutes?: number;
+  bests?: Record<string, number>;   // personal bests from earlier games
 }) {
   const rng = seededRng(opts.seed);
   const game = new GameMachine({ rng, fast: opts.fast, settings: opts.settings });
+  if (opts.bests) game.bests = opts.bests;
   const ergs = new ErgManager(game, rng);
   opts.bots.forEach((k, i) => game.setSlot((i + 1) as Slot, { mode: 'bot', botKind: k }));
   ergs.sync();

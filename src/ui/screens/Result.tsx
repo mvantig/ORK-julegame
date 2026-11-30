@@ -41,7 +41,10 @@ export function Result({ game }: { game: GameMachine }) {
                   : r.reactionS === null && !r.note && ['hitTheRate', 'pairRate'].includes(h.roundId) ? t.result.noHit
                   : r.reactionS === null && !r.note ? `${Math.round(r.hitShare * 100)}% ${t.result.hold}` : null}
                 {r.teamPoints !== undefined && <><br />{t.result.team(r.teamPoints)}</>}
+                {/* Alone: show the best to beat next time (when not just beaten). */}
+                {order.length === 1 && h.bests?.[slot]?.prev !== undefined && !h.bests[slot].isNew && <><br />{t.result.best(h.bests[slot].prev!)}</>}
               </span>
+              {h.bests?.[slot]?.isNew && <span className="best-tag">{t.result.newBest}</span>}
               <div className="bar"><div style={{ width: grow ? `${Math.min(100, ((r.points + bonus) / 1300) * 100)}%` : 0 }} /></div>
               <span className="gain">+{r.points + bonus}</span>
             </div>

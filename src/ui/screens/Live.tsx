@@ -69,7 +69,7 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
                   <span className="sparkle" style={{ right: '10%', top: '55%', animationDelay: '0.6s' }}>❄️</span>
                 </>
               )}
-              <PointsMeter points={v.points ?? 0} />
+              <PointsMeter points={v.points ?? 0} best={game.activeSlots.length === 1 ? game.bestNow(slot) : undefined} />
               {v.big?.kind === 'text' ? (
                 <div className="lane-main lane-word" key={v.big.text}>
                   <span className="lane-text">{v.big.text}</span>

@@ -10,6 +10,7 @@
 import { config } from '../config';
 import type { ErgSample, Intent, Slot, StrokeEvent } from '../erg/types';
 import { MAX_ERGS, SLOTS } from '../erg/types';
+import { checkBest, nightBestKey, objectiveBestKey, type BestCheck, type Bests } from './bests';
 import { t } from '../i18n';
 import { createRound } from './rounds';
 import { groupScores, streakBonus } from './scoring';
@@ -95,6 +96,8 @@ export interface RoundRecord {
   /** Who was rowing on each slot (for pairs sharing an erg). */
   rowers: Record<number, string>;
   streakBonus: Record<number, number>;
+  /** Each player's score against their personal best on this objective. */
+  bests?: Record<number, BestCheck>;
   totalsAfter: Record<number, number>;
   ranksBefore: Record<number, number>;
   ranksAfter: Record<number, number>;
@@ -153,6 +156,11 @@ export class GameMachine {
   baselines: Record<string, Baseline> = {};
   private warmStrokes: Record<string, StrokeEvent[]> = {};
   private warmSwapped = false;
+
+  /** Personal bests, loaded from and saved to the browser by the app (see ui/storage.ts). */
+  bests: Bests = {};
+  /** At the podium: each slot's game total against their best game so far. */
+  nightBests: Record<number, BestCheck> = {};
 
   latest: Record<number, ErgSample | undefined> = {};
   /** false while a slot's erg connection is lost (its lane shows "lost"; its strokes simply stop). */
@@ -233,11 +241,19 @@ export class GameMachine {
 
   /** One motivating line for the next-objective card, from the standings so far. */
   get hype(): Hype {
+    const solo = this.activeSlots.length === 1 ? this.activeSlots[0] : undefined;
     return hypeFor({
       objectiveNumber: this.objectiveNumber,
       isLast: this.isLastObjective,
+      soloBest: solo !== undefined ? this.bestNow(solo) : undefined,
       players: this.activeSlots.map((s) => ({ name: this.rowerName(s), total: this.totals[s] ?? 0, streak: this.streaks[s] ?? 0 })),
     });
+  }
+
+  /** The personal best of whoever rows on this slot, for the current objective (undefined = none yet). */
+  bestNow(slot: Slot): number | undefined {
+    if (!this.round) return undefined;
+    return this.bests[objectiveBestKey(this.rowerName(slot), this.round.id, this.settings.objectiveLength, this.settings.difficulty)];
   }
 
   get isLastObjective(): boolean {
@@ -570,12 +586,22 @@ export class GameMachine {
       bonus[s] = r.hit ? streakBonus(this.streaks[s]) : 0;
       this.totals[s] = (this.totals[s] ?? 0) + r.points + bonus[s];
     }
+    // Personal bests (the objective's own points, without the streak bonus).
+    const bests: Record<number, BestCheck> = {};
+    for (const s of this.activeSlots) {
+      const r = result.perSlot[s];
+      if (!r) continue;
+      const key = objectiveBestKey(this.rowerName(s), this.round.id, this.settings.objectiveLength, this.settings.difficulty);
+      bests[s] = checkBest(this.bests, key, r.points);
+    }
     this.history.push({
       index: this.objectiveNumber - 1, roundId: this.round.id, roundName: this.round.name, mode: this.round.mode, result,
       rowers: Object.fromEntries(this.activeSlots.map((s) => [s, this.rowerName(s)])),
-      streakBonus: bonus, totalsAfter: { ...this.totals }, ranksBefore, ranksAfter: this.ranks(),
+      streakBonus: bonus, bests, totalsAfter: { ...this.totals }, ranksBefore, ranksAfter: this.ranks(),
     });
     this.emit({ kind: 'voice', text: t.voice.timeUp, interrupt: true });
+    // Rowing alone: cheer a new personal best out loud.
+    if (this.activeSlots.length === 1 && bests[this.activeSlots[0]]?.isNew) this.emit({ kind: 'voice', text: t.voice.newBest });
     this.emit({ kind: 'sfx', name: 'bells' });
     this.go('result');
   }
@@ -682,6 +708,13 @@ export class GameMachine {
         this.round = null;
         this.podiumStep = 0;
         this.titles = assignTitles(this.activeSlots, this.history, this.strokesTotal);
+        this.nightBests = {};
+        if (this.history.length) {
+          for (const s of this.activeSlots) {
+            const key = nightBestKey(this.slotInfo(s).names, this.gameMinutes, this.settings.difficulty);
+            this.nightBests[s] = checkBest(this.bests, key, this.totals[s] ?? 0);
+          }
+        }
         this.emit({ kind: 'music', level: 'loud' });
         this.emit({ kind: 'voice', text: t.voice.podium });
         this.emit({ kind: 'sfx', name: 'drumroll' });

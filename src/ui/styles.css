@@ -328,7 +328,7 @@ button, select, input { font: inherit; }
 /* ---------- Points meter (right side of each lane) ---------- */
 .meter { position: absolute; right: 1.5vh; top: 1.2vh; bottom: 1.2vh; width: 5vh; display: flex; flex-direction: column; align-items: center; gap: 0.6vh; z-index: 1; }
 .meter-num { font-size: 2.6vh; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; }
-.meter-track { position: relative; flex: 1; width: 2.6vh; border-radius: 99vh; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.meter-track { position: relative; flex: 1; width: 2.6vh; border-radius: 99vh; background: rgba(255, 255, 255, 0.12); }
 .meter-fill { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, var(--red), var(--gold)); border-radius: 99vh; transition: height 400ms cubic-bezier(.2, 1.4, .4, 1); box-shadow: 0 0 1.5vh rgba(232, 185, 35, 0.6); }
 .meter-tick { position: absolute; left: 0; right: 0; height: 0.25vh; background: rgba(11, 22, 51, 0.6); }
 .meter-pop { position: absolute; top: 30%; right: 0; font-size: 4vh; font-weight: 900; color: var(--gold); text-shadow: 0 0.3vh 0 var(--red); animation: popUp 1.2s ease-out forwards; pointer-events: none; }
@@ -456,3 +456,13 @@ button, select, input { font: inherit; }
 .rows.many .rank { font-size: 4.2vh; }
 .rows.many .info { font-size: 1.9vh; }
 .lanes.layout-compact .group-tag { font-size: 1.5vh; padding: 0.1vh 0.7vh; }
+
+/* Rowing alone: a gold line on the points meter at your personal best (the score to beat). */
+.meter-best { position: absolute; left: -0.9vh; right: -0.9vh; height: 0.7vh; margin-bottom: -0.35vh; background: var(--gold); border-radius: 99vh; box-shadow: 0 0 1.2vh rgba(232, 185, 35, 0.9); z-index: 2; }
+.meter-best span { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); font-size: 3vh; line-height: 1; padding-right: 0.4vh; }
+.meter-best.beaten { background: var(--on); box-shadow: 0 0 1.6vh rgba(51, 209, 122, 0.9); }
+.row .best-tag { background: var(--gold); color: var(--ork-night); border-radius: 99vh; padding: 0.3vh 1.4vh; font-size: 2.4vh; font-weight: 900; white-space: nowrap; animation: pop 400ms cubic-bezier(.3, 1.8, .5, 1); }
+.rows.many .row .best-tag { font-size: 1.7vh; padding: 0.2vh 0.9vh; }
+.night-best { font-size: 3.6vh; font-weight: 900; color: var(--gold); opacity: 0; transition: opacity 400ms; }
+.night-best.show { opacity: 1; animation: pop 500ms cubic-bezier(.3, 1.8, .5, 1); }
+.pod .best-tag { font-size: 2.2vh; color: var(--gold); font-weight: 900; }

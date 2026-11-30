@@ -257,6 +257,7 @@ export const en = {
     streak: (name: string, n: number) => `${name} is on a streak of ${n}. Who can stop them? ⚡`,
     chase: (leader: string, gap: number) => `${leader} leads by ${gap}. One great objective changes everything! 🎯`,
     solo: (name: string) => `Nice work, ${name}! Beat your own score! ⭐`,
+    beat: (name: string, best: number) => `${name}, your best here is ${best} points. Beat it! 🏆`,
     tips: [
       'Legs, then body, then arms. Sharp catch! 🚣',
       'Listen for the call: the fastest reaction scores most! 👂',
@@ -303,6 +304,8 @@ export const en = {
     noHit: 'Missed it',
     team: (n: number) => `team +${n}`,
     groupWon: '🏆',
+    newBest: '🏆 New best!',
+    best: (n: number) => `Best: ${n}`,
   },
   leaderboard: {
     heading: 'Leaderboard',
@@ -316,6 +319,11 @@ export const en = {
     again: 'Play again',
     pts: 'pts',
     againHint: 'Press SPACE to play again',
+    soloHeading: 'Well rowed!',
+    newBestGame: (old: number) => `🏆 New best game! (old best ${old})`,
+    firstGame: 'Your first game at this length: now beat it next time!',
+    bestGame: (n: number) => `Your best game so far: ${n} pts`,
+    newBestShort: '🏆 New best!',
   },
   titles: {
     rateMaster: 'Rudolph Rate-Master',
@@ -371,6 +379,7 @@ export const en = {
     sleigh: 'Sleigh break! Easy rowing.',
     sleighSwap: 'Sleigh break! Pairs, SWAP!',
     timeUp: 'Time!',
+    newBest: 'New personal best!',
     leaderboard: 'Here is the leaderboard.',
     podium: 'And the winners are...',
     winner: (name: string) => `${name} wins! Merry Christmas!`,

@@ -15,6 +15,7 @@ function downloadCsv(game: GameMachine) {
 export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => void }) {
   const order = game.ranksEntries();
   const step = game.podiumStep;
+  const soloBest = order.length === 1 ? game.nightBests[order[0]] : undefined;
   // Visual order on the podium: 2nd, 1st, 3rd. Reveal 3rd first (step 1), then 2nd, then 1st.
   const places = [
     { place: 2, slot: order[1], show: step >= 2, height: '24vh' },
@@ -25,7 +26,7 @@ export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => vo
     <div className="screen">
       {step >= 3 && <Confetti />}
       <Star className="pod-star" />
-      <h1 className="heading">{t.podium.heading}</h1>
+      <h1 className="heading">{order.length === 1 ? t.podium.soloHeading : t.podium.heading}</h1>
       <div className="podium">
         {places.map(({ place, slot, show, height }) => {
           const p = game.slotInfo(slot);
@@ -34,6 +35,7 @@ export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => vo
               <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
               <span className="nm">{p.names}</span>
               <span className="ttl">{t.titles[game.titles[slot]]}</span>
+              {order.length > 1 && game.nightBests[slot]?.isNew && <span className="best-tag">{t.podium.newBestShort}</span>}
               <div className="block" style={{ height }}>
                 <span className="place">{place}</span>
                 <span className="score">{game.totals[slot]} {t.podium.pts}</span>
@@ -42,6 +44,12 @@ export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => vo
           );
         })}
       </div>
+      {/* Rowing alone: this game against your best game so far. */}
+      {order.length === 1 && soloBest && (
+        <div className={`night-best ${step >= 3 ? 'show' : ''}`}>
+          {soloBest.isNew ? t.podium.newBestGame(soloBest.prev!) : soloBest.prev === undefined ? t.podium.firstGame : t.podium.bestGame(soloBest.prev)}
+        </div>
+      )}
       {order.length > 3 && (
         <div className={`others ${step >= 3 ? 'show' : ''}`}>
           {order.slice(3).map((slot, i) => (
