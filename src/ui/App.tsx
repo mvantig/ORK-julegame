@@ -8,6 +8,7 @@ import { GameMachine } from '../game/machine';
 import type { Effect } from '../game/types';
 import { setMusicLevel, volumes } from '../audio/mixer';
 import { playSfx, startJingle, stopJingle } from '../audio/sfx';
+import { loadSamples } from '../audio/samples';
 import { startBeat, stopBeat } from '../audio/beat';
 import { say, setVoice, stopVoice } from '../audio/voice';
 import { t } from '../i18n';
@@ -163,6 +164,7 @@ export function App() {
   // ---- Coach keyboard ----
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
+      loadSamples(); // sound is allowed after a key press: get the transition sounds ready
       const el = ev.target as HTMLElement;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) {
         if (ev.key === 'Escape' || ev.key === 'Enter') el.blur();

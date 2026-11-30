@@ -1,6 +1,7 @@
 // All sound effects are synthesised with the Web Audio API (no audio files, no copyright issues).
 import type { SfxName } from '../game/types';
 import { audio } from './mixer';
+import { loadSamples, playSample } from './samples';
 
 type A = NonNullable<ReturnType<typeof audio>>;
 
@@ -166,6 +167,7 @@ function trFinal(a: A, t: number) {
 export function playSfx(name: SfxName) {
   const a = audio();
   if (!a) return;
+  loadSamples();
   const t = a.ctx.currentTime + 0.01;
   switch (name) {
     case 'chime':
@@ -233,11 +235,12 @@ export function playSfx(name: SfxName) {
       [784, 988, 1175, 1568].forEach((f, i) => tone(a, f, t + i * 0.07, 0.3, 'triangle', 0.22));
       bell(a, t + 0.3, 3000, 0.12);
       break;
-    case 'trSleigh': trSleigh(a, t); break;
-    case 'trSnow': trSnow(a, t); break;
-    case 'trGift': trGift(a, t); break;
-    case 'trStripes': trStripes(a, t); break;
-    case 'trFinal': trFinal(a, t); break;
+    // Transitions: the recorded mix (src/assets/sfx), or the synthesised one if it has not loaded.
+    case 'trSleigh': if (!playSample('sleigh')) trSleigh(a, t); break;
+    case 'trSnow': if (!playSample('snow')) trSnow(a, t); break;
+    case 'trGift': if (!playSample('gift')) trGift(a, t); break;
+    case 'trStripes': if (!playSample('stripes')) trStripes(a, t); break;
+    case 'trFinal': if (!playSample('final')) trFinal(a, t); break;
     case 'cheer':
       for (let i = 0; i < 8; i++) noise(a, t + i * 0.12, 0.9, 0.12, 900 + Math.random() * 1500, 3);
       break;

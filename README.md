@@ -46,10 +46,15 @@ Working now:
 - **Transitions between objectives**: a short animation as each objective's card comes in (Santa's
   sleigh, a snow burst, a present bursting open, a candy-cane wipe, and a gold "FINAL OBJECTIVE!"),
   plus one motivating line from the standings ("Only 40 points between Kari and Ola!").
-  Each transition has its own sound, always the same one and timed to the animation (sleigh bells
-  that pass left to right, a sparkly snow gust, a falling present that thumps, wobbles and pops, a
-  candy-cane swoosh, and a drum roll with a crash for the final one). The moving parts start after
-  the "speaker delay" setting, so sound and picture stay in step on a Bluetooth speaker.
+  Each transition has its own big sound, always the same one and timed to the animation: a
+  whoosh with sleigh bells and a steel-drum lick as the sleigh flies past, a magic burst with a
+  chiptune run for the snow, a thump, boing, wobble and balloon pop with clapping for the present, a
+  swoosh and sax lick for the candy cane, and a crowd "ooh", drum roll, cymbal crash, fanfare and
+  applause for the final one. They are ready-mixed files built from CC0 recordings
+  (`src/assets/sfx`, sources and licences in `CREDITS.md`) and ship with the game, so it stays
+  offline. They are not turned down while the voice speaks; the voice reads the card a moment later.
+  The moving parts start after the "speaker delay" setting, so sound and picture stay in step on a
+  Bluetooth speaker.
   They play inside the card's 8 seconds, so they never take rowing time.
 - **"X of Y"**: the live screen shows which objective this is ("3 of 8") in the top-left corner,
   and the card and result screens say "Objective 3 of 8".

@@ -7,15 +7,17 @@ export const volumes = {
   duckedSfx: 0.3,   // sfx level while the voice is speaking
   voice: 1.0,       // speechSynthesis volume (0..1)
   jingle: 0.25,     // lobby jingle loop
+  stinger: 0.8,     // recorded transition sounds (not lowered while the voice speaks)
 };
 
 let ctx: AudioContext | null = null;
 let master: GainNode;
 let sfx: GainNode;
 let music: GainNode;
+let stinger: GainNode;
 
 /** The AudioContext can only start after a key press or click (browser rule), so create it lazily. */
-export function audio(): { ctx: AudioContext; sfx: GainNode; music: GainNode } | null {
+export function audio(): { ctx: AudioContext; sfx: GainNode; music: GainNode; stinger: GainNode } | null {
   if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
   if (!ctx) {
     ctx = new AudioContext({ latencyHint: 'interactive' });
@@ -28,9 +30,12 @@ export function audio(): { ctx: AudioContext; sfx: GainNode; music: GainNode } |
     music = ctx.createGain();
     music.gain.value = volumes.jingle;
     music.connect(master);
+    stinger = ctx.createGain();
+    stinger.gain.value = volumes.stinger;
+    stinger.connect(master);
   }
   if (ctx.state === 'suspended') void ctx.resume();
-  return { ctx, sfx, music };
+  return { ctx, sfx, music, stinger };
 }
 
 /** Lower (true) or restore (false) sound effects and the jingle while the voice speaks. */
