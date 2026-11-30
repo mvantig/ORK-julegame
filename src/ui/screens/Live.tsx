@@ -6,8 +6,8 @@ import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
 import { AVATAR_EMOJI, callStyle, colourVar } from '../theme';
 import type { ErgManager } from '../../erg/manager';
-import { ErgId, SourceMini } from '../components/SourceBadge';
-import { PointsMeter } from '../components/PointsMeter';
+import { ConnectionWarning } from '../components/SourceBadge';
+import { LanePoints, PointsMeter, PointsPop } from '../components/PointsMeter';
 import { Tuner, tunerHint } from '../components/Tuner';
 import { RoundVisualView } from '../components/RoundVisual';
 
@@ -16,6 +16,8 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
   const lanes = layoutProps(game.activeSlots.length, game.settings.layout);
   const left = game.liveRemainingS;
   const pct = (left / game.roundDurationS) * 100;
+  // Rowing alone: keep the tall meter with the gold personal-best line. In a group the points sit next to the name.
+  const solo = game.activeSlots.length === 1;
   return (
     <div className="screen live">
       <h1 className="call" key={r.call()} style={callStyle(r.call())}>{r.call()}</h1>
@@ -46,14 +48,18 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
           // so does the colour.
           const status = gauge !== v.gauge && gauge ? (tunerHint(gauge).cls as typeof v.status) : v.status;
           return (
-            <div key={slot} className={`lane ${game.online[slot] ? status : 'lost'}`} style={colourVar(slot)}>
+            <div key={slot} className={`lane ${game.online[slot] ? status : 'lost'} ${solo ? 'with-meter' : ''}`} style={colourVar(slot)}>
               <div className="lane-head">
                 <span className="lane-num">{slot}</span>
                 <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
                 <span className="nm">{game.rowerName(slot)}</span>
                 {group && <span className="group-tag">{group}</span>}
-                <SourceMini game={game} ergs={ergs} slot={slot} />
+                {/* Room view: erg and connection details stay in the lobby and the coach's debug panel (D).
+                    A lane only shows a connection sign when something is wrong. */}
+                <ConnectionWarning game={game} ergs={ergs} slot={slot} />
+                <LanePoints points={v.points ?? 0} />
               </div>
+              <PointsPop points={v.points ?? 0} />
               {/* Plain-text badges ("Hit in 2.4 s") get a tick; badges that start with their own symbol do not. */}
               {v.badge && <div className="lane-badge">{/^[\p{L}\p{N}]/u.test(v.badge) ? `✓ ${v.badge}` : v.badge}</div>}
               {!game.online[slot] && (
@@ -69,7 +75,7 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
                   <span className="sparkle" style={{ right: '10%', top: '55%', animationDelay: '0.6s' }}>❄️</span>
                 </>
               )}
-              <PointsMeter points={v.points ?? 0} best={game.activeSlots.length === 1 ? game.bestNow(slot) : undefined} />
+              {solo && <PointsMeter points={v.points ?? 0} best={game.bestNow(slot)} />}
               {v.big?.kind === 'text' ? (
                 <div className="lane-main lane-word" key={v.big.text}>
                   <span className="lane-text">{v.big.text}</span>
@@ -94,7 +100,6 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
                   <span>{power ?? '–'}<small>{t.round.watts}</small></span>
                 </div>
               )}
-              <ErgId game={game} ergs={ergs} slot={slot} />
             </div>
           );
         })}

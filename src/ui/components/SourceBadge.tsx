@@ -34,7 +34,19 @@ export function SourceBadge({ game, ergs, slot }: { game: GameMachine; ergs: Erg
   );
 }
 
-/** Small icon + light for live lanes (keeps lanes to 3 numbers). */
+/** Live lanes: nothing while all is well; a blinking amber or red signal when a real erg is connecting or lost. */
+export function ConnectionWarning({ game, ergs, slot }: { game: GameMachine; ergs: ErgManager; slot: Slot }) {
+  const s = slotSource(game, ergs, slot);
+  if (s.light === 'green' || s.light === 'grey') return null;
+  return (
+    <span className={`source-mini light-${s.light}`} title={`${s.kind} ${s.detail} ${s.status}`}>
+      <span className="light" aria-hidden />
+      📡
+    </span>
+  );
+}
+
+/** Small icon + light (kept for the lobby and debug views). */
 export function SourceMini({ game, ergs, slot }: { game: GameMachine; ergs: ErgManager; slot: Slot }) {
   const s = slotSource(game, ergs, slot);
   return (

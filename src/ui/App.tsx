@@ -44,6 +44,8 @@ export function App() {
   const ergs = ergsRef.current;
   const [, redraw] = useReducer((x: number) => x + 1, 0);
   const [debug, setDebug] = useState(flags.debug);
+  // The key list is for the coach: shown on the set-up screens, hidden while people row (H shows it).
+  const [keysShown, setKeysShown] = useState(false);
   const [jingleWanted, setJingleWanted] = useState(false);
 
   const changed = () => {
@@ -134,6 +136,7 @@ export function App() {
           save(game);
           break;
         case 'd': setDebug((d) => !d); break;
+        case 'h': setKeysShown((k) => !k); break;
         case 'f':
           if (document.fullscreenElement) void document.exitFullscreen();
           else void document.documentElement.requestFullscreen?.();
@@ -208,7 +211,7 @@ export function App() {
       {game.escArmed && <div className="esc-confirm">⚠️ {t.round.escAgain}</div>}
       {manual && <ManualPanel sim={manual} onChange={redraw} />}
       {debug && <DebugOverlay game={game} ergs={ergs} now={performance.now()} onChange={redraw} />}
-      <div className="keys-hint">{t.keys}</div>
+      {(keysShown || (['title', 'lobby', 'settings'] as string[]).includes(game.phase)) && <div className="keys-hint">{t.keys}</div>}
     </>
   );
 }
