@@ -220,3 +220,23 @@ describe('Pause Drill', () => {
     for (const c of late) expect(Math.abs(((c - 4000) % 3750 + 3750) % 3750 > 1875 ? ((c - 4000) % 3750) - 3750 : (c - 4000) % 3750)).toBeLessThan(400);
   });
 });
+
+describe('Pause Drill after a pause', () => {
+  it('bots get the beat on the real clock, moved by the paused time', async () => {
+    const { GameMachine } = await import('../src/game/machine');
+    const g = new GameMachine({ settings: { warmup: false, order: 'mine', myItems: ['pauseDrill'] } });
+    g.setSlot(1, { mode: 'bot' });
+    g.setSlot(2, { mode: 'bot' });
+    for (const s of [1, 2] as Slot[]) { g.slotInfo(s).joined = true; }
+    let now = 0;
+    g.tick(now);
+    g.press('space'); g.press('space'); g.press('space');
+    while (g.phase !== 'live' && now < 60000) g.tick((now += 100));
+    const before = g.intent(1).beat!.firstMs;
+    g.press('pause');
+    g.tick((now += 5000));
+    g.press('pause');
+    g.tick((now += 100));
+    expect(g.intent(1).beat!.firstMs - before).toBeGreaterThanOrEqual(4900);
+  });
+});

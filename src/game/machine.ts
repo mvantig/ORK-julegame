@@ -312,7 +312,11 @@ export class GameMachine {
   /** What bots on this slot should do right now. */
   intent(slot: Slot = 1): Intent {
     if (this.paused) return {};
-    if (this.phase === 'live' && this.round) return this.round.intent(slot);
+    if (this.phase === 'live' && this.round) {
+      const it = this.round.intent(slot);
+      // Rounds keep time without the pauses; bots row on the real clock, so move a beat by the paused time.
+      return it.beat ? { ...it, beat: { ...it.beat, firstMs: it.beat.firstMs + this.livePausedMs } } : it;
+    }
     if (this.phase === 'warmup') return { targetRate: 20 };
     if (this.phase === 'sleigh') return { targetRate: 18, pressure: 0.5 };
     return {};
