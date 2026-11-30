@@ -1,6 +1,6 @@
 // One picture per objective at most, under the call: the ghost reindeer's pulsing light
 // (Ghost Rhythm), a big snowflake when "EASY!" has been called (Freeze!), or the quiz question
-// with its four answers and their rates (Quiz Row).
+// with its four answers and their rates (Quiz Row), the Tug of War rope, or the crew's snowball.
 import type { RoundVisual } from '../../game/types';
 
 export function RoundVisualView({ visual }: { visual?: RoundVisual }) {
@@ -32,6 +32,33 @@ export function RoundVisualView({ visual }: { visual?: RoundVisual }) {
             </div>
           ))}
         </div>
+      </div>
+    );
+  }
+  if (visual.kind === 'tug') {
+    // The rope runs across the screen; the cracker slides to the side that is pulling better.
+    return (
+      <div className="tug">
+        <span className="tug-side">{visual.left}</span>
+        <div className="tug-rope">
+          <div className="tug-mid" />
+          <span className={`tug-cracker ${visual.snapped ? 'snap' : ''}`} style={{ left: `${50 + visual.pos * 45}%` }}>
+            {visual.snapped ? '💥' : '🎁'}
+          </span>
+        </div>
+        <span className="tug-side">{visual.right}</span>
+      </div>
+    );
+  }
+  if (visual.kind === 'snowball') {
+    // The crew's snowball grows as it rolls towards Santa's sleigh.
+    const p = Math.max(0, Math.min(1, visual.progress));
+    return (
+      <div className="snowball-row">
+        <div className="snowball-track">
+          <span className="snowball" style={{ left: `${p * 88}%`, fontSize: `${4 + p * 4}vh`, transform: `translate(-50%, -50%) rotate(${p * 720}deg)` }}>⚪</span>
+        </div>
+        <span className={`snowball-sleigh ${p >= 1 ? 'arrived' : ''}`}>🛷🎅</span>
       </div>
     );
   }

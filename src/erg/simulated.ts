@@ -54,6 +54,7 @@ export class SimulatedErgAdapter implements ErgAdapter {
   private pendingPressure: { p: number; at: number } | null = null;
   private ratio: number | undefined;
   private pause = false;
+  private beat: Intent['beat'];
   /** Damper setting of this pretend erg, so the lobby's drag factor check has something to show. */
   dragFactor: number;
   private lastIntent: Intent = {};
@@ -112,6 +113,7 @@ export class SimulatedErgAdapter implements ErgAdapter {
     }
     this.ratio = intent.ratio;
     this.pause = !!intent.pause;
+    this.beat = intent.beat;
     if (intent.easy && !prev.easy) this.easyAt = nowMs + this.rand(...this.p.reactionS) * 1000;
     if (!intent.easy) {
       this.easyAt = null;
@@ -134,6 +136,12 @@ export class SimulatedErgAdapter implements ErgAdapter {
       const cycleS = this.emitStroke(t);
       if (cycleS <= 0) {
         this.nextStrokeAt = t + 500; // not rowing: check again shortly
+      } else if (this.beat && this.mode !== 'manual') {
+        // Rowing on a beat: wait for the next beat (with a human-sized timing error).
+        const { firstMs, periodMs } = this.beat;
+        const earliest = t + cycleS * 750;
+        const k = Math.max(0, Math.ceil((earliest - firstMs) / periodMs));
+        this.nextStrokeAt = Math.max(t + 600, firstMs + k * periodMs + this.rand(-1, 1) * this.p.wobble * 330);
       } else {
         this.nextStrokeAt = t + cycleS * 1000;
       }

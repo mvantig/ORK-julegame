@@ -18,6 +18,11 @@ import { createUpTwo } from './upTwo';
 import { createHoldTheLine } from './holdTheLine';
 import { createSteadySleigh } from './steadySleigh';
 import { createQuizRow } from './quizRow';
+import { createTugOfWar } from './tugOfWar';
+import { createKingOfTheHill } from './kingOfTheHill';
+import { createPowerTenPairs } from './powerTenPairs';
+import { createSnowballSleigh } from './snowballSleigh';
+import { createPauseDrill } from './pauseDrill';
 
 export type Pack = 'rate' | 'pressure' | 'technique' | 'crew';
 
@@ -31,6 +36,8 @@ export interface ObjectiveEntry {
   party?: boolean;
   /** Smallest number of players it makes sense with. */
   minPlayers: number;
+  /** Versus in two sides (Tug of War): the planner splits the players into two groups. */
+  sides?: boolean;
   /** For variants: name, rule and icon instead of the round's own. */
   name?: string;
   rule?: string;
@@ -53,6 +60,12 @@ export const OBJECTIVES: ObjectiveEntry[] = [
   { id: 'sleighGlide', make: createSleighGlide, mode: 'solo', effort: 'easy', pack: 'technique', minPlayers: 1 },
   { id: 'holdTheLine', make: createHoldTheLine, mode: 'solo', effort: 'hard', pack: 'pressure', minPlayers: 1 },
   { id: 'steadySleigh', make: createSteadySleigh, mode: 'versus', effort: 'easy', pack: 'technique', minPlayers: 2 },
+  // Step 3: head to head and crew objectives.
+  { id: 'tugOfWar', make: createTugOfWar, mode: 'versus', effort: 'medium', pack: 'crew', party: true, minPlayers: 2, sides: true },
+  { id: 'kingOfTheHill', make: createKingOfTheHill, mode: 'versus', effort: 'medium', pack: 'rate', party: true, minPlayers: 2 },
+  { id: 'powerTenPairs', make: createPowerTenPairs, mode: 'pairs', effort: 'hard', pack: 'pressure', minPlayers: 4 },
+  { id: 'snowballSleigh', make: createSnowballSleigh, mode: 'team', effort: 'hard', pack: 'pressure', minPlayers: 2 },
+  { id: 'pauseDrill', make: createPauseDrill, mode: 'team', effort: 'easy', pack: 'technique', minPlayers: 2 },
   // Variants: the same rounds, scored together.
   {
     id: 'ghostCrew', make: createGhostRhythm, mode: 'team', effort: 'easy', pack: 'crew', party: true, minPlayers: 2,

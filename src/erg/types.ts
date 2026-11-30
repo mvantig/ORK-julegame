@@ -69,4 +69,6 @@ export interface Intent {
   ratio?: number;
   /** Pause at hands away (adds about 2 s to the recovery). */
   pause?: boolean;
+  /** Row on a beat: start each stroke (the catch) on the beat, every periodMs from firstMs. */
+  beat?: { firstMs: number; periodMs: number };
 }

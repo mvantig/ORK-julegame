@@ -19,12 +19,15 @@ export const READY_SESSIONS: Record<string, string[]> = {
   crewNight: ['ghostCrew', 'pairRate', 'hitTheRate', 'sleigh', 'pairLadder', 'freeze', 'ghostCrew'],
   techniqueToolbox: ['hitTheRate', 'splitSniper', 'chunkClub', 'sleigh', 'rateLadder', 'ghostRhythm', 'splitSniper'],
   coxCalls: ['upTwo', 'pressureLadder', 'quizRow', 'sleigh', 'ratioMaster', 'blindRate', 'steadySleigh'],
+  headToHead: ['kingOfTheHill', 'pauseDrill', 'powerTenPairs', 'upTwo', 'sleigh', 'snowballSleigh', 'hitTheRate', 'tugOfWar'],
 };
 
 /** Played instead when there are too few players for a team, pairs or versus objective. */
 const SOLO_FALLBACK: Record<string, string> = {
   pairRate: 'hitTheRate', pairLadder: 'rateLadder', ghostCrew: 'ghostRhythm', freeze: 'hitTheRate',
   steadySleigh: 'splitSniper',
+  tugOfWar: 'hitTheRate', kingOfTheHill: 'upTwo', powerTenPairs: 'pressureLadder', snowballSleigh: 'pressureLadder',
+  pauseDrill: 'ghostRhythm',
 };
 
 export const isShortGame = (minutes: number) => minutes <= 10;
@@ -95,6 +98,12 @@ export function assignGroups(items: PlanItem[], slots: Slot[], rng: () => number
       const groups = options[pairing % 3];
       pairing++;
       return { ...it, groups };
+    }
+    if (objective(it.id)?.sides && slots.length >= 2) {
+      // Two sides, shuffled each time; with an odd number one side has one more rower.
+      const s = makePairs(slots, rng).flat();
+      const half = Math.ceil(s.length / 2);
+      return { ...it, groups: [s.slice(0, half), s.slice(half)] };
     }
     if (mode === 'pairs' && slots.length > 4) {
       last = makePairs(slots, rng, last);
@@ -192,7 +201,7 @@ export function planRandom(o: RandomOptions): PlanItem[] {
     if (o.sleighEvery > 0 && chosen.length % o.sleighEvery === 0) time += config.timing.sleighS;
   }
 
-  ensureModes(chosen, pool, o.minutes);
+  ensureModes(chosen, pool, o.minutes, o.length);
   partyLast(chosen, pool);
 
   // Sleigh breaks after every few objectives (not after the last one).
@@ -214,11 +223,13 @@ function paced(chosen: ObjectiveEntry[]): boolean {
 }
 
 /** Games of 10 minutes or more get at least one Team and one Versus objective, if allowed. */
-function ensureModes(chosen: ObjectiveEntry[], pool: ObjectiveEntry[], minutes: number) {
+function ensureModes(chosen: ObjectiveEntry[], pool: ObjectiveEntry[], minutes: number, length: ObjectiveLength) {
   if (minutes < 10) return;
   for (const mode of ['team', 'versus'] as ScoreMode[]) {
     if (chosen.some((e) => e.mode === mode)) continue;
-    const options = pool.filter((e) => e.mode === mode);
+    // Shortest first, so the swap keeps the game on time.
+    const secs = (e: ObjectiveEntry) => createRound(e.id, length).durationS;
+    const options = pool.filter((e) => e.mode === mode).sort((a, b) => secs(a) - secs(b));
     if (!options.length) continue;
     // Replace a solo objective whose neighbours are different objectives.
     let done = false;
@@ -249,6 +260,9 @@ function partyLast(chosen: ObjectiveEntry[], pool: ObjectiveEntry[]) {
     }
     return;
   }
+  // Replace the last objective with a party one, unless it is the game's only Team or Versus objective.
+  const last = chosen[n - 1];
+  if (last.mode !== 'solo' && chosen.filter((e) => e.mode === last.mode).length === 1) return;
   for (const p of pool.filter((e) => e.party)) {
     const old = chosen[n - 1];
     chosen[n - 1] = p;

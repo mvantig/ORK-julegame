@@ -696,6 +696,7 @@ export class GameMachine {
           durationS: this.roundDurationS,
           timeScale: this.roundDurationS / this.round!.durationS,
           startMs: this.now,
+          groups: this.groups,
           rng: this.rng,
           emit: (e) => this.emit(e),
         });
