@@ -30,7 +30,7 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; }
 body {
   background: radial-gradient(ellipse at 50% 0%, var(--ork-blue) 0%, var(--ork-deep) 55%, var(--ork-night) 100%);
   color: var(--snow);
-  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-family: 'Rubik', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
   font-weight: 700;
   user-select: none;
 }
@@ -561,3 +561,73 @@ button, select, input { font: inherit; }
 .pf-mark.warn { background: var(--close); }
 .pf-row small { display: block; font-size: 2.2vh; color: var(--muted); font-weight: 600; }
 .preflight-box .btn { font-size: 2.4vh; }
+
+/* ---------- Polish step 3: looks designed ---------- */
+/* Player characters (SVG): sized by the font size, like the emoji they replace. */
+.avatar-svg { width: 1em; height: 1em; display: inline-block; vertical-align: middle; flex: none; overflow: visible; filter: drop-shadow(0 0.08em 0.06em rgba(0, 0, 0, 0.35)); }
+.avatar-svg.inline { width: 1.15em; height: 1.15em; vertical-align: -0.25em; margin: 0 0.1em; }
+button.avatar { transition: transform var(--fast); }
+button.avatar:hover { transform: scale(1.08) rotate(-4deg); }
+
+/* Settings: three big questions first, the rest behind "More options". */
+.settings-main { display: flex; flex-direction: column; gap: 2vh; min-height: 0; overflow: auto; }
+.quick { display: flex; flex-direction: column; gap: 1.6vh; }
+.quick-q { font-size: 3.2vh; font-weight: 800; color: var(--gold); margin-bottom: 1vh; }
+.kind-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4vh; }
+.kind-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 1.4vh; align-items: center; text-align: left;
+  font: inherit; color: var(--snow); background: rgba(255, 255, 255, 0.08); border: 0.4vh solid rgba(255, 255, 255, 0.18);
+  border-radius: 2vh; padding: 1.4vh 1.8vh; cursor: pointer; transition: transform var(--fast), background var(--fast), border-color var(--fast);
+}
+.kind-card:hover { transform: translateY(-0.4vh); background: rgba(255, 255, 255, 0.14); }
+.kind-card.active { background: color-mix(in srgb, var(--gold) 22%, transparent); border-color: var(--gold); box-shadow: 0 0 3vh rgba(232, 185, 35, 0.35); }
+.kind-icon { grid-row: span 2; font-size: 5.5vh; line-height: 1; }
+.kind-name { font-size: 3vh; font-weight: 900; }
+.kind-line { font-size: 2.1vh; color: var(--muted); font-weight: 600; }
+.quick-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3vh; }
+.quick-opts { display: flex; gap: 1.2vh; flex-wrap: wrap; }
+.quick-opts .btn.big { min-width: 14vh; }
+.quick-fixed { font-size: 2.6vh; color: var(--muted); padding-top: 1.2vh; }
+.more-btn { align-self: flex-start; font-size: 2.4vh; }
+.settings-screen .settings-cols { flex: 1; min-height: 0; }
+.lobby-foot { flex-wrap: wrap; justify-content: center; gap: 2vh; }
+.lobby-foot .btn { white-space: nowrap; }
+.lobby-foot .btn.big { font-size: 2.6vh; padding: 1.2vh 2.4vh; }
+
+/* Title: the whole cast hops along under the name. */
+.title-cast { display: flex; gap: 2vh; font-size: 7vh; }
+.attract-hop { display: inline-block; animation: hop 1.6s ease-in-out infinite; }
+@keyframes hop { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-1.6vh) rotate(-5deg); } }
+
+/* Attract mode: three "how to play" cards loop when nobody touches the title screen. */
+.attract { gap: 2.5vh; cursor: pointer; }
+.attract-step { font-size: 3.4vh; color: var(--gold); letter-spacing: 0.08em; text-transform: uppercase; }
+.attract-card { display: flex; flex-direction: column; align-items: center; gap: 2vh; animation: enter 500ms ease-out; }
+.attract-title { font-size: 10vh; font-weight: 900; margin: 0; line-height: 1; text-shadow: 0 0.6vh 0 var(--red); text-align: center; }
+.attract-text { font-size: 4vh; margin: 0; max-width: 80vw; text-align: center; color: var(--snow); font-weight: 600; }
+.attract-row { display: flex; gap: 4vh; font-size: 16vh; }
+.attract-call { font-size: 11vh; font-weight: 900; line-height: 1; text-shadow: 0 0.6vh 0 var(--red); }
+.attract-lane { width: 70vh; border: 0.9vh solid var(--on); border-radius: var(--radius); padding: 2vh 3vh; background: rgba(51, 209, 122, 0.14); display: flex; flex-direction: column; gap: 1.2vh; align-items: stretch; animation: laneOn 4s steps(1) forwards; }
+@keyframes laneOn { 0% { border-color: var(--off); border-style: dashed; background: rgba(255, 255, 255, 0.06); } 55% { border-color: var(--on); border-style: solid; background: rgba(51, 209, 122, 0.16); } }
+@property --n { syntax: '<integer>'; inherits: false; initial-value: 17; }
+.attract-num { text-align: center; font-size: 12vh; font-weight: 900; line-height: 1; }
+.attract-num small { font-size: 3.6vh; color: var(--muted); }
+.attract-count { --n: 17; counter-reset: n var(--n); animation: countTo 2.2s ease-out 0.3s forwards; }
+.attract-count::after { content: counter(n); }
+@keyframes countTo { to { --n: 22; } }
+.attract-hint { text-align: center; font-size: 4.5vh; font-weight: 900; color: var(--on); opacity: 0; animation: fadeIn 300ms ease-out 2.3s forwards; }
+@keyframes fadeIn { to { opacity: 1; } }
+.attract-bar { height: 5vh; }
+.attract-needle { left: 12%; animation: needleIn 2.2s ease-out 0.3s forwards; }
+@keyframes needleIn { to { left: 50%; } }
+.attract-podium { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: 10vh; }
+.attract-blocks { display: flex; align-items: flex-end; gap: 1.5vh; }
+.attract-blocks > div { width: 20vh; border-radius: 1.5vh 1.5vh 0 0; display: flex; justify-content: center; font-size: 12vh; animation: rise 800ms cubic-bezier(.3, 1.4, .5, 1) backwards; }
+.attract-blocks > div .avatar-svg { margin-top: -10vh; }
+.attract-blocks > div:nth-child(2) { animation-delay: 0.3s; }
+.attract-blocks > div:nth-child(3) { animation-delay: 0.15s; }
+@keyframes rise { from { transform: scaleY(0); transform-origin: bottom; } }
+.attract-pts { position: absolute; top: -6vh; right: -14vh; font-size: 8vh; font-weight: 900; color: var(--gold); text-shadow: 0 0.6vh 0 var(--red); animation: popUp 2s ease-out 0.8s infinite; }
+@media (prefers-reduced-motion: reduce) { .attract-hop, .attract-pts { animation: none; } }
+/* The drawn characters fill less of their box than emoji did: give them a little more room in lanes and rows. */
+.lane-head .avatar-svg, .row .avatar-svg, .pod .avatar-svg { width: 1.3em; height: 1.3em; }

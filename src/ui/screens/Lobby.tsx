@@ -5,12 +5,13 @@ import { bluetoothAvailable } from '../../erg/pm5/adapter';
 import { MAX_ERGS, SLOTS, type Slot } from '../../erg/types';
 import { AVATARS, type BotKind, type GameMachine, type SlotMode } from '../../game/machine';
 import { t } from '../../i18n';
-import { AVATAR_EMOJI, colourVar } from '../theme';
+import { colourVar } from '../theme';
 import { ErgId, SourceBadge } from '../components/SourceBadge';
 import { CONNECT_ATTEMPTS } from '../../erg/pm5/adapter';
 import { Preflight } from '../components/Preflight';
 import { downloadText, loadLastGame } from '../storage';
 import { layoutChoiceMatters, layoutProps } from '../layout';
+import { Avatar } from '../components/Avatar';
 
 interface Props {
   game: GameMachine;
@@ -78,7 +79,7 @@ export function Lobby({ game, ergs, onChange }: Props) {
                   title={t.avatars[p.avatar]}
                   onClick={() => set(slot, { avatar: AVATARS[(AVATARS.indexOf(p.avatar) + 1) % AVATARS.length] })}
                 >
-                  {AVATAR_EMOJI[p.avatar]}
+                  <Avatar id={p.avatar} className="inline" />
                 </button>
                 <input
                   className="name"

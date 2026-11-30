@@ -11,6 +11,13 @@ export const en = {
   title: {
     tagline: 'The Christmas erg party game',
     pressSpace: 'Press SPACE to start',
+    howTo: 'How to play',
+    how1: 'Row 3 strokes to join',
+    how1b: 'Pick an erg, row a few strokes and your character pops up. 1 to 8 rowers.',
+    how2: 'Follow the call',
+    how2b: 'Get your number into the green zone fast, then hold it there.',
+    how3: 'Score points, win the podium',
+    how3b: 'Being accurate beats being strong. Beginners can win!',
   },
   lobby: {
     heading: 'Row to join!',
@@ -52,6 +59,23 @@ export const en = {
   } as Record<string, string>,
   settings: {
     heading: 'Game settings',
+    quick: {
+      kind: 'What kind of night?',
+      kinds: {
+        random: { icon: '🎲', name: 'Surprise mix', line: 'A fresh mix every time' },
+        christmasMix: { icon: '🎄', name: 'Christmas Mix', line: 'A bit of everything' },
+        crewNight: { icon: '🚣', name: 'Crew Night', line: 'Row together as a crew' },
+        headToHead: { icon: '⚔️', name: 'Head to Head', line: 'Tug of War and friends' },
+        techniqueToolbox: { icon: '🧰', name: 'Technique', line: 'Clean strokes win' },
+        coxCalls: { icon: '📣', name: 'Cox Calls', line: 'Follow the cox, fast' },
+      } as Record<string, { icon: string; name: string; line: string }>,
+      long: 'How long?',
+      fixedLength: (min: number) => `About ${min} min (set by this session)`,
+      hard: 'How hard?',
+      hardness: { easy: 'Easy', normal: 'Normal', hard: 'Hard' } as Record<string, string>,
+      more: '⚙️ More options',
+      less: '▲ Fewer options',
+    },
     length: 'Game length',
     minutes: (n: number) => `${n} min`,
     objectiveLength: 'Objective length',

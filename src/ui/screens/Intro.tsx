@@ -3,9 +3,10 @@ import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
 import { MODE_ICON } from '../../game/rounds';
 import { formatSplit } from '../../erg/physics';
-import { AVATAR_EMOJI, colourVar } from '../theme';
+import { colourVar } from '../theme';
 import { TransitionOverlay } from '../components/Transition';
 import type { Hype } from '../../game/hype';
+import { Avatar } from '../components/Avatar';
 
 /** The motivating line under the rule, in words. */
 function hypeText(h: Hype): string {
@@ -50,7 +51,7 @@ export function Intro({ game }: { game: GameMachine }) {
               <b>{t.groups.pair(i)}</b>
               {g.map((slot) => (
                 <span key={slot} className="group-member" style={colourVar(slot)}>
-                  {AVATAR_EMOJI[game.slotInfo(slot).avatar]} {game.rowerName(slot)}
+                  <Avatar id={game.slotInfo(slot).avatar} className="inline" /> {game.rowerName(slot)}
                 </span>
               ))}
             </div>
@@ -76,7 +77,7 @@ export function Countdown({ game }: { game: GameMachine }) {
         <div className="intro-rowers">
           {game.activeSlots.map((slot) => (
             <span key={slot} className="intro-rower" style={colourVar(slot)}>
-              {AVATAR_EMOJI[game.slotInfo(slot).avatar]} {game.rowerName(slot)}: {formatSplit(game.baselineFor(slot).splitS500)}
+              <Avatar id={game.slotInfo(slot).avatar} className="inline" /> {game.rowerName(slot)}: {formatSplit(game.baselineFor(slot).splitS500)}
             </span>
           ))}
         </div>
