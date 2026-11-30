@@ -23,6 +23,11 @@ Working now:
   King of the Hill (the crown sits on whoever is closest to the call), Power Ten Pairs (10 strokes
   at 115% of your own power), Snowball Sleigh (the crew rolls one snowball to Santa, a bit stronger
   every block) and Pause Drill (pause at hands away, then all catch together on the beep).
+- **New in step 4: Micro Mayhem**. The cox shouts one word (LONG, SLIDE, QUICK, PUNCH, LIGHT, FULL,
+  UP TWO, DOWN TWO, GLIDE, PAUSE, TWINS, SNOWBALL) and everyone has a few strokes to do it before
+  the fuse burns out. Lanes flash ✓ or ✗, each one gets a bit faster, every 4th is a team one
+  (presents for all if everybody passes) and the Christmas Tree boss (rate 20-22-24-26-26-24-22-20)
+  comes last. All judged on your own warm-up stroke. The micro-games live in `src/game/micro.ts`.
 - **Warm-up** at the start measures everyone's normal stroke (split, power, drive length, ratio).
   Split Sniper and Chunk Club compare each rower to their OWN warm-up, so beginners can win.
 - **Pairs sharing an erg** (type "Kari & Ola"): both warm up (half each), and they **SWAP** at

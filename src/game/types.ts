@@ -91,6 +91,8 @@ export type RoundVisual =
   | { kind: 'tug'; pos: number; left: string; right: string; snapped?: 'left' | 'right' }
   /** Snowball Sleigh: how far the crew's snowball has rolled towards Santa's sleigh (0 to 1). */
   | { kind: 'snowball'; progress: number }
+  /** Micro Mayhem: the shouted word's hint and its burning fuse (1 = full time left, 0 = burnt out). */
+  | { kind: 'micro'; word: string; hint: string; fuse: number; n: number; boss: boolean; team: boolean }
 
 export interface SlotRoundResult {
   points: number;          // final points for this round (incl. participation and team share, excl. streak)

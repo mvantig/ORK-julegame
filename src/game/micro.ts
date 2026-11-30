@@ -1,0 +1,162 @@
+// Micro Mayhem's micro-games: tiny challenges of a few strokes, each one a real cox call or coaching
+// cue, judged against each rower's OWN warm-up numbers (so a beginner can pass as easily as a racer).
+// Pure functions: the round (rounds/microMayhem.ts) feeds them the strokes since the word was shouted.
+
+import type { Intent, StrokeEvent } from '../erg/types';
+import { isOnTarget } from './scoring';
+import { strokeDistance } from './rounds/common';
+import type { Baseline, Gauge } from './types';
+
+export type MicroId =
+  | 'long' | 'slide' | 'quick' | 'punch' | 'light' | 'full' | 'upTwo' | 'downTwo'
+  | 'glide' | 'pause' | 'twins' | 'snowball' | 'tree';
+
+export interface MicroJudgeInput {
+  strokes: StrokeEvent[];      // the counted strokes so far (after the word, oldest first)
+  base: Baseline;              // this rower's normal stroke
+  rateAtCall: number;          // the rower's rate when the word was shouted
+  tolerance: number;           // rate tolerance for the difficulty (Easy 2, Normal 1, Hard 0.5)
+}
+
+export interface MicroDef {
+  id: MicroId;
+  /** Strokes that count for this micro-game. */
+  strokes: number;
+  /** How many of them must qualify (for "each stroke" games). */
+  need: (tolerance: number) => number;
+  /** Does one stroke qualify? (i = its place in the counted strokes) */
+  ok?: (e: StrokeEvent, i: number, x: MicroJudgeInput) => boolean;
+  /** For games judged on the strokes together (Twins, Snowball): pass or not, once all are in. */
+  whole?: (x: MicroJudgeInput) => boolean;
+  /** What bots do. */
+  intent: (rateAtCall: number, done: number) => Intent;
+  /** The lane's tuner for the latest stroke (optional). */
+  gauge?: (e: StrokeEvent | undefined, x: MicroJudgeInput) => Gauge | undefined;
+  /** The boss: longer, and worth double. */
+  boss?: boolean;
+}
+
+const rateOfE = (e: StrokeEvent) => 60 / (e.driveTimeS + e.recoveryTimeS);
+const pct = (v: number, of: number) => Math.round((v / of) * 100);
+/** Normal drive and recovery times from the warm-up rate and ratio. */
+export const normalDriveS = (b: Baseline) => 60 / b.rate / (1 + b.ratio);
+export const normalRecoveryS = (b: Baseline) => 60 / b.rate - normalDriveS(b);
+/** "Keep the rate": within 2 strokes a minute of the rate at the call (3 on Easy). */
+const keepsRate = (e: StrokeEvent, x: MicroJudgeInput) => Math.abs(rateOfE(e) - x.rateAtCall) <= 1.5 + x.tolerance / 2 + 0.01;
+/** Normal distance per stroke at the rate of the call: a higher rate means a shorter stroke cycle,
+ *  so the warm-up distance is scaled by warm-up rate / rate now. */
+const glideNormal = (x: MicroJudgeInput) => x.base.strokeDistanceM * (x.base.rate / Math.max(10, x.rateAtCall));
+/** Slow slide: recovery at least twice the drive, and clearly slower than your own normal (+20%). */
+export const slideRatio = (b: Baseline) => Math.round(Math.max(2, b.ratio * 1.2) * 10) / 10;
+/** Each-stroke games: all strokes on Hard, one may miss on Normal and Easy (3+ strokes). */
+const allButOne = (n: number) => (tol: number) => (tol < 1 || n < 3 ? n : n - 1);
+
+/** Christmas Tree: the boss's rate pattern, one target per stroke. */
+export const TREE = [20, 22, 24, 26, 26, 24, 22, 20];
+
+const pressureGauge = (target: number, atLeast: boolean, tol = 0) => (e: StrokeEvent | undefined, x: MicroJudgeInput): Gauge => ({
+  kind: 'pressure', value: e ? pct(e.powerW, x.base.powerW) : undefined, target, tolerance: tol, closeBand: 10, span: 50, atLeast, label: `${target}%`,
+});
+
+export const MICROS: Record<MicroId, MicroDef> = {
+  long: {
+    id: 'long', strokes: 3, need: allButOne(3),
+    ok: (e, _i, x) => (e.driveLengthM ?? 0) >= x.base.driveLengthM * 1.05,
+    intent: (r) => ({ targetRate: r - 2, pressure: 1.1, reach: true }),
+    gauge: (e, x) => ({ kind: 'distance', value: e?.driveLengthM ? pct(e.driveLengthM, x.base.driveLengthM) : undefined, target: 105, tolerance: 0, closeBand: 4, span: 15, atLeast: true, label: '105%' }),
+  },
+  slide: {
+    id: 'slide', strokes: 3, need: allButOne(3),
+    ok: (e, _i, x) => e.recoveryTimeS / e.driveTimeS >= slideRatio(x.base) - 0.001,
+    intent: (r) => ({ targetRate: Math.min(r, 20), ratio: 2.8 }),
+    gauge: (e, x) => ({ kind: 'ratio', value: e ? Math.round((e.recoveryTimeS / e.driveTimeS) * 10) / 10 : undefined, target: slideRatio(x.base), tolerance: 0, closeBand: 0.3, span: 1.2, atLeast: true, label: `1:${slideRatio(x.base)}` }),
+  },
+  quick: {
+    id: 'quick', strokes: 3, need: allButOne(3),
+    ok: (e, _i, x) => e.driveTimeS <= normalDriveS(x.base) * 0.9 && e.powerW >= x.base.powerW * 0.95,
+    intent: (r) => ({ targetRate: r + 2, pressure: 1.3, quick: true }),
+  },
+  punch: {
+    id: 'punch', strokes: 3, need: () => 1,
+    ok: (e, _i, x) => (e.peakForceLbf ?? 0) >= x.base.peakForceLbf * 1.3,
+    intent: (r) => ({ targetRate: r, pressure: 1.45 }),
+    gauge: (e, x) => ({ kind: 'pressure', value: e?.peakForceLbf ? pct(e.peakForceLbf, x.base.peakForceLbf) : undefined, target: 130, tolerance: 0, closeBand: 10, span: 50, atLeast: true, label: '130%' }),
+  },
+  light: {
+    id: 'light', strokes: 3, need: allButOne(3),
+    ok: (e, _i, x) => e.powerW >= x.base.powerW * 0.4 && e.powerW <= x.base.powerW * 0.6 && keepsRate(e, x),
+    intent: (r) => ({ targetRate: r, pressure: 0.5 }),
+    gauge: pressureGauge(50, false, 10),
+  },
+  full: {
+    id: 'full', strokes: 3, need: allButOne(3),
+    ok: (e, _i, x) => e.powerW >= x.base.powerW * 1.1 && keepsRate(e, x),
+    intent: (r) => ({ targetRate: r, pressure: 1.2 }),
+    gauge: pressureGauge(110, true),
+  },
+  upTwo: {
+    id: 'upTwo', strokes: 2, need: () => 1,
+    ok: (e, _i, x) => isOnTarget(Math.round(rateOfE(e)), Math.round(x.rateAtCall) + 2, x.tolerance + 0.5),
+    intent: (r) => ({ targetRate: Math.round(r) + 2 }),
+    gauge: (e, x) => ({ kind: 'rate', value: e ? Math.round(rateOfE(e)) : undefined, target: Math.round(x.rateAtCall) + 2, tolerance: x.tolerance + 0.5, closeBand: 1.5, span: 5 }),
+  },
+  downTwo: {
+    id: 'downTwo', strokes: 2, need: () => 1,
+    ok: (e, _i, x) => isOnTarget(Math.round(rateOfE(e)), Math.round(x.rateAtCall) - 2, x.tolerance + 0.5),
+    intent: (r) => ({ targetRate: Math.round(r) - 2 }),
+    gauge: (e, x) => ({ kind: 'rate', value: e ? Math.round(rateOfE(e)) : undefined, target: Math.round(x.rateAtCall) - 2, tolerance: x.tolerance + 0.5, closeBand: 1.5, span: 5 }),
+  },
+  glide: {
+    id: 'glide', strokes: 3, need: allButOne(3),
+    ok: (e, _i, x) => (strokeDistance(e) ?? 0) >= glideNormal(x) * 1.05 && keepsRate(e, x),
+    intent: (r) => ({ targetRate: r, pressure: 1.3 }),
+    gauge: (e, x) => {
+      const d = e ? strokeDistance(e) : undefined;
+      return { kind: 'distance', value: d ? pct(d, glideNormal(x)) : undefined, target: 105, tolerance: 0, closeBand: 4, span: 15, atLeast: true, label: '105%' };
+    },
+  },
+  pause: {
+    id: 'pause', strokes: 2, need: allButOne(2),
+    ok: (e, _i, x) => e.recoveryTimeS >= normalRecoveryS(x.base) + 1.5,
+    intent: () => ({ targetRate: 20, pause: true }),
+  },
+  twins: {
+    id: 'twins', strokes: 3, need: () => 3,
+    whole: (x) => {
+      const spread = (vs: number[]) => (Math.max(...vs) - Math.min(...vs)) / (vs.reduce((a, b) => a + b, 0) / vs.length);
+      const limit = 0.05 + 0.02 * x.tolerance; // 7% Normal, 9% Easy, 6% Hard
+      const lengths = x.strokes.map((e) => e.driveLengthM ?? 0);
+      return spread(x.strokes.map((e) => e.powerW)) <= limit && (lengths.some((l) => l <= 0) || spread(lengths) <= limit);
+    },
+    intent: (r) => ({ targetRate: r }),
+  },
+  snowball: {
+    id: 'snowball', strokes: 4, need: () => 4,
+    whole: (x) => x.strokes.every((e, i) => i === 0 || e.powerW > x.strokes[i - 1].powerW),
+    intent: (r, done) => ({ targetRate: r, pressure: 1 + 0.12 * (done + 1) }),
+    gauge: pressureGauge(100, true),
+  },
+  tree: {
+    id: 'tree', strokes: TREE.length, need: (tol) => (tol < 1 ? TREE.length - 2 : TREE.length - 3), boss: true, // 6 of 8 on Hard, 5 of 8 otherwise
+    ok: (e, i, x) => isOnTarget(Math.round(rateOfE(e)), TREE[i], x.tolerance + 0.5),
+    intent: (_r, done) => ({ targetRate: TREE[Math.min(TREE.length - 1, done + 1)] }),
+    gauge: (e, x) => ({ kind: 'rate', value: e ? Math.round(rateOfE(e)) : undefined, target: TREE[Math.min(TREE.length - 1, x.strokes.length)], tolerance: x.tolerance + 0.5, closeBand: 1.5, span: 5 }),
+  },
+};
+
+/** The order micro-games can come in (the boss always comes last). */
+export const MICRO_POOL: MicroId[] = ['long', 'slide', 'quick', 'punch', 'light', 'full', 'upTwo', 'downTwo', 'glide', 'pause', 'twins', 'snowball'];
+
+export type Verdict = 'pending' | 'pass' | 'fail';
+
+/** Pass, fail or not decided yet, from the counted strokes so far. */
+export function judgeMicro(def: MicroDef, x: MicroJudgeInput): Verdict {
+  const n = x.strokes.length;
+  if (def.whole) return n < def.strokes ? 'pending' : def.whole({ ...x, strokes: x.strokes.slice(0, def.strokes) }) ? 'pass' : 'fail';
+  const need = def.need(x.tolerance);
+  const good = x.strokes.slice(0, def.strokes).filter((e, i) => def.ok!(e, i, x)).length;
+  if (good >= need) return 'pass';
+  // Too many misses already: no way to pass any more.
+  if (Math.min(n, def.strokes) - good > def.strokes - need) return 'fail';
+  return n >= def.strokes ? 'fail' : 'pending';
+}
