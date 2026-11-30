@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 
 const MAX = 1000;
 
-export function PointsMeter({ points }: { points: number }) {
+/** best: rowing alone, a gold line at your personal best on this objective (the score to beat). */
+export function PointsMeter({ points, best }: { points: number; best?: number }) {
   const prev = useRef(points);
   const [pops, setPops] = useState<{ id: number; n: number }[]>([]);
   useEffect(() => {
@@ -24,6 +25,9 @@ export function PointsMeter({ points }: { points: number }) {
       <div className="meter-track">
         <div className="meter-fill" style={{ height: `${pct}%` }} />
         {[250, 500, 750].map((m) => <div key={m} className="meter-tick" style={{ bottom: `${(m / MAX) * 100}%` }} />)}
+        {best !== undefined && best > 0 && (
+          <div className={`meter-best ${points > best ? 'beaten' : ''}`} style={{ bottom: `${Math.min(100, (best / MAX) * 100)}%` }}><span>🏆</span></div>
+        )}
       </div>
       {pops.map((p) => <div key={p.id} className="meter-pop">+{p.n}</div>)}
     </div>

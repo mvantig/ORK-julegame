@@ -58,6 +58,11 @@ http://127.0.0.1:5173/?sim=all
 - In the lobby each tile is one erg. Pick **Bot** (Beginner / Steady / Show-off), **Manual** or **Off**.
   A player joins by rowing 3 strokes. Click the avatar to change it, click the name to type one
   (pairs: "Kari & Ola").
+- **Rowing alone** works too: only solo objectives are played, and your rival is your own best.
+  The game remembers each person's best score on every objective (per length and difficulty) and
+  their best whole game. The intro card says "your best here is 640, beat it!", a gold 🏆 line on
+  the points meter shows that score while you row, and the result shouts "New personal best!".
+  Everyone gets a 🏆 badge for a new best, also in a group.
 - Press **F** for full screen.
 
 Coach keys during play:

@@ -16,6 +16,7 @@ function hypeText(h: Hype): string {
     case 'streak': return t.hype.streak(h.name, h.n);
     case 'chase': return t.hype.chase(h.leader, h.gap);
     case 'solo': return t.hype.solo(h.name);
+    case 'beat': return t.hype.beat(h.name, h.best);
     case 'tip': return t.hype.tips[h.i % t.hype.tips.length];
   }
 }

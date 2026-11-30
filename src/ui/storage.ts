@@ -72,3 +72,25 @@ export function downloadText(text: string, file: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+// ---------- Personal bests (see game/bests.ts) ----------
+
+const BESTS_KEY = 'ork-jule-erg:bests';
+
+export function loadBests(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(BESTS_KEY);
+    const data = raw ? JSON.parse(raw) : {};
+    return data && typeof data === 'object' ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveBests(bests: Record<string, number>) {
+  try {
+    localStorage.setItem(BESTS_KEY, JSON.stringify(bests));
+  } catch {
+    /* storage full or blocked: not important */
+  }
+}

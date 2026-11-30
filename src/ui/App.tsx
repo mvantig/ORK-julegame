@@ -22,7 +22,7 @@ import { Result } from './screens/Result';
 import { Settings } from './screens/Settings';
 import { Sleigh, Warmup } from './screens/Breaks';
 import { Title } from './screens/Title';
-import { load, save, saveLastGame } from './storage';
+import { load, loadBests, save, saveBests, saveLastGame } from './storage';
 import { resultsCsv } from '../game/csv';
 
 export function App() {
@@ -32,6 +32,7 @@ export function App() {
   if (!gameRef.current) {
     const g = new GameMachine({ fast: flags.fast });
     load(g);
+    g.bests = loadBests();
     for (const s of flags.simSlots) g.setSlot(s as Slot, { mode: 'bot' });
     gameRef.current = g;
     ergsRef.current = new ErgManager(g);
@@ -75,6 +76,8 @@ export function App() {
   const phase = game.phase;
   useEffect(() => {
     if (phase === 'podium' && game.history.length) saveLastGame(resultsCsv(game), csvFileName(game));
+    // Personal bests change after each objective and at the podium.
+    if (phase === 'result' || phase === 'podium') saveBests(game.bests);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
