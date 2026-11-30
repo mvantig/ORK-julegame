@@ -1,0 +1,122 @@
+// Rowing music: an original backing loop the game makes itself (no files, no music rights), whose
+// tempo follows the target rate. One bar = one stroke: the kick lands on the catch, so at RATE 22
+// the kick comes 22 times a minute and rowing to the music is rowing the call. A bar has 4 beats,
+// so the music runs at 4 x the rate in beats per minute (rate 18 = 72 bpm, rate 30 = 120 bpm).
+import { audio } from './mixer';
+
+export interface BeatState {
+  /** Strokes per minute to play at. Undefined: keep the last tempo. */
+  rate?: number;
+  /** Quiet moment (Freeze, Pause Drill): only a soft tick, no drums or bass. */
+  hush?: boolean;
+  /** Everyone on target: add a bell sparkle on top. */
+  sparkle?: boolean;
+}
+
+/** Music tempo for a rate, kept to a range that sounds like music (rate 14-40). */
+export function barSeconds(rate: number): number {
+  const r = Math.max(14, Math.min(40, rate));
+  return 60 / r;
+}
+
+// An original 4-bar loop: bass roots and chord tones (C, G, A minor, F).
+const ROOTS = [65.41, 49.0, 55.0, 43.65];
+const CHORDS = [[261.6, 329.6, 392.0], [246.9, 293.7, 392.0], [261.6, 329.6, 440.0], [261.6, 349.2, 440.0]];
+const BELLS = [1046.5, 1174.7, 1318.5, 1568.0];
+
+type A = NonNullable<ReturnType<typeof audio>>;
+
+function kick(a: A, t: number, vol: number) {
+  const o = a.ctx.createOscillator();
+  const g = a.ctx.createGain();
+  o.frequency.setValueAtTime(140, t);
+  o.frequency.exponentialRampToValueAtTime(42, t + 0.22);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+  o.connect(g).connect(a.music);
+  o.start(t);
+  o.stop(t + 0.4);
+}
+
+let noiseBuf: AudioBuffer | null = null;
+function hat(a: A, t: number, vol: number) {
+  if (!noiseBuf) {
+    noiseBuf = a.ctx.createBuffer(1, Math.ceil(a.ctx.sampleRate * 0.1), a.ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const src = a.ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = a.ctx.createBiquadFilter();
+  f.type = 'highpass';
+  f.frequency.value = 7000;
+  const g = a.ctx.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+  src.connect(f).connect(g).connect(a.music);
+  src.start(t);
+  src.stop(t + 0.08);
+}
+
+function note(a: A, freq: number, t: number, dur: number, type: OscillatorType, vol: number, cutoff = 1800) {
+  const o = a.ctx.createOscillator();
+  const f = a.ctx.createBiquadFilter();
+  const g = a.ctx.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  f.type = 'lowpass';
+  f.frequency.value = cutoff;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(f).connect(g).connect(a.music);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+
+let timer: number | null = null;
+let nextBar = 0;
+let bar = 0;
+let lastRate = 20;
+
+/** Start the loop. getState is asked once per bar, so tempo changes land on the next catch. */
+export function startBeat(getState: () => BeatState) {
+  const a = audio();
+  if (!a || timer !== null) return;
+  nextBar = a.ctx.currentTime + 0.1;
+  bar = 0;
+  const schedule = () => {
+    // Look 0.3 s ahead and schedule every bar that starts in that window (steady even if the page is busy).
+    while (nextBar < a.ctx.currentTime + 0.3) {
+      const st = getState();
+      if (st.rate) lastRate = st.rate;
+      const len = barSeconds(lastRate);
+      const beat = len / 4;
+      const t = nextBar;
+      const i = bar % 4;
+      if (st.hush) {
+        hat(a, t, 0.05);
+      } else {
+        kick(a, t, 0.9);                                   // the catch
+        for (let b = 1; b < 4; b++) hat(a, t + b * beat, b === 2 ? 0.12 : 0.07);
+        note(a, ROOTS[i], t, beat * 1.6, 'sawtooth', 0.22, 500);
+        note(a, ROOTS[i], t + 2 * beat, beat * 1.2, 'sawtooth', 0.15, 500);
+        for (const f of CHORDS[i]) note(a, f, t, len * 0.95, 'triangle', 0.035, 2400);
+        if (st.sparkle) {
+          note(a, BELLS[i], t, 0.5, 'triangle', 0.08, 6000);
+          note(a, BELLS[(i + 2) % 4], t + 2 * beat, 0.4, 'triangle', 0.06, 6000);
+        }
+      }
+      nextBar += len;
+      bar++;
+    }
+  };
+  schedule();
+  timer = window.setInterval(schedule, 50);
+}
+
+export function stopBeat() {
+  if (timer !== null) window.clearInterval(timer);
+  timer = null;
+}

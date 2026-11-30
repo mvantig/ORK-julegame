@@ -43,6 +43,11 @@ Working now:
 - **Looks designed**: eight drawn Christmas characters (no more emoji avatars), the bundled Rubik font (works offline),
   a settings screen with three big choices (What kind of night? How long? How hard?) and everything else under
   **More options**, and a "How to play" loop on the title screen after 15 seconds without a key press.
+- **Sounds like a show**: while people row, the game plays its own backing music whose beat follows the call: one bar per
+  stroke with the kick on the catch, so at RATE 22 the kick comes 22 times a minute. Bells join when everyone is on
+  target, it goes quiet on Freeze and Pause, and M turns it off. The voice picks the most natural English voice on
+  the laptop (online "Natural" voices only when there is internet). At the end, **Save champion picture** saves a
+  1920x1080 PNG of the podium for the club's social media.
 - **Pre-flight check** button in the lobby: Bluetooth, sound test, voice test, full screen, screen-awake and who has joined.
   The laptop screen stays awake during a game, and the browser asks before closing the tab mid-game.
 - Lanes keep one big number and one tuner bar that says what to do (UP / DOWN / FASTER / HARDER / SLOWER SLIDE),
