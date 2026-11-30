@@ -8,6 +8,7 @@ import { Tuner } from '../components/Tuner';
 import { layoutProps } from '../layout';
 import { MIN_BASELINE_STROKES } from '../../game/baseline';
 import { Avatar } from '../components/Avatar';
+import { ObjectiveIcon } from '../components/ObjectiveIcon';
 
 function Lanes({ game, target, showTuner }: { game: GameMachine; target: number; showTuner: boolean }) {
   const lanes = layoutProps(game.activeSlots.length, game.settings.layout);
@@ -67,7 +68,7 @@ export function Sleigh({ game }: { game: GameMachine }) {
       <div className="intro-round">{t.sleigh.heading}</div>
       <h1 className="call">{game.anyPairs ? `${t.sleigh.swap} 🔄` : t.sleigh.call}</h1>
       <div className="timebar"><div style={{ width: `${(left / game.sleighDurationS) * 100}%` }} /></div>
-      <div className="sleigh-pic">🛷🦌🦌</div>
+      <div className="sleigh-pic"><ObjectiveIcon id="sleigh" /><Avatar id="reindeer" /><Avatar id="reindeer" /></div>
       <Lanes game={game} target={18} showTuner={false} />
       <div className="hint">{t.sleigh.next}</div>
     </div>

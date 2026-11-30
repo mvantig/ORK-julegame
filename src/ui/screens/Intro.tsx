@@ -7,6 +7,7 @@ import { colourVar } from '../theme';
 import { TransitionOverlay } from '../components/Transition';
 import type { Hype } from '../../game/hype';
 import { Avatar } from '../components/Avatar';
+import { ObjectiveIcon } from '../components/ObjectiveIcon';
 
 /** The motivating line under the rule, in words. */
 function hypeText(h: Hype): string {
@@ -28,7 +29,7 @@ export function Intro({ game }: { game: GameMachine }) {
     <div className="screen intro-after" key={`intro-${game.roundIndex}`}>
       <TransitionOverlay kind={game.transition} />
       <div className="intro-round">{t.round.roundOf(game.objectiveNumber, game.roundCount)}</div>
-      <div className="intro-icon">{r.icon}</div>
+      <div className="intro-icon"><ObjectiveIcon id={r.id} fallback={r.icon} /></div>
       <h1 className="intro-name">{r.name}</h1>
       <div className="intro-mode">{MODE_ICON[r.mode]} {t.modes[r.mode]}</div>
       <p className="intro-rule">{r.rule}</p>

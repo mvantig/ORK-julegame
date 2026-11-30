@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { config } from '../../config';
 import type { GameMachine, Settings as S } from '../../game/machine';
 import { MODE_ICON, objective, OBJECTIVES } from '../../game/rounds';
+import { ObjectiveIcon } from '../components/ObjectiveIcon';
 import { planSeconds, READY_SESSIONS, warmupS } from '../../game/session';
 import { t } from '../../i18n';
 import { listVoices } from '../../audio/voice';
@@ -16,7 +17,8 @@ const QUICK_KINDS = ['random', 'christmasMix', 'crewNight', 'headToHead', 'techn
 
 const nameOf = (id: string) => {
   const e = objective(id);
-  return e ? `${e.icon ?? e.make({}).icon} ${e.name ?? e.make({}).name}` : id;
+  if (!e) return id;
+  return <><ObjectiveIcon id={id} fallback={e.icon ?? e.make({}).icon} className="inline" /> {e.name ?? e.make({}).name}</>;
 };
 
 export function Settings({ game, onChange }: Props) {
@@ -128,7 +130,7 @@ export function Settings({ game, onChange }: Props) {
                 {OBJECTIVES.map((o) => (
                   <button key={o.id} className="chip" onClick={() => set({ myItems: [...s.myItems, o.id] })}>+ {nameOf(o.id)}</button>
                 ))}
-                <button className="chip" onClick={() => set({ myItems: [...s.myItems, 'sleigh'] })}>+ {t.settings.sleighItem}</button>
+                <button className="chip" onClick={() => set({ myItems: [...s.myItems, 'sleigh'] })}>+ <ObjectiveIcon id="sleigh" className="inline" /> {t.settings.sleighItem}</button>
               </div>
               <div className="label">{t.settings.mineSave}</div>
               <div className="opts">
@@ -212,7 +214,7 @@ export function Settings({ game, onChange }: Props) {
             {s.warmup && <li className="plan-break">🔥 {t.warmup.heading}</li>}
             {plan.map((it, i) =>
               it.kind === 'sleigh' ? (
-                <li key={i} className="plan-break">{t.settings.sleighItem}</li>
+                <li key={i} className="plan-break"><span><ObjectiveIcon id="sleigh" className="inline" /> {t.settings.sleighItem}</span></li>
               ) : (
                 <li key={i}>
                   <span>{nameOf(it.id)}</span>
@@ -226,7 +228,7 @@ export function Settings({ game, onChange }: Props) {
             <div className="opts chips">
               {s.myItems.map((id, i) => (
                 <button key={i} className="chip" title="✕" onClick={() => set({ myItems: s.myItems.filter((_, k) => k !== i) })}>
-                  {id === 'sleigh' ? '🛷' : nameOf(id)} ✕
+                  {id === 'sleigh' ? <ObjectiveIcon id="sleigh" className="inline" /> : nameOf(id)} ✕
                 </button>
               ))}
             </div>
