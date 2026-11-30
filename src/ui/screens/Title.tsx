@@ -94,6 +94,7 @@ export function Title({ onStart }: { onStart: () => void }) {
       <Star className="title-star" />
       {logoOk && <img className="title-logo" src="ork-logo.jpg" alt={t.club} onError={() => setLogoOk(false)} />}
       <h1 className="title-name">{t.appName}</h1>
+      <p className="title-edition">{t.edition}</p>
       <p className="title-tag">{t.title.tagline}</p>
       <div className="title-cast">
         {AVATARS.map((a, i) => <span key={a} className="attract-hop" style={{ animationDelay: `${i * 0.18}s` }}><Avatar id={a} /></span>)}

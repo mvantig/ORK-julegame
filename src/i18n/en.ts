@@ -6,7 +6,9 @@ const split = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padSta
 const ordinal = (n: number) => ['1st', '2nd', '3rd', '4th'][n - 1] ?? `${n}th`;
 
 export const en = {
-  appName: 'ORK Jule-Erg',
+  appName: 'Erg Party',
+  /** The themed edition, shown under the name. Change this line for a non-Christmas version. */
+  edition: 'Jule Edition',
   club: 'Oslo Roklubb',
   title: {
     tagline: 'The Christmas erg party game',
@@ -512,7 +514,7 @@ export const en = {
   },
   keys: 'SPACE next · P pause · S skip · M music · V voice · 1-8 bot · D debug · F full screen · H keys · ESC lobby',
   voice: {
-    welcome: 'Welcome to Jule Erg!',
+    welcome: 'Welcome to Erg Party!',
     hitTheRateIntro: 'Hit the rate! Get there fast and hold it.',
     rateGo: (words: string) => `Rate ${words}... GO!`,
     ladderStep: (up: boolean, words: string) => `${up ? 'Up!' : 'Down!'} Rate ${words}!`,

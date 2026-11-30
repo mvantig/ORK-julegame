@@ -1,5 +1,5 @@
 @echo off
-REM Double-click this file to start ORK Jule-Erg with 4 bots.
+REM Double-click this file to start Erg Party with 4 bots.
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (

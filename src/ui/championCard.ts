@@ -69,9 +69,9 @@ export async function championCard(game: GameMachine): Promise<Blob> {
   c.textAlign = 'center';
   c.font = '900 110px Rubik, sans-serif';
   c.fillStyle = red;
-  c.fillText(t.appName, W / 2, 268);
+  c.fillText(`${t.appName}: ${t.edition}`, W / 2, 268);
   c.fillStyle = '#f7f9ff';
-  c.fillText(t.appName, W / 2, 260);
+  c.fillText(`${t.appName}: ${t.edition}`, W / 2, 260);
   const date = new Date(game.gameDate || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   c.font = '700 44px Rubik, sans-serif';
   c.fillStyle = gold;
@@ -127,5 +127,5 @@ export async function championCard(game: GameMachine): Promise<Blob> {
 }
 
 export function championFileName(game: GameMachine) {
-  return `ork-jule-erg-champions-${(game.gameDate || new Date().toISOString()).slice(0, 10)}.png`;
+  return `erg-party-champions-${(game.gameDate || new Date().toISOString()).slice(0, 10)}.png`;
 }

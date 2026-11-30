@@ -1,4 +1,4 @@
-/* ORK Jule-Erg theme. Sizes use vh so it reads from 3 m on 1366x768 and 1920x1080 alike. */
+/* Erg Party (Jule Edition) theme. Sizes use vh so it reads from 3 m on 1366x768 and 1920x1080 alike. */
 :root {
   --ork-blue: #2a4b9b;
   --ork-deep: #14244d;
@@ -55,6 +55,7 @@ button, select, input { font: inherit; }
 @keyframes twinkle { 50% { transform: scale(1.06) rotate(4deg); filter: drop-shadow(0 0 7vh rgba(232, 185, 35, 0.8)); } }
 .title-logo { height: 11vh; border-radius: 1.5vh; background: white; padding: 1vh 2vh; }
 .title-name { font-size: 13vh; font-weight: 900; letter-spacing: -0.02em; margin: 0; line-height: 1; text-shadow: 0 0.6vh 0 var(--red); }
+.title-edition { font-size: 5vh; font-weight: 800; color: var(--gold); margin: 0.5vh 0 0; letter-spacing: 0.04em; }
 .title-tag { font-size: 3.5vh; color: var(--gold); margin: 0; }
 .press { font: inherit; font-weight: 800; color: var(--snow); border: none; cursor: pointer; font-size: 4.5vh; padding: 1.5vh 4vh; border-radius: 99vh; background: var(--red); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.06); box-shadow: 0 0 4vh rgba(200, 16, 46, 0.7); } }

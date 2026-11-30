@@ -8,7 +8,7 @@ import { downloadBlob, downloadText } from '../storage';
 import { championCard, championFileName } from '../championCard';
 import { Avatar } from '../components/Avatar';
 
-export const csvFileName = (game: GameMachine) => `ork-jule-erg-${game.gameDate.slice(0, 16).replace(/[:T]/g, '-')}.csv`;
+export const csvFileName = (game: GameMachine) => `erg-party-${game.gameDate.slice(0, 16).replace(/[:T]/g, '-')}.csv`;
 
 function downloadCsv(game: GameMachine) {
   downloadText(resultsCsv(game), csvFileName(game));
