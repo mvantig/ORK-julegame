@@ -24,7 +24,7 @@ import { Settings } from './screens/Settings';
 import { Sleigh, Warmup } from './screens/Breaks';
 import { Title } from './screens/Title';
 import { setWakeLockActive } from './wakeLock';
-import { load, loadBests, save, saveBests, saveLastGame } from './storage';
+import { load, loadBaselines, loadBests, save, saveBaselines, saveBests, saveLastGame } from './storage';
 import { resultsCsv } from '../game/csv';
 
 export function App() {
@@ -35,6 +35,7 @@ export function App() {
     const g = new GameMachine({ fast: flags.fast });
     load(g);
     g.bests = loadBests();
+    g.knownBaselines = loadBaselines();
     for (const s of flags.simSlots) g.setSlot(s as Slot, { mode: 'bot' });
     gameRef.current = g;
     ergsRef.current = new ErgManager(g);
@@ -99,6 +100,8 @@ export function App() {
     if (phase === 'podium' && game.history.length) saveLastGame(resultsCsv(game), csvFileName(game));
     // Personal bests change after each objective and at the podium.
     if (phase === 'result' || phase === 'podium') saveBests(game.bests);
+    // A finished warm-up: remember everyone's numbers for a game without warm-up.
+    if (phase === 'intro' || phase === 'sleigh') saveBaselines(game.knownBaselines);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 

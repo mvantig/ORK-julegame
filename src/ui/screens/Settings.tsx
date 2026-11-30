@@ -79,6 +79,25 @@ export function Settings({ game, onChange }: Props) {
               </div>
             </div>
           </div>
+          <div className="quick-row">
+            <div>
+              <div className="quick-q">{t.settings.quick.warmup}</div>
+              <div className="quick-opts">
+                {[true, false].map((v) => (
+                  <button key={String(v)} className={`btn big ${s.warmup === v ? 'active' : ''}`} onClick={() => set({ warmup: v })}>{t.settings.quick.warmupOpts[v ? 'on' : 'off']}</button>
+                ))}
+                {!s.warmup && <span className="quick-note">{t.settings.quick.warmupOffNote}</span>}
+              </div>
+            </div>
+            <div>
+              <div className="quick-q">{t.settings.quick.cup}</div>
+              <div className="quick-opts">
+                {[true, false].map((v) => (
+                  <button key={String(v)} className={`btn big ${s.teamCup === v ? 'active' : ''}`} onClick={() => set({ teamCup: v })}>{t.settings.quick.cupOpts[v ? 'on' : 'off']}</button>
+                ))}
+              </div>
+            </div>
+          </div>
           <button className="btn more-btn" onClick={() => setMore(!more)}>{more ? t.settings.quick.less : t.settings.quick.more}</button>
         </div>
         {more && (
@@ -163,12 +182,6 @@ export function Settings({ game, onChange }: Props) {
           <div className="label">{t.settings.difficulty}</div>
           <div className="opts">
             {(['easy', 'normal', 'hard'] as const).map((v) => <Opt key={v} k="difficulty" v={v} label={t.settings.difficulties[v]} />)}
-          </div>
-
-          <div className="label">{t.settings.warmup}</div>
-          <div className="opts">
-            <Opt k="warmup" v={true} label={t.settings.warmupOpts.on} />
-            <Opt k="warmup" v={false} label={t.settings.warmupOpts.off} />
           </div>
 
           <div className="label">{t.settings.voice}</div>
