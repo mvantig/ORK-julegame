@@ -55,6 +55,16 @@ export const config = {
     snowballSleigh: { blockS: { short: 12, normal: 15, long: 20 }, steps: [1.0, 1.05, 1.1, 1.15], rate: 24, goalShare: 0.6 },
     /** Row at rate 16 with a pause at hands away; the catch comes on a beat every beatS seconds. */
     pauseDrill: { durationS: { short: 36, normal: 45, long: 60 }, beatS: 3.75, firstBeatS: 4, pauseS: 1.2 },
+    /** Micro Mayhem: one-word micro-games of a few strokes, then the boss. Each micro-game's fuse gives
+     *  strokeS seconds per stroke (+ graceMs + slackS), shrinking by speedUp each time, down to minStrokeS
+     *  (about rate 18). Times are real seconds (strokes take real time, also with ?fast=1). Points are worth
+     *  150 a pass (+50 to the first, 300 for the boss, +100 each when a team micro all pass), then
+     *  scaled so that the best possible run is 1000. */
+    microMayhem: {
+      durationS: { short: 60, normal: 75, long: 90 }, firstS: 2, strokeS: 4, minStrokeS: 3.3, slackS: 1.5, speedUp: 0.95,
+      minWindowS: 8, flashS: 1.5,
+      bossS: 25, graceMs: 800, passPoints: 150, firstBonus: 50, bossPoints: 300, teamBonus: 100, teamEvery: 4, snowflakes: 3,
+    },
   },
   /** Game length slider (minutes). */
   gameMinutes: { min: 5, max: 30, step: 5, default: 10 },

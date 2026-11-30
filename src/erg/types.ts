@@ -69,6 +69,10 @@ export interface Intent {
   ratio?: number;
   /** Pause at hands away (adds about 2 s to the recovery). */
   pause?: boolean;
+  /** Reach further: a longer drive (Micro Mayhem "Long!"). */
+  reach?: boolean;
+  /** Quick hands: a faster, sharper drive (Micro Mayhem "Quick!"). */
+  quick?: boolean;
   /** Row on a beat: start each stroke (the catch) on the beat, every periodMs from firstMs. */
   beat?: { firstMs: number; periodMs: number };
 }

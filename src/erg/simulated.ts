@@ -54,6 +54,8 @@ export class SimulatedErgAdapter implements ErgAdapter {
   private pendingPressure: { p: number; at: number } | null = null;
   private ratio: number | undefined;
   private pause = false;
+  private reach = false;
+  private quick = false;
   private beat: Intent['beat'];
   /** Damper setting of this pretend erg, so the lobby's drag factor check has something to show. */
   dragFactor: number;
@@ -113,6 +115,8 @@ export class SimulatedErgAdapter implements ErgAdapter {
     }
     this.ratio = intent.ratio;
     this.pause = !!intent.pause;
+    this.reach = !!intent.reach;
+    this.quick = !!intent.quick;
     this.beat = intent.beat;
     if (intent.easy && !prev.easy) this.easyAt = nowMs + this.rand(...this.p.reactionS) * 1000;
     if (!intent.easy) {
@@ -189,8 +193,8 @@ export class SimulatedErgAdapter implements ErgAdapter {
     }
 
     // Harder pulls make the drive a little quicker; a pause or a slow slide makes the recovery longer.
-    const driveTimeS = Math.max(0.6, Math.min(1.05,
-      1.0 - (rate - 18) * 0.012 - (this.pressure - 1) * 0.08 + this.rand(-0.04, 0.04)));
+    const driveTimeS = Math.max(0.5, Math.min(1.05,
+      1.0 - (rate - 18) * 0.012 - (this.pressure - 1) * 0.08 + this.rand(-0.04, 0.04))) * (this.quick && this.mode !== 'manual' ? 0.82 : 1);
     let recoveryTimeS = Math.max(0.3, 60 / rate - driveTimeS);
     if (this.mode !== 'manual') {
       if (this.ratio && recoveryTimeS < this.ratio * driveTimeS) recoveryTimeS = this.ratio * driveTimeS * this.rand(1.0, 1.1);
@@ -200,7 +204,7 @@ export class SimulatedErgAdapter implements ErgAdapter {
     const instRate = 60 / cycleS;
     const paceS500 = splitFromWatts(power);
     const strokeDistanceM = (500 / paceS500) * cycleS;
-    const driveLengthM = this.p.driveLengthM * (this.easyNow ? 0.85 : 1) * this.rand(0.97, 1.03);
+    const driveLengthM = this.p.driveLengthM * (this.easyNow ? 0.85 : 1) * (this.reach && this.mode !== 'manual' ? 1.09 : 1) * this.rand(0.97, 1.03);
     const workJ = power * cycleS;
     const avgForceLbf = workJ / driveLengthM / 4.448; // newtons to pounds-force
     const peakForceLbf = avgForceLbf * this.rand(1.7, 1.9);

@@ -1,6 +1,7 @@
 // One picture per objective at most, under the call: the ghost reindeer's pulsing light
 // (Ghost Rhythm), a big snowflake when "EASY!" has been called (Freeze!), or the quiz question
-// with its four answers and their rates (Quiz Row), the Tug of War rope, or the crew's snowball.
+// with its four answers and their rates (Quiz Row), the Tug of War rope, the crew's snowball,
+// or Micro Mayhem's hint and burning fuse.
 import type { RoundVisual } from '../../game/types';
 
 export function RoundVisualView({ visual }: { visual?: RoundVisual }) {
@@ -59,6 +60,23 @@ export function RoundVisualView({ visual }: { visual?: RoundVisual }) {
           <span className="snowball" style={{ left: `${p * 88}%`, fontSize: `${4 + p * 4}vh`, transform: `translate(-50%, -50%) rotate(${p * 720}deg)` }}>⚪</span>
         </div>
         <span className={`snowball-sleigh ${p >= 1 ? 'arrived' : ''}`}>🛷🎅</span>
+      </div>
+    );
+  }
+  if (visual.kind === 'micro') {
+    // The word is the big call above; here: what it means, and the fuse burning down to the bang.
+    const f = Math.max(0, Math.min(1, visual.fuse));
+    return (
+      <div className={`micro ${visual.boss ? 'boss' : ''}`}>
+        <div className="micro-hint">
+          {visual.team && <span className="micro-tag">🎁 TEAM</span>}
+          {visual.hint}
+        </div>
+        <div className="micro-fuse">
+          <div className={`micro-fuse-cord ${f < 0.3 ? 'low' : ''}`} style={{ width: `${f * 100}%` }} />
+          {f > 0 && <span className="micro-spark" style={{ left: `${f * 100}%` }}>✨</span>}
+          <span className="micro-bang">{f > 0 ? '🧨' : '💥'}</span>
+        </div>
       </div>
     );
   }
