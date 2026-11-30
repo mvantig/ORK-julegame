@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { ErgManager } from '../../erg/manager';
 import { Pm5BleAdapter } from '../../erg/pm5/adapter';
+import { SLOTS } from '../../erg/types';
 import type { GameMachine } from '../../game/machine';
 import { config } from '../../config';
 import { t } from '../../i18n';
@@ -12,7 +13,7 @@ export function DebugOverlay({ game, ergs, now, onChange }: { game: GameMachine;
     `phase=${game.phase} t=${game.phaseElapsedS.toFixed(1)}s paused=${game.paused} intent=${JSON.stringify(game.intent())}`,
     `scoring on: ${config.scoreOnInstRate ? 'instRate (our per-stroke rate)' : 'PM5 averaged rate'}`,
   ];
-  for (const slot of [1, 2, 3, 4] as const) {
+  for (const slot of SLOTS) {
     const a = ergs.adapters[slot];
     const s = game.latest[slot];
     const st = game.lastStroke[slot];
@@ -30,7 +31,7 @@ export function DebugOverlay({ game, ergs, now, onChange }: { game: GameMachine;
       );
   }
   // Sync timing check: how far apart were everyone's most recent catches (strokes in the last 1.5 s)?
-  const catches = ([1, 2, 3, 4] as const)
+  const catches = SLOTS
     .map((s) => game.lastStroke[s])
     .filter((e) => e && now - e.t < 4000)
     .map((e) => e!.catchT ?? e!.t);
