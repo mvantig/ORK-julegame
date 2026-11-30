@@ -3,8 +3,9 @@ import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
 import { Confetti } from '../components/Confetti';
 import { Star } from '../components/Star';
-import { AVATAR_EMOJI, colourVar } from '../theme';
+import { colourVar } from '../theme';
 import { downloadText } from '../storage';
+import { Avatar } from '../components/Avatar';
 
 export const csvFileName = (game: GameMachine) => `ork-jule-erg-${game.gameDate.slice(0, 16).replace(/[:T]/g, '-')}.csv`;
 
@@ -32,7 +33,7 @@ export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => vo
           const p = game.slotInfo(slot);
           return (
             <div key={slot} className={`pod ${show ? 'show' : ''}`} style={colourVar(slot)}>
-              <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
+              <span className="avatar"><Avatar id={p.avatar} /></span>
               <span className="nm">{p.names}</span>
               <span className="ttl">{t.titles[game.titles[slot]]}</span>
               {order.length > 1 && game.nightBests[slot]?.isNew && <span className="best-tag">{t.podium.newBestShort}</span>}
@@ -54,7 +55,7 @@ export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => vo
         <div className={`others ${step >= 3 ? 'show' : ''}`}>
           {order.slice(3).map((slot, i) => (
             <span key={slot}>
-              {i + 4}. {AVATAR_EMOJI[game.slotInfo(slot).avatar]} {game.slotInfo(slot).names} · {game.totals[slot]} {t.podium.pts} ·{' '}
+              {i + 4}. <Avatar id={game.slotInfo(slot).avatar} className="inline" /> {game.slotInfo(slot).names} · {game.totals[slot]} {t.podium.pts} ·{' '}
               <span className="ttl">{t.titles[game.titles[slot]]}</span>
             </span>
           ))}

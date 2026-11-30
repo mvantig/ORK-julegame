@@ -3,7 +3,8 @@ import { playSfx } from '../../audio/sfx';
 import type { Slot } from '../../erg/types';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
-import { AVATAR_EMOJI, colourVar } from '../theme';
+import { colourVar } from '../theme';
+import { Avatar } from '../components/Avatar';
 
 /** Counts a number up from 0 when the screen opens (the points "pour in"). */
 function useCountUp(target: number, start: boolean, ms = 1100) {
@@ -45,7 +46,7 @@ export function Result({ game }: { game: GameMachine }) {
         <div className="result-groups">
           {h.result.groups.map((g) => (
             <span key={g.name} className={`result-group ${g.won ? 'won' : ''}`}>
-              {g.won ? t.result.groupWon : ''} {g.name}: {g.members.map((m) => AVATAR_EMOJI[game.slotInfo(m).avatar]).join(' ')} {g.points}
+              {g.won ? t.result.groupWon : ''} {g.name}: {g.members.map((m) => <Avatar key={m} id={game.slotInfo(m).avatar} className="inline" />)} {g.points}
             </span>
           ))}
         </div>
@@ -56,7 +57,7 @@ export function Result({ game }: { game: GameMachine }) {
             <div key={a.slot} className="award" style={{ ...colourVar(a.slot), animationDelay: `${1.3 + i * 0.5}s` }}>
               <span className="award-icon">{a.icon}</span>
               <span className="award-title">{a.title}</span>
-              <span className="award-who">{AVATAR_EMOJI[game.slotInfo(a.slot as Slot).avatar]} {h.rowers?.[a.slot] ?? game.slotInfo(a.slot as Slot).names}</span>
+              <span className="award-who"><Avatar id={game.slotInfo(a.slot as Slot).avatar} className="inline" /> {h.rowers?.[a.slot] ?? game.slotInfo(a.slot as Slot).names}</span>
               <span className="award-detail">{a.detail}</span>
             </div>
           ))}
@@ -69,7 +70,7 @@ export function Result({ game }: { game: GameMachine }) {
           const bonus = h.streakBonus[slot] ?? 0;
           return (
             <div key={slot} className="row" style={colourVar(slot)}>
-              <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
+              <span className="avatar"><Avatar id={p.avatar} /></span>
               {/* For a pair: the person who rowed this objective earned these points. */}
               <span className="nm">{h.rowers?.[slot] ?? p.names}</span>
               <span className="info">

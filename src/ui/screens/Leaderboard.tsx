@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
-import { AVATAR_EMOJI, colourVar } from '../theme';
+import { colourVar } from '../theme';
+import { Avatar } from '../components/Avatar';
 
 /** Row height + gap, in vh. More than 4 players get slimmer rows so all fit on screen. */
 const rowVh = (players: number) => (players > 4 ? 9.5 : 15);
@@ -35,7 +36,7 @@ export function Leaderboard({ game }: { game: GameMachine }) {
               <span className="rank">{rank}</span>
               {/* Climbed this objective: a green arrow with the number of places. */}
               {moved && (before[slot] ?? rank) > rank && <span className="climb">▲{(before[slot] ?? rank) - rank}</span>}
-              <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
+              <span className="avatar"><Avatar id={p.avatar} /></span>
               <span className="nm">{p.names}</span>
               {streak >= 2 && <span className="streak">🔥 {t.leaderboard.streak(streak)}</span>}
               <span className="pts">{total}</span>

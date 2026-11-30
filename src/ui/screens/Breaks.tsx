@@ -3,10 +3,11 @@
 import { config } from '../../config';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
-import { AVATAR_EMOJI, callStyle, colourVar } from '../theme';
+import { callStyle, colourVar } from '../theme';
 import { Tuner } from '../components/Tuner';
 import { layoutProps } from '../layout';
 import { MIN_BASELINE_STROKES } from '../../game/baseline';
+import { Avatar } from '../components/Avatar';
 
 function Lanes({ game, target, showTuner }: { game: GameMachine; target: number; showTuner: boolean }) {
   const lanes = layoutProps(game.activeSlots.length, game.settings.layout);
@@ -25,7 +26,7 @@ function Lanes({ game, target, showTuner }: { game: GameMachine; target: number;
           <div key={slot} className={`lane ${status}`} style={colourVar(slot)}>
             <div className="lane-head">
               <span className="lane-num">{slot}</span>
-              <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
+              <span className="avatar"><Avatar id={p.avatar} /></span>
               <span className="nm">{t.warmup.rowing(game.rowerName(slot))}</span>
               {/* Tells the coach when it is safe to skip the rest of the warm-up. */}
               {game.phase === 'warmup' && game.warmupStrokes(slot) >= MIN_BASELINE_STROKES && (

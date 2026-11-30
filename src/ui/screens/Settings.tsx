@@ -11,6 +11,9 @@ interface Props {
   onChange: () => void;
 }
 
+/** The big "What kind of night?" cards. My session lives under More options. */
+const QUICK_KINDS = ['random', 'christmasMix', 'crewNight', 'headToHead', 'techniqueToolbox', 'coxCalls'];
+
 const nameOf = (id: string) => {
   const e = objective(id);
   return e ? `${e.icon ?? e.make({}).icon} ${e.name ?? e.make({}).name}` : id;
@@ -19,6 +22,8 @@ const nameOf = (id: string) => {
 export function Settings({ game, onChange }: Props) {
   const s = game.settings;
   const [saveName, setSaveName] = useState('');
+  // Three big questions first; everything else sits behind "More options".
+  const [more, setMore] = useState(s.order === 'mine');
   const set = (patch: Partial<S>) => {
     game.updateSettings(patch);
     onChange();
@@ -38,6 +43,43 @@ export function Settings({ game, onChange }: Props) {
     <div className="screen settings-screen">
       <h1 className="heading">{t.settings.heading}</h1>
       <div className="settings-cols">
+        <div className="settings-main">
+        <div className="quick">
+          <div className="quick-q">{t.settings.quick.kind}</div>
+          <div className="kind-cards">
+            {QUICK_KINDS.map((k) => (
+              <button key={k} className={`kind-card ${s.order === k ? 'active' : ''}`} onClick={() => set({ order: k })}>
+                <span className="kind-icon">{t.settings.quick.kinds[k].icon}</span>
+                <span className="kind-name">{t.settings.quick.kinds[k].name}</span>
+                <span className="kind-line">{t.settings.quick.kinds[k].line}</span>
+              </button>
+            ))}
+          </div>
+          <div className="quick-row">
+            <div>
+              <div className="quick-q">{t.settings.quick.long}</div>
+              {s.order === 'random' ? (
+                <div className="quick-opts">
+                  {[10, 20, 30].map((m) => (
+                    <button key={m} className={`btn big ${s.gameMinutes === m ? 'active' : ''}`} onClick={() => set({ gameMinutes: m })}>{t.settings.minutes(m)}</button>
+                  ))}
+                </div>
+              ) : (
+                <div className="quick-fixed">{t.settings.quick.fixedLength(Math.round(secs / 60))}</div>
+              )}
+            </div>
+            <div>
+              <div className="quick-q">{t.settings.quick.hard}</div>
+              <div className="quick-opts">
+                {(['easy', 'normal', 'hard'] as const).map((v) => (
+                  <button key={v} className={`btn big ${s.difficulty === v ? 'active' : ''}`} onClick={() => set({ difficulty: v })}>{t.settings.quick.hardness[v]}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <button className="btn more-btn" onClick={() => setMore(!more)}>{more ? t.settings.quick.less : t.settings.quick.more}</button>
+        </div>
+        {more && (
         <div className="settings">
           <div className="label">{t.settings.order}</div>
           <div className="opts">
@@ -155,6 +197,8 @@ export function Settings({ game, onChange }: Props) {
             <input type="range" min={0} max={500} step={25} value={s.latencyMs} onChange={(e) => set({ latencyMs: Number(e.target.value) })} />
             <span>{s.latencyMs} ms</span>
           </div>
+        </div>
+        )}
         </div>
 
         {/* The plan for this game, with the time it takes. */}

@@ -4,12 +4,13 @@ import { layoutProps } from '../layout';
 import { formatSplit, wattsFromSplit } from '../../erg/physics';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
-import { AVATAR_EMOJI, callStyle, colourVar } from '../theme';
+import { callStyle, colourVar } from '../theme';
 import type { ErgManager } from '../../erg/manager';
 import { ConnectionWarning } from '../components/SourceBadge';
 import { LanePoints, PointsMeter, PointsPop } from '../components/PointsMeter';
 import { Tuner, tunerHint } from '../components/Tuner';
 import { RoundVisualView } from '../components/RoundVisual';
+import { Avatar } from '../components/Avatar';
 
 export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: ErgManager; onReconnect: (slot: Slot) => void }) {
   const r = game.round!;
@@ -55,7 +56,7 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
             <div key={slot} className={`lane ${game.online[slot] ? status : 'lost'} ${solo ? 'with-meter' : ''}`} style={colourVar(slot)}>
               <div className="lane-head">
                 <span className="lane-num">{slot}</span>
-                <span className="avatar">{AVATAR_EMOJI[p.avatar]}</span>
+                <span className="avatar"><Avatar id={p.avatar} /></span>
                 <span className="nm">{game.rowerName(slot)}</span>
                 {group && <span className="group-tag">{group}</span>}
                 {/* Room view: erg and connection details stay in the lobby and the coach's debug panel (D).
