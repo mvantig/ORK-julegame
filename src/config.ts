@@ -28,6 +28,23 @@ export const config = {
       durationS: 90, strokesPerChunk: 10, strongShare: 1.15, techniqueRate: [18, 20], techniqueRatio: 2,
       pointsPerStroke: 30, steadyMax: 200, finishBonus: 200, correctMin: 6,
     },
+    // ---- Step 2: more solo objectives ----
+    /** Light / half / full pressure (share of your own warm-up power), blocks in random order at rate 22. */
+    pressureLadder: { blockS: { short: 12, normal: 15, long: 20 }, blocks: 4, rate: 22, levels: { light: 0.5, half: 0.75, full: 1.05 }, settleS: 3 },
+    /** Rate 20 with the recovery at least twice the drive. */
+    ratioMaster: { durationS: { short: 30, normal: 45, long: 60 }, rate: 20, ratio: 2, ratioEasy: 1.8, settleS: 5 },
+    /** Rate 20, each stroke further than your own normal (percent above normal per difficulty). */
+    sleighGlide: { durationS: { short: 30, normal: 45, long: 60 }, rate: 20, morePct: { easy: 5, normal: 8, hard: 12 }, settleS: 5 },
+    /** Hit a rate with the numbers hidden. */
+    blindRate: { durationS: { short: 30, normal: 45, long: 60 }, targets: [22, 24, 26], settleS: 8 },
+    /** "Up two in two!": a settle stretch, then a rate change every changeS seconds. */
+    upTwo: { durationS: { short: 36, normal: 45, long: 63 }, baseS: 9, changeS: 9, startRates: [20, 22], min: 18, max: 28 },
+    /** Set a split in the first setS seconds, then hold it. */
+    holdTheLine: { durationS: { short: 45, normal: 60, long: 75 }, setS: 15 },
+    /** Versus: the steadiest split wins. Spread (standard deviation) as a share of your split. */
+    steadySleigh: { durationS: { short: 45, normal: 60, long: 75 }, settleS: 10, zeroAtShare: 0.04, steadyMax: 700, placePoints: [300, 200, 100, 0] },
+    /** Quiz: answer by rowing the rate next to your answer. */
+    quizRow: { questions: { short: 2, normal: 3, long: 4 }, answerS: 15, revealS: 3, rates: [18, 22, 26, 30], answerBand: 2, fastestBonus: 50 },
   },
   /** Game length slider (minutes). */
   gameMinutes: { min: 5, max: 30, step: 5, default: 10 },

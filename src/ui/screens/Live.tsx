@@ -51,7 +51,8 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
                 {group && <span className="group-tag">{group}</span>}
                 <SourceMini game={game} ergs={ergs} slot={slot} />
               </div>
-              {v.badge && <div className="lane-badge">✓ {v.badge}</div>}
+              {/* Plain-text badges ("Hit in 2.4 s") get a tick; badges that start with their own symbol do not. */}
+              {v.badge && <div className="lane-badge">{/^[\p{L}\p{N}]/u.test(v.badge) ? `✓ ${v.badge}` : v.badge}</div>}
               {!game.online[slot] && (
                 <div className="lane-lost">
                   📡 {t.lane.lost}

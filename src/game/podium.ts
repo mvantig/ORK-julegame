@@ -26,6 +26,9 @@ export function assignTitles(
     { key: 'sniper', score: bestIn(['splitSniper']) },
     { key: 'ghost', score: bestIn(['ghostRhythm', 'ghostCrew']) },
     { key: 'chunk', score: bestIn(['chunkClub']) },
+    { key: 'quiz', score: bestIn(['quizRow']) },
+    { key: 'pressure', score: bestIn(['pressureLadder']) },
+    { key: 'blind', score: bestIn(['blindRate']) },
     { key: 'rateMaster', score: (s) => avg(history.filter((h) => ['hitTheRate', 'rateLadder', 'pairRate', 'pairLadder'].includes(h.roundId)).map((h) => h.result.perSlot[s]?.hitShare ?? 0)) },
     {
       key: 'starter',
@@ -34,7 +37,7 @@ export function assignTitles(
         return rs.length ? -avg(rs)! : null; // faster = better
       },
     },
-    { key: 'steady', score: (s) => per(s).filter((r) => r.hit).length },
+    { key: 'steady', score: (s) => bestIn(['steadySleigh', 'holdTheLine'])(s) ?? per(s).filter((r) => r.hit).length },
     {
       key: 'comeback',
       score: (s) => {

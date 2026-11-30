@@ -1,7 +1,7 @@
 // Small helpers shared by the round types.
 import { config } from '../../config';
 import type { StrokeEvent } from '../../erg/types';
-import type { Gauge, ObjectiveLength } from '../types';
+import type { Gauge, ObjectiveLength, RoundContext } from '../types';
 
 /**
  * The rate we score and show for one stroke. We use our own per-stroke rate (60 / (drive + recovery)),
@@ -31,3 +31,31 @@ export function shuffle<T>(xs: T[], rng: () => number): T[] {
   }
   return a;
 }
+
+/** 0 at GO, 1 at the end of the round: live points grow with it and equal the final score at the end. */
+export const progressOf = (ctx: RoundContext, nowMs: number) =>
+  Math.max(0, Math.min(1, (nowMs - ctx.startMs) / (ctx.durationS * 1000)));
+
+/** Strokes in a row at the end of a list of on/off strokes. */
+export const runAtEnd = (on: boolean[]) => {
+  let run = 0;
+  for (const x of on) run = x ? run + 1 : 0;
+  return run;
+};
+
+/** Distance of one stroke: the PM5's own value, or worked out from the split and the stroke time. */
+export function strokeDistance(e: StrokeEvent): number | undefined {
+  if (e.strokeDistanceM && e.strokeDistanceM > 0) return e.strokeDistanceM;
+  const cycle = e.driveTimeS + e.recoveryTimeS;
+  return e.paceS500 && cycle > 0 ? (500 / e.paceS500) * cycle : undefined;
+}
+
+/** The rate band a technique objective allows around its rate: ±3 on Easy, ±2 Normal, ±1.5 Hard. */
+export const techniqueBand = (ctx: RoundContext, rate: number): [number, number] => {
+  const w = ctx.tolerance + 1;
+  return [rate - w, rate + w];
+};
+
+/** Difficulty name from the rate tolerance (2 = easy, 1 = normal, 0.5 = hard). */
+export const difficultyOf = (ctx: RoundContext): 'easy' | 'normal' | 'hard' =>
+  ctx.tolerance >= 2 ? 'easy' : ctx.tolerance >= 1 ? 'normal' : 'hard';

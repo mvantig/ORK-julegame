@@ -11,6 +11,13 @@ import { createGhostRhythm } from './ghostRhythm';
 import { createHitTheRate } from './hitTheRate';
 import { createRateLadder } from './rateLadder';
 import { createSplitSniper } from './splitSniper';
+import { createPressureLadder } from './pressureLadder';
+import { createRatioMaster, createSleighGlide } from './technique';
+import { createBlindRate } from './blindRate';
+import { createUpTwo } from './upTwo';
+import { createHoldTheLine } from './holdTheLine';
+import { createSteadySleigh } from './steadySleigh';
+import { createQuizRow } from './quizRow';
 
 export type Pack = 'rate' | 'pressure' | 'technique' | 'crew';
 
@@ -37,6 +44,15 @@ export const OBJECTIVES: ObjectiveEntry[] = [
   { id: 'freeze', make: createFreeze, mode: 'versus', effort: 'easy', pack: 'pressure', party: true, minPlayers: 2 },
   { id: 'ghostRhythm', make: createGhostRhythm, mode: 'solo', effort: 'easy', pack: 'rate', minPlayers: 1 },
   { id: 'chunkClub', make: createChunkClub, mode: 'solo', effort: 'hard', pack: 'technique', minPlayers: 1 },
+  // Step 2: more objectives, all scored against the call or your own warm-up.
+  { id: 'pressureLadder', make: createPressureLadder, mode: 'solo', effort: 'medium', pack: 'pressure', minPlayers: 1 },
+  { id: 'upTwo', make: createUpTwo, mode: 'solo', effort: 'medium', pack: 'rate', minPlayers: 1 },
+  { id: 'quizRow', make: createQuizRow, mode: 'solo', effort: 'medium', pack: 'rate', party: true, minPlayers: 1 },
+  { id: 'blindRate', make: createBlindRate, mode: 'solo', effort: 'easy', pack: 'rate', minPlayers: 1 },
+  { id: 'ratioMaster', make: createRatioMaster, mode: 'solo', effort: 'easy', pack: 'technique', minPlayers: 1 },
+  { id: 'sleighGlide', make: createSleighGlide, mode: 'solo', effort: 'easy', pack: 'technique', minPlayers: 1 },
+  { id: 'holdTheLine', make: createHoldTheLine, mode: 'solo', effort: 'hard', pack: 'pressure', minPlayers: 1 },
+  { id: 'steadySleigh', make: createSteadySleigh, mode: 'versus', effort: 'easy', pack: 'technique', minPlayers: 2 },
   // Variants: the same rounds, scored together.
   {
     id: 'ghostCrew', make: createGhostRhythm, mode: 'team', effort: 'easy', pack: 'crew', party: true, minPlayers: 2,

@@ -1,5 +1,9 @@
 // Remembers player names, avatars, bot types and settings between sessions (browser localStorage).
 import type { GameMachine } from '../game/machine';
+import { OBJECTIVES } from '../game/rounds';
+
+/** The objectives before step 2. Saved settings without a "known" list were made with these. */
+const FIRST_OBJECTIVES = ['hitTheRate', 'rateLadder', 'splitSniper', 'freeze', 'ghostRhythm', 'chunkClub', 'ghostCrew', 'pairRate', 'pairLadder'];
 
 const KEY = 'ork-jule-erg:v1';
 
@@ -8,7 +12,14 @@ export function load(game: GameMachine) {
     const raw = localStorage.getItem(KEY);
     if (!raw) return;
     const data = JSON.parse(raw);
-    if (data.settings) game.updateSettings(data.settings);
+    if (data.settings) {
+      // Objectives added since the settings were saved join the random mix automatically;
+      // ones the coach switched off stay off.
+      const known: string[] = data.knownObjectives ?? FIRST_OBJECTIVES;
+      const added = OBJECTIVES.map((o) => o.id).filter((id) => !known.includes(id));
+      if (Array.isArray(data.settings.pool)) data.settings.pool = [...data.settings.pool, ...added];
+      game.updateSettings(data.settings);
+    }
     for (const s of data.slots ?? []) {
       if (s.slot >= 1 && s.slot <= 4) game.setSlot(s.slot, { names: s.names, avatar: s.avatar, botKind: s.botKind });
     }
@@ -21,6 +32,7 @@ export function save(game: GameMachine) {
   try {
     localStorage.setItem(KEY, JSON.stringify({
       settings: game.settings,
+      knownObjectives: OBJECTIVES.map((o) => o.id),
       slots: game.slots.map(({ slot, names, avatar, botKind }) => ({ slot, names, avatar, botKind })),
     }));
   } catch {

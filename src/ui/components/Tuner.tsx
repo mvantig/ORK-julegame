@@ -1,26 +1,11 @@
 // The "tuner": a horizontal bar around the target. Green band = on target, amber = close,
 // grey = off. A needle shows where the player is, with a big hint: UP / DOWN / HOLD.
 // Works for any target: rate, split (lower = faster, so the bar is flipped: right = faster),
-// pressure (% of your own power) and ratio (slow slide).
-import { t } from '../../i18n';
+// pressure (% of your own power), ratio (slow slide) and distance (% of your normal glide).
 import type { Gauge } from '../../game/types';
+import { tunerHint } from '../../game/gauge';
 
-/** The big word above the bar. Exported for tests. */
-export function tunerHint(g: Gauge): { hint: string; cls: 'on' | 'close' | 'off' | 'idle' } {
-  const { value, target, tolerance, closeBand, kind, atLeast } = g;
-  if (value === undefined) return { hint: '', cls: 'idle' };
-  const d = value - target;
-  const onTarget = Math.abs(d) <= tolerance + 1e-9 || (atLeast && d >= 0);
-  if (onTarget) return { hint: kind === 'ratio' ? t.tunerHints.ratio.ok : t.tuner.hold, cls: 'on' };
-  const cls = Math.abs(d) <= tolerance + closeBand + 1e-9 ? 'close' : 'off';
-  const n = Math.round(Math.abs(d));
-  switch (kind) {
-    case 'split': return { hint: d > 0 ? t.tunerHints.split.faster : t.tunerHints.split.easier, cls };
-    case 'pressure': return { hint: d < 0 ? t.tunerHints.pressure.harder : t.tunerHints.pressure.lighter, cls };
-    case 'ratio': return { hint: t.tunerHints.ratio.slower, cls };
-    default: return { hint: d < 0 ? t.tuner.up(n) : t.tuner.down(n), cls };
-  }
-}
+export { tunerHint };
 
 export function Tuner({ gauge }: { gauge: Gauge }) {
   const { value, target, tolerance, closeBand, span, atLeast, kind } = gauge;

@@ -47,7 +47,7 @@ export interface RoundContext {
 }
 
 /** What kind of number a lane's tuner shows. Each kind has its own UP/DOWN words. */
-export type GaugeKind = 'rate' | 'split' | 'pressure' | 'ratio';
+export type GaugeKind = 'rate' | 'split' | 'pressure' | 'ratio' | 'distance';
 
 export interface Gauge {
   kind: GaugeKind;
@@ -57,7 +57,8 @@ export interface Gauge {
   closeBand: number;
   /** How far either side of the target the bar reaches. */
   span: number;
-  /** "At least the target" (e.g. power ≥ 115%): anything above the band is also on target. */
+  /** "At least the target" (e.g. power ≥ 115%): anything better than the band is also on target.
+   *  For a split, better means faster (a lower number). */
   atLeast?: boolean;
   /** Text on the target mark. Default: the target number. */
   label?: string;
@@ -82,7 +83,8 @@ export interface LaneView {
 /** Extra picture for the whole screen, under the call (at most one per objective). */
 export type RoundVisual =
   | { kind: 'ghost'; phase: number }   // phase 0..1 through the ghost's stroke (0 = catch)
-  | { kind: 'freeze'; frozen: boolean };
+  | { kind: 'freeze'; frozen: boolean }
+  | { kind: 'quiz'; question: string; answers: { text: string; rate: number }[]; reveal: number | null };
 
 export interface SlotRoundResult {
   points: number;          // final points for this round (incl. participation and team share, excl. streak)

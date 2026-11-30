@@ -11,7 +11,7 @@ import {
 } from '../src/game/scoring';
 import { assignGroups, planFixed, planRandom, planSeconds, READY_SESSIONS, type PlanItem } from '../src/game/session';
 import { simulateGame } from '../src/game/simulate';
-import { tunerHint } from '../src/ui/components/Tuner';
+import { tunerHint } from '../src/game/gauge';
 import { SimulatedErgAdapter } from '../src/erg/simulated';
 import type { Slot, StrokeEvent } from '../src/erg/types';
 import type { Effect, RoundContext } from '../src/game/types';
@@ -394,15 +394,20 @@ describe('smarter bots and richer stroke data', () => {
   };
   const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
-  it('bots follow pressure calls (show-offs ignore light pressure)', () => {
-    const normal = avg(rowFor('steady', { targetRate: 22 }).map((e) => e.powerW));
+  it('bots follow pressure calls as a share of their normal (warm-up) power (show-offs ignore light)', () => {
+    // "Normal" is the warm-up stroke at rate 20; pressure calls are a share of it, whatever the rate.
+    const normal = avg(rowFor('steady', { targetRate: 20 }).map((e) => e.powerW));
     const light = avg(rowFor('steady', { targetRate: 22, pressure: 0.5 }).map((e) => e.powerW));
+    const half = avg(rowFor('steady', { targetRate: 22, pressure: 0.75 }).map((e) => e.powerW));
     const strong = avg(rowFor('steady', { targetRate: 22, pressure: 1.2 }).map((e) => e.powerW));
+    expect(light / normal).toBeGreaterThan(0.4);
     expect(light / normal).toBeLessThan(0.6);
+    expect(half / normal).toBeGreaterThan(0.65);
+    expect(half / normal).toBeLessThan(0.85);
     expect(strong / normal).toBeGreaterThan(1.12);
     const showLight = avg(rowFor('showoff', { targetRate: 22, pressure: 0.5 }).map((e) => e.powerW));
-    const showNormal = avg(rowFor('showoff', { targetRate: 22 }).map((e) => e.powerW));
-    expect(showLight / showNormal).toBeGreaterThan(0.75);
+    const showNormal = avg(rowFor('showoff', { targetRate: 20 }).map((e) => e.powerW));
+    expect(showLight / showNormal).toBeGreaterThan(light / normal + 0.1); // show-offs barely ease off
   });
 
   it('bots do a slow slide and pauses when asked', () => {

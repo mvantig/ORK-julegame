@@ -6,15 +6,19 @@ following the calls quickly and accurately, not for being the strongest.
 
 The full plan is in [docs/SPEC.md](docs/SPEC.md).
 
-## Status: milestone 3 (all objectives, warm-up, session builder)
+## Status: step 2 (8 new objectives on top of milestone 3)
 
 Working now:
 - **Session builder**: pick the game length in minutes (5-30, default 10) and the game fills it with
   objectives and ends with the podium on time. Or pick a ready-made session (Christmas Mix,
-  Crew Night, Technique Toolbox), or build **My session** yourself and save it by name.
+  Crew Night, Technique Toolbox, Cox Calls), or build **My session** yourself and save it by name.
 - **Objectives**: Hit the Rate, Rate Ladder, Split Sniper, Freeze!, Ghost Rhythm, Chunk Club,
   plus team and pairs versions (Ghost Crew, Pair Rate, Pair Ladder). Each has a scoring mode
   (solo, team, pairs, versus) and an effort label; random games alternate them.
+- **New in step 2**: Pressure Ladder (light / half / full), Up Two in Two, Quiz Row (answer by
+  rowing the rate next to your answer; 30 Christmas and rowing questions in `src/game/quiz.ts`),
+  Blind Rate (numbers hidden), Ratio Master (slow slide), Sleigh Glide (further per stroke),
+  Hold the Line (set a split, then don't fade) and Steady Sleigh (versus: steadiest split wins).
 - **Warm-up** at the start measures everyone's normal stroke (split, power, drive length, ratio).
   Split Sniper and Chunk Club compare each rower to their OWN warm-up, so beginners can win.
 - **Pairs sharing an erg** (type "Kari & Ola"): both warm up (half each), and they **SWAP** at
@@ -26,8 +30,8 @@ Working now:
   timing check for rowing in sync later.
 - Bots (Beginner, Steady, Show-off) now follow pressure calls, slow-slide and pause calls too.
 
-Coming next (each step stops for your OK): new solo objectives, team/versus objectives
-(Crew Sync, Tug of War, King of the Hill), Micro Mayhem, and the sync timing test at the club.
+Coming next (each step stops for your OK): team/versus objectives (Tug of War, King of the Hill,
+Power Ten Pairs, Snowball Sleigh, Pause Drill), Micro Mayhem, and the sync timing test at the club.
 
 ## How to start the game (Windows)
 

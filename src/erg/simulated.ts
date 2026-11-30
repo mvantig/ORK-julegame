@@ -170,7 +170,10 @@ export class SimulatedErgAdapter implements ErgAdapter {
       const delta = Math.max(-this.p.maxChangePerStroke, Math.min(this.p.maxChangePerStroke, wanted - this.rate));
       this.rate = Math.max(14, Math.min(40, this.rate + delta));
       rate = this.rate + this.rand(-1, 1) * this.p.wobble * 0.5;
-      power = this.p.basePowerW * Math.pow(rate / 20, 1.5) * this.pressure * this.rand(0.95, 1.05);
+      // A pressure call ("light", "half") is a share of the bot's normal power whatever the rate.
+      // Without one, power rises with the rate.
+      const rateEffect = this.pressure !== 1 ? 1 : Math.pow(rate / 20, 1.5);
+      power = this.p.basePowerW * rateEffect * this.pressure * this.rand(0.95, 1.05);
       if (this.easyNow) {
         power *= 0.15;
         rate = Math.max(14, rate - 4);

@@ -1,6 +1,10 @@
 // Every piece of text the players or coach see lives here.
 // To add Norwegian later: copy this file to nb.ts, translate the values, and switch in src/i18n/index.ts.
 
+/** 125.3 → "2:05.3" */
+const split = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+const ordinal = (n: number) => ['1st', '2nd', '3rd', '4th'][n - 1] ?? `${n}th`;
+
 export const en = {
   appName: 'ORK Jule-Erg',
   club: 'Oslo Roklubb',
@@ -53,6 +57,7 @@ export const en = {
     orders: {
       random: '🎲 Random', mine: '✏️ My session',
       christmasMix: '🎄 Christmas Mix', crewNight: '🚣 Crew Night', techniqueToolbox: '🧰 Technique Toolbox',
+      coxCalls: '📣 Cox Calls',
     } as Record<string, string>,
     pool: 'Objectives in the mix',
     sleighEvery: 'Sleigh break',
@@ -121,6 +126,8 @@ export const en = {
     split: 'split',
     watts: 'W',
     hitIn: (s: number) => `Hit in ${s.toFixed(1)} s`,
+    inARow: (n: number) => `🎯 ${n} in a row`,
+    goodShare: (share: number) => `${Math.round(share * 100)}% good strokes`,
   },
   hitTheRate: {
     name: 'Hit the Rate',
@@ -176,6 +183,65 @@ export const en = {
     first: '🏁 First!',
     firstUp: 'First up: 💪 STRONG × 10',
   },
+  pressureLadder: {
+    name: 'Pressure Ladder',
+    rule: 'Rate stays at 22. Follow the pressure calls: LIGHT, HALF or FULL, compared with your own normal stroke.',
+    call: (level: string, rate: number) => `${({ light: 'LIGHT', half: 'HALF', full: 'FULL' } as Record<string, string>)[level]}! · RATE ${rate}`,
+    levels: { light: 'Light', half: 'Half', full: 'Full' } as Record<string, string>,
+    sub: 'of your normal power',
+    lights: (n: number) => `${'💡'.repeat(n)}`,
+    note: (hits: number, n: number) => `${hits} of ${n} calls`,
+  },
+  ratioMaster: {
+    name: 'Ratio Master',
+    rule: 'Rate 20, with the slide back at least twice as long as the drive. Slow slide!',
+    call: (rate: number) => `SLOW SLIDE · RATE ${rate}`,
+    sub: 'drive : slide',
+  },
+  sleighGlide: {
+    name: 'Sleigh Glide',
+    rule: 'Rate 20. Make every stroke carry your sleigh further than your normal stroke.',
+    call: (rate: number) => `GLIDE! · RATE ${rate}`,
+    sub: 'of your normal glide',
+  },
+  blindRate: {
+    name: 'Blind Rate',
+    rule: 'Hit the rate by feel. Your numbers are hidden, so no peeking at the monitor! Revealed at the end.',
+    call: (rate: number) => `🙈 RATE ${rate} BY FEEL`,
+    sub: 'by feel',
+    note: (avg: number, target: number) => `avg ${avg.toFixed(1)} (target ${target})`,
+  },
+  upTwo: {
+    name: 'Up Two in Two',
+    rule: 'The cox calls "Up two in two!" or "Down two in two!". Be on the new rate within 2 strokes, then hold it.',
+    settle: (rate: number) => `RATE ${rate} · SETTLE`,
+    call: (up: boolean, rate: number) => `${up ? '▲ UP' : '▼ DOWN'} 2 IN 2 → ${rate}`,
+    cleans: (n: number, of: number) => `🔔 ${n}/${of} clean`,
+    note: (n: number, of: number) => `${n} of ${of} clean changes`,
+  },
+  holdTheLine: {
+    name: 'Hold the Line',
+    rule: 'Set your split in the first 15 seconds (at least your normal pace), then hold it. Do not fade!',
+    callSet: (left: number) => `SET YOUR SPLIT! ${left}`,
+    call: 'HOLD THE LINE!',
+    candle: (n: number) => `🕯️ ${n} in a row`,
+    note: (s: number, share: number) => `held ${split(s)}: ${Math.round(share * 100)}%`,
+  },
+  steadySleigh: {
+    name: 'Steady Sleigh',
+    rule: 'Any pace you like, but the same split every stroke. The steadiest rower wins.',
+    call: 'SAME SPLIT EVERY STROKE!',
+    place: (n: number) => (n === 1 ? '🥇 steadiest' : ordinal(n)),
+    note: (place: number | null, sdS: number) => `${place ? ordinal(place) + ', ' : ''}±${sdS.toFixed(1)} s`,
+  },
+  quizRow: {
+    name: 'Quiz Row',
+    rule: 'Answer the question by rowing the rate next to your answer. Right and fast scores most!',
+    call: (i: number, n: number, left: number) => `QUIZ ${i}/${n} · ${Math.max(0, left)}`,
+    reveal: (letter: string) => `ANSWER ${letter}!`,
+    pick: (letter: string, right: boolean | null) => `${right === null ? '→' : right ? '✓' : '✗'} ${letter}`,
+    note: (right: number, n: number) => `${right} of ${n} right`,
+  },
   warmup: {
     heading: 'Sleigh warm-up',
     call: 'EASY · RATE 20',
@@ -204,6 +270,7 @@ export const en = {
     split: { faster: '▲ FASTER', easier: '▼ EASIER' },
     pressure: { harder: '▲ HARDER', lighter: '▼ LIGHTER' },
     ratio: { slower: '◀ SLOWER SLIDE', ok: '✓ NICE GLIDE' },
+    distance: { further: '▲ PUSH FURTHER', ok: '✓ GLIDING' },
   },
   result: {
     heading: 'Round result',
@@ -237,6 +304,9 @@ export const en = {
     ghost: 'Ghost Whisperer',
     chunk: 'Chunk Champion',
     sleighStar: 'Shining Sleigh Star',
+    quiz: 'Quiz Reindeer',
+    pressure: 'Pressure Pixie',
+    blind: 'Blindfold Elf',
   } as Record<string, string>,
   avatars: {
     reindeer: 'Reindeer', snowman: 'Snowman', elf: 'Elf', gingerbread: 'Gingerbread',
@@ -261,6 +331,16 @@ export const en = {
     easy: 'EASY!',
     ghost: 'Follow the ghost!',
     chunk: (c: string) => ({ strong: 'Strong ten!', technique: 'Technique! Slow slide!', steady: 'Steady!' } as Record<string, string>)[c] ?? c,
+    pressure: (level: string) => ({ light: 'Light pressure!', half: 'Half pressure!', full: 'Full pressure!' } as Record<string, string>)[level] ?? level,
+    ratio: (words: string) => `Rate ${words}. Slow slide!`,
+    glide: (words: string) => `Rate ${words}. Make it glide!`,
+    blind: (words: string) => `Rate ${words}, by feel. No peeking!`,
+    settle: (words: string) => `Rate ${words}. Settle in.`,
+    twoInTwo: (up: boolean, words: string) => `${up ? 'Up' : 'Down'} two in two! Rate ${words}!`,
+    setSplit: 'Set your split!',
+    holdLine: 'Lock it in. Hold the line!',
+    steady: 'Same split, every stroke!',
+    quizAnswer: (a: string) => `The answer is: ${a}!`,
     warmup: 'Sleigh warm-up! Row comfortably at rate twenty.',
     warmupPairs: 'Sleigh warm-up! Row comfortably at rate twenty. Pairs: first rower now, swap halfway.',
     warmupSwap: 'Swap! Second rower, your turn.',
