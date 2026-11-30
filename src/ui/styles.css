@@ -129,13 +129,13 @@ button, select, input { font: inherit; }
   position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
   background: radial-gradient(ellipse at 50% 40%, var(--ork-blue), var(--ork-night));
-  animation: trOut 2.66s ease-in forwards;
+  animation: trOut 2.66s ease-in var(--tr-delay, 0ms) forwards;
 }
 .tr-final { animation-duration: 3.42s; }
 @keyframes trOut { 0%, 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
-.intro-after > :not(.transition) { animation: enter 760ms ease-out 1.99s backwards; }
-.intro-after > .intro-icon { animation: pop 950ms cubic-bezier(.3, 1.8, .5, 1) 1.99s backwards; }
-.intro-after > .intro-hype { animation: pop 950ms cubic-bezier(.3, 1.8, .5, 1) 2.85s backwards; }
+.intro-after > :not(.transition) { animation: enter 760ms ease-out calc(1.99s + var(--tr-delay, 0ms)) backwards; }
+.intro-after > .intro-icon { animation: pop 950ms cubic-bezier(.3, 1.8, .5, 1) calc(1.99s + var(--tr-delay, 0ms)) backwards; }
+.intro-after > .intro-hype { animation: pop 950ms cubic-bezier(.3, 1.8, .5, 1) calc(2.85s + var(--tr-delay, 0ms)) backwards; }
 
 .tr-banner {
   font-size: 9vh; font-weight: 900; color: var(--snow); letter-spacing: 0.05em; white-space: nowrap;
@@ -282,7 +282,12 @@ button, select, input { font: inherit; }
 .pod .block .place { font-size: 8vh; line-height: 1; }
 .pod .block .score { font-size: 3vh; }
 .pod-star { width: 12vh; height: 12vh; filter: drop-shadow(0 0 3vh rgba(232, 185, 35, 0.8)); animation: twinkle 2s infinite; }
-.others { display: flex; gap: 3vh; font-size: 3.6vh; opacity: 0; transition: opacity 400ms; }
+.others {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 1vh 3vh; max-width: 94vw;
+  font-size: 3.6vh; opacity: 0; transition: opacity 400ms;
+}
+.others > span { white-space: nowrap; }
+.others.many { font-size: 3vh; }
 .others.show { opacity: 1; }
 .others .ttl { color: var(--gold); }
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 3; }

@@ -57,6 +57,13 @@ export const slideRatio = (b: Baseline) => Math.round(Math.max(2, b.ratio * 1.2)
 /** Each-stroke games: all strokes on Hard, one may miss on Normal and Easy (3+ strokes). */
 const allButOne = (n: number) => (tol: number) => (tol < 1 || n < 3 ? n : n - 1);
 
+/** Quick drive: the drive at least 10% shorter than normal, shown as drive speed (100 / 0.9 = 111%). */
+const QUICK_SPEED = 111;
+/** Pause at Backstop: this many seconds longer on the slide than your normal recovery. */
+const PAUSE_S = 1.5;
+/** Twins: how much the three strokes may differ (7% Normal, 9% Easy, 6% Hard). */
+const twinsLimit = (tolerance: number) => 0.05 + 0.02 * tolerance;
+
 /** Christmas Tree: the boss's rate pattern, one target per stroke. */
 export const TREE = [20, 22, 24, 26, 26, 24, 22, 20];
 
@@ -81,6 +88,8 @@ export const MICROS: Record<MicroId, MicroDef> = {
     id: 'quick', strokes: 3, need: allButOne(3),
     ok: (e, _i, x) => hasTimes(e) && e.driveTimeS <= normalDriveS(x.base) * 0.9 && e.powerW >= x.base.powerW * 0.95,
     intent: (r) => ({ targetRate: r + 2, pressure: 1.3, quick: true }),
+    // Drive speed: your normal drive time / this drive time. 111% = a drive 10% shorter than normal.
+    gauge: (e, x) => ({ kind: 'drive', value: e && hasTimes(e) ? pct(normalDriveS(x.base), e.driveTimeS) : undefined, target: QUICK_SPEED, tolerance: 0, closeBand: 6, span: 25, atLeast: true, label: `${QUICK_SPEED}%` }),
   },
   punch: {
     id: 'punch', strokes: 3, need: () => 1,
@@ -123,24 +132,48 @@ export const MICROS: Record<MicroId, MicroDef> = {
   },
   pause: {
     id: 'pause', strokes: 2, need: allButOne(2),
-    ok: (e, _i, x) => e.recoveryTimeS >= normalRecoveryS(x.base) + 1.5,
+    ok: (e, _i, x) => e.recoveryTimeS >= normalRecoveryS(x.base) + PAUSE_S,
     intent: () => ({ targetRate: 20, pause: true }),
+    // Seconds on the slide: at least your normal recovery plus the pause.
+    gauge: (e, x) => {
+      const target = Math.ceil((normalRecoveryS(x.base) + PAUSE_S) * 10) / 10;
+      return { kind: 'pause', value: e && e.recoveryTimeS > 0 ? Math.round(e.recoveryTimeS * 10) / 10 : undefined, target, tolerance: 0, closeBand: 0.6, span: 2.5, atLeast: true, label: `${target.toFixed(1)} s` };
+    },
   },
   twins: {
     id: 'twins', strokes: 3, need: () => 3,
     whole: (x) => {
       const spread = (vs: number[]) => (Math.max(...vs) - Math.min(...vs)) / (vs.reduce((a, b) => a + b, 0) / vs.length);
-      const limit = 0.05 + 0.02 * x.tolerance; // 7% Normal, 9% Easy, 6% Hard
+      const limit = twinsLimit(x.tolerance);
       const lengths = x.strokes.map((e) => e.driveLengthM ?? 0);
       return spread(x.strokes.map((e) => e.powerW)) <= limit && (lengths.some((l) => l <= 0) || spread(lengths) <= limit);
     },
     intent: (r) => ({ targetRate: r }),
+    // Copy your first stroke: each stroke's power as % of stroke 1. Inside the green band on every
+    // stroke keeps the spread under the limit.
+    gauge: (e, x) => {
+      const first = x.strokes[0];
+      const half = Math.floor(twinsLimit(x.tolerance) * 100) / 2 - 0.5; // a little inside, as the needle is rounded
+      if (!e || !first?.powerW) return { kind: 'pressure', value: undefined, target: 100, tolerance: half, closeBand: 6, span: 20, label: '= 1st' };
+      // Length must match too (when the PM5 sends it): show whichever is further from stroke 1.
+      const power = pct(e.powerW, first.powerW);
+      const length = e.driveLengthM && first.driveLengthM ? pct(e.driveLengthM, first.driveLengthM) : 100;
+      const value = Math.abs(length - 100) > Math.abs(power - 100) ? length : power;
+      return { kind: 'pressure', value, target: 100, tolerance: half, closeBand: 6, span: 20, label: '= 1st' };
+    },
   },
   snowball: {
     id: 'snowball', strokes: 4, need: () => 4,
     whole: (x) => x.strokes.every((e, i) => i === 0 || e.powerW > x.strokes[i - 1].powerW),
     intent: (r, done) => ({ targetRate: r, pressure: 1 + 0.12 * (done + 1) }),
-    gauge: pressureGauge(100, true),
+    // Each stroke must beat the one before: the target is the stroke before the latest (your
+    // normal power for the first stroke), so the needle shows whether the latest one did it.
+    gauge: (e, x) => {
+      const n = x.strokes.length;
+      const prev = n >= 2 ? x.strokes[n - 2] : undefined;
+      const target = prev ? pct(prev.powerW, x.base.powerW) + 1 : 100;
+      return { kind: 'pressure', value: e ? pct(e.powerW, x.base.powerW) : undefined, target, tolerance: 0, closeBand: 10, span: 40, atLeast: true, label: prev ? `> ${target - 1}%` : '100%' };
+    },
   },
   tree: {
     id: 'tree', strokes: TREE.length, need: (tol) => (tol < 1 ? TREE.length - 2 : TREE.length - 3), boss: true, // 6 of 8 on Hard, 5 of 8 otherwise

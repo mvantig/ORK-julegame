@@ -19,6 +19,8 @@ export function tunerHint(g: Gauge): { hint: string; cls: 'on' | 'close' | 'off'
     case 'pressure': return { hint: d < 0 ? t.tunerHints.pressure.harder : t.tunerHints.pressure.lighter, cls };
     case 'ratio': return { hint: t.tunerHints.ratio.slower, cls };
     case 'timing': return { hint: d < 0 ? t.tunerHints.timing.early : t.tunerHints.timing.late, cls };
+    case 'drive': return { hint: t.tunerHints.drive.quicker, cls };
+    case 'pause': return { hint: t.tunerHints.pause.longer, cls };
     case 'distance': return { hint: d < 0 ? t.tunerHints.distance.further : t.tunerHints.distance.ok, cls };
     default: return { hint: d < 0 ? t.tuner.up(n) : t.tuner.down(n), cls };
   }
