@@ -140,7 +140,7 @@ export function createReindeerDerby(opts: Partial<RoundOptions> = {}): RoundType
         status: finishedAt[slot] !== null ? 'on' : moving ? tunerHint(gauge).cls : 'idle',
         big: n > 1
           ? { kind: 'text', text: t.reindeerDerby.place(pl[slot]), sub: t.reindeerDerby.sub }
-          : { kind: 'text', text: `${Math.round((dist[slot] / course()) * 100)}%`, sub: t.reindeerDerby.rudolph },
+          : { kind: 'text', text: dist[slot] > 0 && dist[slot] >= rudolph() ? t.reindeerDerby.ahead : t.reindeerDerby.chase, sub: t.reindeerDerby.rudolph },
         badge: finishedAt[slot] !== null ? t.reindeerDerby.finished : n === 1 && dist[slot] >= rudolph() && dist[slot] > 0 ? t.reindeerDerby.beatRudolph : undefined,
         points: pointsFor(slot, pl[slot], progressOf(ctx, nowMs)),
         gauge,

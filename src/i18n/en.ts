@@ -272,6 +272,8 @@ export const en = {
     call: 'RACE TO THE FLAG!',
     sprint: 'SPRINT!',
     rudolph: 'Rudolph',
+    ahead: 'AHEAD!',
+    chase: 'CHASE!',
     place: (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`,
     sub: 'place',
     finished: '🏁 Finished!',
