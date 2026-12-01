@@ -12,7 +12,7 @@ The full plan is in [docs/SPEC.md](docs/SPEC.md).
 Working now:
 - **Session builder**: pick the game length in minutes (5-30, default 10) and the game fills it with
   events and ends with the podium on time. Or pick a ready-made session (Christmas Mix,
-  Crew Night, Technique Toolbox, Cox Calls, Head to Head), or build **My session** yourself and save it by name.
+  Crew Night, Technique Toolbox, Cox Calls, Head to Head, Arcade Night), or build **My session** yourself and save it by name.
 - **Events**: Hit the Rate, Rate Ladder, Split Sniper, Freeze!, Ghost Rhythm, Chunk Club,
   plus team and pairs versions (Ghost Crew, Pair Rate, Pair Ladder). Each has a scoring mode
   (solo, team, pairs, versus) and an effort label; random games alternate them.
@@ -24,6 +24,13 @@ Working now:
   King of the Hill (the crown sits on whoever is closest to the call), Power Ten Pairs (10 strokes
   at 115% of your own power), Snowball Sleigh (the crew rolls one snowball to Santa, a bit stronger
   every block) and Pause Drill (pause at hands away, then all catch together on the beep).
+- **Quick games** (1-minute events after the PM5's own games, all scored against your own warm-up,
+  every point counts on the leaderboard; a big drawn playfield sits above the lanes):
+  **Reindeer Derby** (sleighs race in lanes, speed = your speed vs your warm-up; beat Rudolph's pace
+  sleigh), **Snowball Throw** (every stroke throws a snowball at a target; pull the called Soft / Normal /
+  Big power to hit the bullseye) and **Elf Cookie Dash** (pull harder to jump your elf higher; eat the
+  cookies, dodge the coal). Ready-made session **Arcade Night**; a random mix never plays two quick games
+  in a row.
 - **New in step 4: Micro Mayhem**. The cox shouts one word (LONG, SLIDE, QUICK, PUNCH, LIGHT, FULL,
   UP TWO, DOWN TWO, GLIDE, PAUSE, TWINS, SNOWBALL) and everyone has a few strokes to do it before
   the fuse burns out. Lanes flash ✓ or ✗, each one gets a bit faster, every 4th is a team one

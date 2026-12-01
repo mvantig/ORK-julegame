@@ -3,9 +3,11 @@
 // with its four answers and their rates (Quiz Row), the Tug of War rope, the crew's snowball,
 // or Micro Mayhem's hint and burning fuse.
 import type { RoundVisual } from '../../game/types';
+import { QuickField, isQuickVisual } from './QuickField';
 
-export function RoundVisualView({ visual }: { visual?: RoundVisual }) {
+export function RoundVisualView({ visual, avatars = {} }: { visual?: RoundVisual; avatars?: Record<number, string> }) {
   if (!visual) return null;
+  if (isQuickVisual(visual)) return <QuickField visual={visual} avatars={avatars} />;
   if (visual.kind === 'ghost') {
     // Bright at the catch, fading through the stroke: row so your catch lands on the flash.
     const glow = Math.max(0, 1 - visual.phase * 2.5);
@@ -80,7 +82,7 @@ export function RoundVisualView({ visual }: { visual?: RoundVisual }) {
       </div>
     );
   }
-  return visual.frozen ? <div className="freeze-flake">❄️</div> : null;
+  return visual.kind === 'freeze' && visual.frozen ? <div className="freeze-flake">❄️</div> : null;
 }
 
 /** Kahoot-style shapes, so the answers are easy to tell apart from across the room. */

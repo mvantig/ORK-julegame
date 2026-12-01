@@ -66,6 +66,33 @@ export const config = {
       minWindowS: 8, flashS: 1.5,
       bossS: 25, graceMs: 800, passPoints: 150, firstBonus: 50, bossPoints: 300, teamBonus: 100, teamEvery: 4, snowflakes: 3,
     },
+    // ---- Quick games: 1-minute events after the PM5's own games, every point counts on the leaderboard ----
+    /**
+     * Reindeer Derby: sleighs race in lanes. A sleigh's speed is your boat speed divided by your warm-up
+     * speed, with the difference made `amp` times bigger (10% faster than your warm-up = 30% faster sleigh).
+     * The course is `course` times what your warm-up speed covers, so Rudolph (always exactly 1.15) reaches
+     * the flag on the whistle. Points: up to 500 for distance + up to 500 for your place.
+     */
+    reindeerDerby: { durationS: { short: 45, normal: 60, long: 75 }, amp: 3, course: 1.15, minSpeed: 0.2, maxSpeed: 2.5, sprintS: 10, beatPct: 105 },
+    /**
+     * Snowball Throw: every stroke throws a snowball at the target. The call is a share of your own
+     * warm-up power (Soft / Normal / Big); spot on hits the bullseye. Rings scale with the difficulty:
+     * bullseye ±(5 + 2.5 × rate tolerance)/2 % (Normal ±5 %), then 2× and 3.5× that. Points: the average
+     * ring score per throw × 20 (all bullseyes = 1000).
+     */
+    snowballThrow: {
+      durationS: { short: 45, normal: 60, long: 75 }, changeS: 15, settleS: 2.5, levels: [0.8, 1, 1.2],
+      ring: [50, 25, 10], innerX: 2, outerX: 3.5, rate: 22, keep: 4,
+    },
+    /**
+     * Elf Cookie Dash: the elf's height follows each stroke's power against your own warm-up
+     * (under `low` = LOW, over `high` = HIGH). Cookies and coal come along every `gapS`; you see each one
+     * `leadS` ahead. Points: (cookies − coal) / cookies on offer × 1000.
+     */
+    cookieDash: {
+      durationS: { short: 45, normal: 60, long: 75 }, gapS: 3.2, leadS: 6, firstS: 4, low: 0.85, high: 1.15,
+      coalChance: 0.45, coalFromS: 8, pressure: [0.7, 1, 1.32],
+    },
   },
   /** Game length slider (minutes). */
   gameMinutes: { min: 5, max: 30, step: 5, default: 10 },

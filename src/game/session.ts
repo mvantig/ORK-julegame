@@ -20,6 +20,7 @@ export const READY_SESSIONS: Record<string, string[]> = {
   techniqueToolbox: ['hitTheRate', 'splitSniper', 'chunkClub', 'sleigh', 'rateLadder', 'ghostRhythm', 'splitSniper'],
   coxCalls: ['upTwo', 'pressureLadder', 'quizRow', 'sleigh', 'ratioMaster', 'blindRate', 'steadySleigh'],
   headToHead: ['kingOfTheHill', 'pauseDrill', 'powerTenPairs', 'upTwo', 'sleigh', 'snowballSleigh', 'hitTheRate', 'tugOfWar'],
+  arcadeNight: ['snowballThrow', 'hitTheRate', 'cookieDash', 'sleigh', 'freeze', 'snowballThrow', 'reindeerDerby'],
 };
 
 /** Played instead when there are too few players for a team, pairs or versus objective. */
@@ -173,6 +174,7 @@ export function planRandom(o: RandomOptions): PlanItem[] {
     const rules: ((e: ObjectiveEntry) => boolean)[] = [
       (e) => !prev || e.id !== prev.id,
       (e) => !prev || !prev2 || !(prev.mode === e.mode && prev2.mode === e.mode),
+      (e) => !prev || !(prev.pack === 'quick' && e.pack === 'quick'),
       (e) => !prev || e.effort !== prev.effort,
     ];
     // Use all rules; if nothing fits, drop the last rule, and so on. "Not twice in a row" always holds.

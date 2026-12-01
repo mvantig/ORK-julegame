@@ -13,7 +13,7 @@ interface Props {
 }
 
 /** The big "What kind of night?" cards. My session lives under More options. */
-const QUICK_KINDS = ['random', 'christmasMix', 'crewNight', 'headToHead', 'techniqueToolbox', 'coxCalls'];
+const QUICK_KINDS = ['random', 'christmasMix', 'crewNight', 'headToHead', 'techniqueToolbox', 'coxCalls', 'arcadeNight'];
 
 const nameOf = (id: string) => {
   const e = objective(id);
