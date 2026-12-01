@@ -1,6 +1,6 @@
 // A short, fun animation as the next objective's card comes in (about 2.5 s, slow enough to read, inside the intro time,
 // so it never takes rowing time). They take turns: Santa's sleigh flies past, a snow burst,
-// a present bursts open, a candy-cane wipe; the last objective gets a gold "FINAL OBJECTIVE!" wipe.
+// a present bursts open, a candy-cane wipe; the last objective gets a gold "FINAL EVENT!" wipe.
 // Pure CSS animations (styles.css, "Transitions"); turned off when the computer asks for less motion.
 // Each one has its own sound (audio/sfx.ts), timed to these animations. A Bluetooth speaker plays
 // sound late, so the moving parts start that much later (the "speaker delay" setting) to stay in step.

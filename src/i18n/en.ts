@@ -78,7 +78,7 @@ export const en = {
       warmup: 'Warm-up first?',
       warmupOpts: { on: 'Yes', off: 'Skip' } as Record<string, string>,
       warmupOffNote: 'Uses everyone\'s last warm-up',
-      double: 'Last round ×2?',
+      double: 'Last event ×2?',
       doubleOpts: { on: 'Yes', off: 'No' } as Record<string, string>,
       cup: 'Team cup?',
       cupOpts: { on: 'On', off: 'Off' } as Record<string, string>,
@@ -87,7 +87,7 @@ export const en = {
     },
     length: 'Game length',
     minutes: (n: number) => `${n} min`,
-    objectiveLength: 'Objective length',
+    objectiveLength: 'Event length',
     objectiveLengths: { short: 'Short', normal: 'Normal', long: 'Long' } as Record<string, string>,
     order: 'Session',
     orders: {
@@ -95,16 +95,16 @@ export const en = {
       christmasMix: '🎄 Christmas Mix', crewNight: '🚣 Crew Night', techniqueToolbox: '🧰 Technique Toolbox',
       coxCalls: '📣 Cox Calls', headToHead: '⚔️ Head to Head',
     } as Record<string, string>,
-    pool: 'Objectives in the mix',
+    pool: 'Events in the mix',
     sleighEvery: 'Sleigh break',
-    sleighEveryOpts: (n: number) => (n ? `Every ${n} objectives` : 'Off'),
+    sleighEveryOpts: (n: number) => (n ? `Every ${n} events` : 'Off'),
     warmup: 'Warm-up',
     warmupOpts: { on: 'On (measures everyone)', off: 'Skip' } as Record<string, string>,
     plan: 'This game',
     planTime: (min: number, sec: number) => `about ${min}:${String(sec).padStart(2, '0')}`,
-    planCount: (n: number) => `${n} objectives`,
+    planCount: (n: number) => `${n} events`,
     mineAdd: 'Add',
-    mineEmpty: 'Click objectives above to add them, in order.',
+    mineEmpty: 'Click events above to add them, in order.',
     mineSave: 'Save as',
     mineSaveName: 'Name, e.g. Tuesday technique',
     mineLoad: 'Saved sessions',
@@ -153,7 +153,7 @@ export const en = {
     sync: (spreadMs: number | null) => `sync check: last catches ${spreadMs === null ? 'need 2+ rowers' : `within ${Math.round(spreadMs)} ms`} (target < 200 ms; Bluetooth jitter should stay under 100 ms)`,
   },
   round: {
-    roundOf: (i: number, n: number) => `Objective ${i} of ${n}`,
+    roundOf: (i: number, n: number) => `Event ${i} of ${n}`,
     count: (i: number, n: number) => `${i} of ${n}`,
     getReady: 'Get ready…',
     go: 'GO!',
@@ -371,17 +371,17 @@ export const en = {
     pick: (letter: string, right: boolean | null) => `${right === null ? '→' : right ? '✓' : '✗'} ${letter}`,
     note: (right: number, n: number) => `${right} of ${n} right`,
   },
-  /** Next-objective card: the transition banner and one motivating line. */
+  /** Next-event card: the transition banner and one motivating line. */
   transition: {
     next: 'NEXT UP!',
-    final: '🏁 FINAL OBJECTIVE!',
+    final: '🏁 FINAL EVENT!',
   },
   hype: {
     first: 'Everyone starts at zero. Show us what you\'ve got! 💪',
     last: (gap: number | null) => (gap !== null && gap <= 300 ? `Last one! Only ${gap} points at the top. Everything to play for! 🔥` : 'Last one! Leave nothing in the tank! 🔥'),
     close: (a: string, b: string, gap: number) => (gap === 0 ? `${a} and ${b} are dead level! 🔥` : `Only ${gap} points between ${a} and ${b}! 🔥`),
     streak: (name: string, n: number) => `${name} is on a streak of ${n}. Who can stop them? ⚡`,
-    chase: (leader: string, gap: number) => `${leader} leads by ${gap}. One great objective changes everything! 🎯`,
+    chase: (leader: string, gap: number) => `${leader} leads by ${gap}. One great event changes everything! 🎯`,
     solo: (name: string) => `Nice work, ${name}! Beat your own score! ⭐`,
     beat: (name: string, best: number) => `${name}, your best here is ${best} points. Beat it! 🏆`,
     tips: [
@@ -427,7 +427,7 @@ export const en = {
     pause: { longer: '⏸ PAUSE LONGER' },
   },
   result: {
-    heading: 'Round result',
+    heading: 'Event result',
     reaction: 'reaction',
     hold: 'held',
     noHit: 'Missed it',
@@ -488,7 +488,7 @@ export const en = {
   leaderboard: {
     heading: 'Leaderboard',
     streak: (n: number) => `On a streak of ${n}!`,
-    next: 'SPACE for the next objective',
+    next: 'SPACE for the next event',
     final: 'SPACE for the podium',
   },
   champion: {
