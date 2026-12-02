@@ -4,12 +4,13 @@ import type { ErgManager } from '../../erg/manager';
 import { bluetoothAvailable } from '../../erg/pm5/adapter';
 import { MAX_ERGS, SLOTS, type Slot } from '../../erg/types';
 import { AVATARS, type BotKind, type GameMachine, type SlotMode } from '../../game/machine';
+import { connectNextTarget } from '../connectNext';
 import { t } from '../../i18n';
 import { colourVar } from '../theme';
-import { ErgId, SourceBadge } from '../components/SourceBadge';
+import { SourceBadge } from '../components/SourceBadge';
 import { CONNECT_ATTEMPTS } from '../../erg/pm5/adapter';
 import { Preflight } from '../components/Preflight';
-import { downloadText, loadLastGame } from '../storage';
+import { downloadText, loadLastGame, loadPm5Seats, savePm5Seat } from '../storage';
 import { layoutChoiceMatters, layoutProps } from '../layout';
 import { Avatar } from '../components/Avatar';
 
@@ -42,15 +43,39 @@ export function Lobby({ game, ergs, onChange }: Props) {
   const [preflight, setPreflight] = useState(false);
   const bt = bluetoothAvailable();
   // Runs inside the button click: browsers only open the Bluetooth chooser from a click.
-  const connect = (slot: Slot) => {
+  // If the chooser is cancelled, the tile goes back to what it was (a bot stays a bot).
+  const showError = (slot: Slot, msg: string) => {
+    setErrors((e) => ({ ...e, [slot]: msg }));
+    window.setTimeout(() => setErrors((e) => (e[slot] === msg ? { ...e, [slot]: '' } : e)), 8000);
+  };
+  const connect = (slot: Slot, addedTile = false) => {
     setErrors((e) => ({ ...e, [slot]: '' }));
-    ergs.connectPm5(slot).then(onChange, (err: Error) => {
-      // Pressing Cancel in the chooser is not an error worth showing.
-      if (err?.name !== 'NotFoundError') setErrors((e) => ({ ...e, [slot]: t.lobby.connectFailed(err?.message ?? String(err)) }));
+    const before = { ...game.slotInfo(slot) };
+    ergs.connectPm5(slot).then(() => {
+      const pm = ergs.pm5(slot);
+      if (pm?.status === 'connected') savePm5Seat(slot, pm.label);
+      onChange();
+    }, (err: Error & { slot?: number }) => {
+      const pm = ergs.pm5(slot);
+      const never = !pm || (pm.status === 'disconnected' && !pm.deviceId);
+      if (err?.name === 'TakenError') showError(slot, t.lobby.takenBy(err.slot ?? 0));
+      else if (err?.name !== 'NotFoundError') showError(slot, t.lobby.connectFailed(err?.message ?? String(err)));
+      if (never && (err?.name === 'NotFoundError' || err?.name === 'TakenError')) {
+        if (addedTile && slot === game.ergCount) game.removeErg();
+        else if (before.mode !== 'pm5') game.setSlot(slot, { mode: before.mode, botKind: before.botKind });
+      }
       onChange();
     });
     onChange();
   };
+  const next = connectNextTarget(game, ergs);
+  const connectNext = () => {
+    if (!next) return;
+    let added = false;
+    if (next.add) { game.addErg(); added = true; }
+    connect(next.slot, added);
+  };
+  const seats = loadPm5Seats();
   const set = (slot: Slot, patch: Parameters<GameMachine['setSlot']>[1]) => {
     game.setSlot(slot, patch);
     onChange();
@@ -70,8 +95,12 @@ export function Lobby({ game, ergs, onChange }: Props) {
           const left = config.joinStrokes - p.joinStrokes;
           const mode = (m: SlotMode) => set(slot, { mode: m });
           const pm = ergs.pm5(slot);
+          const stroke = game.lastStroke[slot];
+          const state = p.mode === 'off' ? 'empty'
+            : pm && pm.status !== 'connected' ? pm.status
+            : p.joined ? 'ready' : 'joining';
           return (
-            <div key={slot} className={`tile ${p.joined ? 'joined' : ''} ${p.mode === 'off' ? 'off' : ''} ${p.mode === 'pm5' ? 'real' : ''}`} style={colourVar(slot)}>
+            <div key={slot} className={`tile state-${state} ${p.joined ? 'joined' : ''} ${p.mode === 'off' ? 'off' : ''} ${p.mode === 'pm5' ? 'real' : ''}`} style={colourVar(slot)}>
               <div className="tile-top">
                 <div className="slot-num">{slot}</div>
                 <button
@@ -88,37 +117,54 @@ export function Lobby({ game, ergs, onChange }: Props) {
                   onChange={(e) => set(slot, { names: e.target.value })}
                 />
               </div>
-              <SourceBadge game={game} ergs={ergs} slot={slot} />
-              {drag.values[slot] !== undefined && (
-                <div className={`drag ${drag.odd.includes(slot) ? 'drag-warn' : ''}`} title={t.lobby.dragHint}>
-                  {t.lobby.drag(drag.values[slot]!)}
-                </div>
-              )}
-              <div className="tile-status">
-                {p.mode === 'off' ? (
-                  <span>{t.lobby.empty}</span>
-                ) : pm && pm.status !== 'connected' ? (
+              <div className="tile-badges">
+                <SourceBadge game={game} ergs={ergs} slot={slot} />
+                {drag.values[slot] !== undefined && (
+                  <div className={`drag ${drag.odd.includes(slot) ? 'drag-warn' : ''}`} title={t.lobby.dragHint}>
+                    {t.lobby.drag(drag.values[slot]!)}
+                  </div>
+                )}
+              </div>
+              {/* A flash on every stroke: row and watch which tile lights up, so you know which erg is which. */}
+              {stroke && p.mode !== 'off' && game.now - stroke.t < 1500 && <span className="tile-beat" key={stroke.t} />}
+              <div className={`tile-status state-${state}`}>
+                {state === 'empty' && (
                   <>
-                    <span>{pm.status === 'connecting' && pm.attempt > 0 ? t.source.attempt(pm.attempt, CONNECT_ATTEMPTS) : t.status[pm.status]}</span>
-                    {pm.status === 'lost' && <button className="btn big gold" onClick={() => connect(slot)}>{t.lobby.reconnect}</button>}
-                    {pm.status === 'disconnected' && <button className="btn big gold" onClick={() => connect(slot)}>{t.lobby.connectErg}</button>}
-                    <span className="tile-hint">{t.lobby.pm5Hint}</span>
+                    <span className="state-big">{t.lobby.empty}</span>
+                    <span className="tile-hint">{seats[slot] ? t.lobby.lastTime(seats[slot]) : t.lobby.emptyHint}</span>
                   </>
-                ) : p.joined ? (
-                  <span className="ready">{t.lobby.joined}</span>
-                ) : (
+                )}
+                {state === 'disconnected' && (
                   <>
-                    <span>{pm ? t.lobby.pm5RowToJoin(pm.label) : t.lobby.rowToJoin}</span>
+                    <button className="btn big gold" onClick={() => connect(slot)}>🚣 {t.lobby.connectErg}</button>
+                    <span className="tile-hint">{seats[slot] ? t.lobby.pickThis(seats[slot]) : t.lobby.wakeHint}</span>
+                  </>
+                )}
+                {state === 'connecting' && (
+                  <>
+                    <span className="state-big">{pm!.attempt > 0 ? t.lobby.connectingTry(pm!.attempt, CONNECT_ATTEMPTS) : t.status.connecting}</span>
+                    <span className="tile-hint">{t.lobby.connectingHint}</span>
+                  </>
+                )}
+                {state === 'lost' && (
+                  <>
+                    <button className="btn big gold" onClick={() => connect(slot)}>{t.lobby.reconnect}</button>
+                    <span className="state-sub">{t.lobby.lostRetrying}</span>
+                  </>
+                )}
+                {state === 'joining' && (
+                  <>
+                    <span className="state-big">{pm ? t.lobby.rowNow : t.lobby.rowToJoin}</span>
                     <div className="join-dots">
                       {Array.from({ length: config.joinStrokes }, (_, i) => (
                         <span key={i} className={i < p.joinStrokes ? 'done' : ''} />
                       ))}
                     </div>
-                    <span className="tile-hint">{t.lobby.strokesToGo(left)}</span>
                   </>
                 )}
+                {state === 'ready' && <span className="ready">{t.lobby.joined}</span>}
+                {errors[slot] && <span className="tile-error">{errors[slot]}</span>}
               </div>
-              {errors[slot] && <div className="tile-hint" style={{ color: 'var(--s1)' }}>{errors[slot]}</div>}
               <div className="tile-buttons">
                 <button className={`btn ${p.mode === 'off' ? 'active' : ''}`} onClick={() => mode('off')}>{t.lobby.off}</button>
                 {/* One Bot button: first click makes it a bot, next clicks cycle Beginner → Steady → Show-off. */}
@@ -143,13 +189,17 @@ export function Lobby({ game, ergs, onChange }: Props) {
                   🚣 {t.lobby.connectErg}
                 </button>
               </div>
-              <ErgId game={game} ergs={ergs} slot={slot} />
             </div>
           );
         })}
       </div>
       {drag.odd.length > 0 && <div className="drag-banner">⚠️ {t.lobby.dragWarn(drag.odd, drag.median!)}</div>}
       <div className="lobby-foot">
+        {bt && (
+          <button className={`btn big connect-next ${joined === 0 ? 'gold' : ''}`} disabled={!next} title={next ? t.lobby.connectNextHint : t.lobby.connectNextFull} onClick={connectNext}>
+            🚣 {t.lobby.connectNext}
+          </button>
+        )}
         {joined > 0
           ? <button className="btn big gold" onClick={() => { game.press('space'); onChange(); }}>{t.lobby.startHint(joined)}</button>
           : <span>{t.lobby.startHint(joined)}</span>}

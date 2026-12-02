@@ -121,3 +121,31 @@ export function saveBaselines(b: Record<string, Baseline>) {
     /* storage full or blocked: not important */
   }
 }
+
+// ---------- Which PM5 sat on which erg tile ----------
+// The Bluetooth list only shows serials ("PM5 430512345"). Remembering which serial was on which
+// tile last time lets the tile say which one to pick, so the same erg lands in the same place.
+const SEATS_KEY = 'ork-jule-erg:pm5-seats';
+
+export function loadPm5Seats(): Record<number, string> {
+  try {
+    const raw = localStorage.getItem(SEATS_KEY);
+    const data = raw ? JSON.parse(raw) : {};
+    return data && typeof data === 'object' ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Remember that this PM5 is on this tile now (and no longer on any other). */
+export function savePm5Seat(slot: number, label: string) {
+  if (!label || label === 'PM5') return;
+  const seats = loadPm5Seats();
+  for (const k of Object.keys(seats)) if (seats[Number(k)] === label) delete seats[Number(k)];
+  seats[slot] = label;
+  try {
+    localStorage.setItem(SEATS_KEY, JSON.stringify(seats));
+  } catch {
+    /* storage full or blocked: not important */
+  }
+}

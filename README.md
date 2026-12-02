@@ -146,9 +146,14 @@ Manual rower keys (when one tile is set to Manual): **↑ ↓** rate, **← →*
    http://127.0.0.1:5173/?sim=2,3,4 in **Chrome or Edge**.
 2. Make sure the PM5 is not connected to anything else: close ErgData / the Concept2 app on your phone
    (a PM5 talks to only one app at a time). Press a button on the PM5 to wake it.
-3. In the lobby, click **Connect erg** on tile 1. A box opens listing nearby devices: pick **PM5 4xxxxxxxx**
+3. In the lobby, click **Connect next erg** (bottom left), or **Connect erg** on a tile. A box opens listing nearby devices: pick **PM5 4xxxxxxxx**
    and click **Pair** / **Connect**.
-4. Row 3 strokes: the tile says **Ready!**. On the PM5 just use **Just Row**.
+4. The tile says **Row on this erg now!** and flashes in its colour on every stroke, so you can see which
+   erg is which. After 3 strokes it says **Ready!**. On the PM5 just use **Just Row**.
+   With several ergs: press **Connect next erg** once per erg. Empty tiles fill first, then real ergs
+   replace bots. The game remembers which PM5 was on which tile, so next time the tile says
+   "Pick PM5 430512345 in the list" (a numbered sticker on each erg makes this even easier).
+   Picked a PM5 that is already on another tile? The tile says so. Pressed Cancel? The tile goes back to what it was.
 5. If it drops out, the lane shows "Connection lost" and the game tries to reconnect by itself for
    about a minute. You can also click **Reconnect** in that lane. The game keeps going meanwhile.
 
