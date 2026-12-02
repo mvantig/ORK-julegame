@@ -64,6 +64,8 @@ export interface Gauge {
   /** "At least the target" (e.g. power ≥ 115%): anything better than the band is also on target.
    *  For a split, better means faster (a lower number). */
   atLeast?: boolean;
+  /** "At most the target" (Elf Cookie Dash LOW: easier than a split): anything easier is also on target. */
+  atMost?: boolean;
   /** Text on the target mark. Default: the target number. */
   label?: string;
 }

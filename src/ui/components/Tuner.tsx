@@ -8,11 +8,11 @@ import { tunerHint } from '../../game/gauge';
 export { tunerHint };
 
 export function Tuner({ gauge }: { gauge: Gauge }) {
-  const { value, target, tolerance, closeBand, span, atLeast, kind } = gauge;
+  const { value, target, tolerance, closeBand, span, atLeast, atMost, kind } = gauge;
   // Split: a lower number is faster, so flip the bar to keep "right = more effort".
   const flip = kind === 'split' ? -1 : 1;
   const pct = (x: number) => ((Math.max(-span, Math.min(span, (x - target) * flip)) + span) / (2 * span)) * 100;
-  const lo = (x: number) => Math.min(pct(target - x), pct(target + x));
+  const lo = (x: number) => (atMost ? 0 : Math.min(pct(target - x), pct(target + x)));
   const hi = (x: number) => (atLeast ? 100 : Math.max(pct(target - x), pct(target + x)));
   const green = [lo(tolerance), hi(tolerance)];
   const amber = [lo(tolerance + closeBand), hi(tolerance + closeBand)];
@@ -24,7 +24,7 @@ export function Tuner({ gauge }: { gauge: Gauge }) {
       <div className="tuner-bar">
         <div className="tuner-amber" style={{ left: `${amber[0]}%`, width: `${amber[1] - amber[0]}%` }} />
         <div className="tuner-green" style={{ left: `${green[0]}%`, width: `${Math.max(1.5, green[1] - green[0])}%` }} />
-        <div className="tuner-target" style={{ left: `${(pct(target) + (atLeast ? (100 - pct(target)) / 2 : 0))}%` }}>{label}</div>
+        <div className="tuner-target" style={{ left: `${atMost ? pct(target) / 2 : pct(target) + (atLeast ? (100 - pct(target)) / 2 : 0)}%` }}>{label}</div>
         {value !== undefined && <div className="tuner-needle" style={{ left: `${pct(value)}%` }} />}
       </div>
     </div>

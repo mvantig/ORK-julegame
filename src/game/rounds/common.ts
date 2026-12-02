@@ -69,3 +69,34 @@ export const techniqueBand = (ctx: RoundContext, rate: number): [number, number]
 /** Difficulty name from the rate tolerance (2 = easy, 1 = normal, 0.5 = hard). */
 export const difficultyOf = (ctx: RoundContext): 'easy' | 'normal' | 'hard' =>
   ctx.tolerance >= 2 ? 'easy' : ctx.tolerance >= 1 ? 'normal' : 'hard';
+
+/** A target split for a label, in whole seconds ("2:04"): easy to read on the bar. */
+export function splitLabel(s: number): string {
+  const r = Math.round(s);
+  return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Quick games: each rower's own "normal" power, for their personal target splits.
+ *  - With a warm-up (this game's, or one remembered for that name on this laptop): its power.
+ *  - Without one (warm-up off and never measured): the median of their first `firstN` strokes in
+ *    this event. Until then it is undefined and the lane says "Finding your split".
+ */
+export function ownPower(ctx: RoundContext, firstN = 3) {
+  const first: Record<number, number[]> = {};
+  return {
+    add(slot: number, powerW: number) {
+      if (ctx.baselines[slot]?.measured || !(powerW > 0)) return;
+      const xs = (first[slot] ??= []);
+      if (xs.length < firstN) xs.push(powerW);
+    },
+    get(slot: number): number | undefined {
+      const b = ctx.baselines[slot];
+      if (b?.measured && b.powerW > 0) return b.powerW;
+      const xs = first[slot] ?? [];
+      if (xs.length < firstN) return undefined;
+      const s = [...xs].sort((a, c) => a - c);
+      return s[Math.floor(s.length / 2)];
+    },
+  };
+}
