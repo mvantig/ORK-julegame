@@ -224,6 +224,11 @@ export function Settings({ game, onChange }: Props) {
             <Opt k="musicOn" v={false} label={t.settings.off} />
           </div>
 
+          <div className="label">{t.settings.room}</div>
+          <div className="opts">
+            {(['home', 'boathouse'] as const).map((v) => <Opt key={v} k="room" v={v} label={t.settings.rooms[v]} />)}
+          </div>
+
           <div className="label">{t.settings.rateSource}</div>
           <div className="opts">
             {(['pm5', 'instant'] as const).map((v) => <Opt key={v} k="rateSource" v={v} label={t.settings.rateSources[v]} />)}

@@ -74,6 +74,8 @@ export interface Settings {
   difficulty: 'easy' | 'normal' | 'hard';
   voiceOn: boolean;
   musicOn: boolean;
+  /** How the sound is mixed: 'home' = gentle, 'boathouse' = loud and punchy for a big, noisy room. */
+  room: 'home' | 'boathouse';
   voiceName: string;     // '' = automatic
   latencyMs: number;     // Bluetooth speaker delay; GO sound starts this much early
   /** With 3 or 4 ergs: a 2 x 2 grid or all in a row. Other numbers have one fixed layout. */
@@ -88,7 +90,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   gameMinutes: config.gameMinutes.default, objectiveLength: 'normal', order: 'random', sleighEvery: config.sleighEvery,
   pool: OBJECTIVES.map((o) => o.id), myItems: [], mySessions: [], warmup: true, teamCup: true, finalDouble: true,
-  difficulty: 'normal', voiceOn: true, musicOn: true,
+  difficulty: 'normal', voiceOn: true, musicOn: true, room: 'boathouse',
   voiceName: '', latencyMs: 200, layout: 'grid', ergCount: 1, pm5SampleRate: '500ms', rateSource: 'pm5',
 };
 
@@ -484,6 +486,7 @@ export class GameMachine {
         if (this.podiumStep < 3) {
           this.podiumStep = 3;
           this.emit({ kind: 'sfx', name: 'fanfare' });
+          this.emit({ kind: 'sfx', name: 'cheerBig' });
           return;
         }
         return this.go('lobby');
@@ -671,6 +674,7 @@ export class GameMachine {
     // Rowing alone: cheer a new personal best out loud.
     if (this.activeSlots.length === 1 && bests[this.activeSlots[0]]?.isNew) this.emit({ kind: 'voice', text: t.voice.newBest });
     this.emit({ kind: 'sfx', name: 'bells' });
+    this.emit({ kind: 'sfx', name: 'cheer' });
     this.go('result');
   }
 
@@ -725,7 +729,7 @@ export class GameMachine {
       this.cup = 0;
       this.cupsFilled++;
       this.cupFullUntil = this.now + 3000;
-      this.emit({ kind: 'sfx', name: 'cheer' });
+      this.emit({ kind: 'sfx', name: 'cheerCup' });
       this.emit({ kind: 'voice', text: t.voice.cupFull(this.cupsFilled) });
     }
   }
@@ -885,7 +889,7 @@ export class GameMachine {
           this.podiumStep = step;
           if (step === 3) {
             this.emit({ kind: 'sfx', name: 'fanfare' });
-            this.emit({ kind: 'sfx', name: 'cheer' });
+            this.emit({ kind: 'sfx', name: 'cheerBig' });
             const winner = this.ranksEntries()[0];
             if (winner) this.emit({ kind: 'voice', text: t.voice.winner(this.slotInfo(winner).names) });
           } else {

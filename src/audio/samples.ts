@@ -1,5 +1,5 @@
 // Recorded sounds that ship with the game (no internet needed): one ready-mixed file per objective
-// transition. Each file is built from CC0 recordings and timed to its animation; see
+// transition, timed to its animation, plus three real crowd cheers (small, big and Team cup). See
 // src/assets/sfx/CREDITS.md for every source and its licence. They load once, as soon as sound is
 // allowed (the first key press), and if one is not ready the synthesised version plays instead.
 import { audio } from './mixer';
@@ -8,9 +8,12 @@ import snow from '../assets/sfx/transition-snow.ogg';
 import gift from '../assets/sfx/transition-gift.ogg';
 import stripes from '../assets/sfx/transition-stripes.ogg';
 import final from '../assets/sfx/transition-final.ogg';
+import cheer from '../assets/sfx/cheer.ogg';
+import cheerBig from '../assets/sfx/cheer-big.ogg';
+import cheerCup from '../assets/sfx/cheer-cup.ogg';
 
-export type SampleName = 'sleigh' | 'snow' | 'gift' | 'stripes' | 'final';
-const URLS: Record<SampleName, string> = { sleigh, snow, gift, stripes, final };
+export type SampleName = 'sleigh' | 'snow' | 'gift' | 'stripes' | 'final' | 'cheer' | 'cheerBig' | 'cheerCup';
+const URLS: Record<SampleName, string> = { sleigh, snow, gift, stripes, final, cheer, cheerBig, cheerCup };
 
 const buffers = new Map<SampleName, AudioBuffer>();
 let loading = false;
@@ -29,16 +32,18 @@ export function loadSamples() {
   }
 }
 
-/** Play a sample now. False when it is not loaded (yet), so the caller can fall back. */
-export function playSample(name: SampleName): boolean {
+/**
+ * Play a sample now. False when it is not loaded (yet), so the caller can fall back.
+ * bus 'stinger' (transitions) is never turned down; 'sfx' (cheers) ducks under the voice, so a
+ * winner's name is heard over the crowd and the crowd swells back up after it.
+ */
+export function playSample(name: SampleName, bus: 'stinger' | 'sfx' = 'stinger'): boolean {
   const a = audio();
   const buf = buffers.get(name);
   if (!a || !buf) return false;
   const src = a.ctx.createBufferSource();
   src.buffer = buf;
-  // Straight to the main output, not the sound-effects bus: transitions are the big moment and
-  // should not be turned down while the voice speaks.
-  src.connect(a.stinger);
+  src.connect(bus === 'sfx' ? a.sfx : a.stinger);
   src.start(a.ctx.currentTime + 0.01);
   return true;
 }
