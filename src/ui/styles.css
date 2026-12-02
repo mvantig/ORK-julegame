@@ -364,7 +364,7 @@ button, select, input { font: inherit; }
 .lanes.layout-row .tuner-hint { font-size: 3.4vh; }
 
 /* ---------- Milestone 3: settings with session builder ---------- */
-.settings-screen { --u: min(1vh, 0.6vw); justify-content: flex-start; padding-top: calc(3 * var(--u)); gap: calc(2 * var(--u)); }
+.settings-screen { --u: calc(min(1vh, 0.6vw) * var(--fit, 1)); justify-content: flex-start; padding-top: calc(3 * var(--u)); gap: calc(2 * var(--u)); }
 .settings-screen .heading { font-size: calc(5 * var(--u)); }
 .settings-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: calc(3 * var(--u)); width: 100%; max-width: calc(170 * var(--u)); padding: 0 calc(3 * var(--u)); }
 .settings-screen .settings { font-size: calc(2.3 * var(--u)); gap: calc(1.1 * var(--u)) calc(2 * var(--u)); max-width: none; }
@@ -751,3 +751,29 @@ button.avatar:hover { transform: scale(1.08) rotate(-4deg); }
 .screen.live.with-field .lanes.layout-compact .lane-badge { display: none; }
 .qf-elf.small { width: 7.5vh; height: 7.5vh; }
 .screen.live.with-field .qf-derby.many { height: 36vh; }
+
+/* ---------- Lobby: connecting ergs (one big state per tile, nothing overlaps) ---------- */
+.tile { overflow: hidden; isolation: isolate; }
+.tile-badges { display: flex; align-items: center; justify-content: space-between; gap: 1vh; flex-wrap: wrap; }
+.tile-badges .drag { margin: 0; }
+.tile-status { overflow: hidden; justify-content: safe center; gap: 0.8vh; }
+.state-big { font-size: 3.6vh; font-weight: 900; line-height: 1.1; }
+.tile-status .btn.big { font-size: 2.8vh; padding: 1.1vh 2.6vh; }
+.tile-status .tile-hint { font-size: 2vh; max-width: 90%; }
+.tile-error { font-size: 2.2vh; font-weight: 800; color: #ff8a95; }
+.tile.state-disconnected { border-style: dashed; }
+.tile.state-connecting { border-color: var(--close); }
+.tile.state-connecting .state-big { color: var(--close); animation: blink 1s ease-in-out infinite; }
+.tile.state-lost { border-color: #ff6b78; animation: lost-pulse 1.2s ease-in-out infinite; }
+.tile.state-lost .state-big { color: #ff8a95; }
+.tile.state-joining .state-big { color: var(--snow); }
+@keyframes blink { 50% { opacity: 0.45; } }
+@keyframes lost-pulse { 50% { box-shadow: 0 0 3vh rgba(255, 107, 120, 0.6); } }
+/* Every stroke lights the whole tile in the rower's colour for a moment. */
+.tile-beat { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--c); pointer-events: none; animation: tile-beat 600ms ease-out forwards; }
+@keyframes tile-beat { 0% { opacity: 0.55; } 100% { opacity: 0; } }
+.tiles.layout-compact .state-big { font-size: 2.6vh; }
+.tiles.layout-compact .tile-status .tile-hint { font-size: 1.6vh; }
+.tiles.layout-compact .tile-status .btn.big { font-size: 2vh; padding: 0.7vh 1.6vh; }
+.state-sub { font-size: 2.6vh; font-weight: 800; color: #ff8a95; }
+.tiles.layout-compact .state-sub { font-size: 1.9vh; }

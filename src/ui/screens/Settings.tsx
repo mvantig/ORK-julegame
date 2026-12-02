@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { config } from '../../config';
 import type { GameMachine, Settings as S } from '../../game/machine';
 import { MODE_ICON, objective, OBJECTIVES } from '../../game/rounds';
@@ -33,6 +33,20 @@ export function Settings({ game, onChange }: Props) {
   const Opt = <K extends keyof S>({ k, v, label }: { k: K; v: S[K]; label: string }) => (
     <button className={`btn ${s[k] === v ? 'active' : ''}`} onClick={() => set({ [k]: v } as Partial<S>)}>{label}</button>
   );
+  // Shrink everything a little until the three questions and the switches fit without scrolling,
+  // so nothing hides under the start button on a smaller or squarer laptop screen.
+  const mainRef = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(1);
+  useLayoutEffect(() => {
+    const el = mainRef.current;
+    if (!el || more) return;
+    if (el.scrollHeight > el.clientHeight + 1 && fit > 0.6) setFit((f) => Math.max(0.6, f * 0.94));
+  });
+  useLayoutEffect(() => {
+    const reset = () => setFit(1);
+    window.addEventListener('resize', reset);
+    return () => window.removeEventListener('resize', reset);
+  }, []);
   const voices = listVoices();
   const plan = game.preparePlan();
   const secs = (planSeconds(plan, s.objectiveLength, game.gameMinutes) - (s.warmup ? 0 : warmupS(game.gameMinutes))) / (game.fast ? config.fastFactor : 1);
@@ -42,10 +56,10 @@ export function Settings({ game, onChange }: Props) {
     set({ pool: s.pool.includes(id) ? s.pool.filter((x) => x !== id) : [...s.pool, id] });
 
   return (
-    <div className="screen settings-screen">
+    <div className="screen settings-screen" style={more || fit === 1 ? undefined : { ['--fit' as string]: fit }}>
       <h1 className="heading">{t.settings.heading}</h1>
       <div className="settings-cols">
-        <div className="settings-main">
+        <div className="settings-main" ref={mainRef}>
         <div className="quick">
           <div className="quick-q">{t.settings.quick.kind}</div>
           <div className="kind-cards">

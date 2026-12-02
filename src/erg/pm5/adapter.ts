@@ -40,8 +40,14 @@ export class Pm5BleAdapter implements ErgAdapter {
   /** Raw packet listeners (used by the recorder). */
   rawListeners: ((p: { c: string; hex: string; t: number }) => void)[] = [];
   onStatusChange: () => void = () => {};
+  /** Asks the manager whether another tile already uses this PM5 (returns that tile, or null). */
+  takenBy: (deviceId: string) => Slot | null = () => null;
 
   private device: BluetoothDevice | null = null;
+  /** The browser's id for the picked PM5 (stays the same while the page is open). */
+  get deviceId(): string | null {
+    return this.device?.id ?? null;
+  }
   private sampleCbs: ((s: ErgSample) => void)[] = [];
   private strokeCbs: ((e: StrokeEvent) => void)[] = [];
   private chars: { ch: BluetoothRemoteGATTCharacteristic; fn: () => void }[] = [];
@@ -75,12 +81,21 @@ export class Pm5BleAdapter implements ErgAdapter {
   async connect(): Promise<void> {
     if (!navigator.bluetooth) throw new Error('This browser has no Bluetooth. Use Chrome or Edge.');
     this.error = '';
+    const before = this.status;
     this.setStatus('connecting');
     try {
       const device = await navigator.bluetooth.requestDevice({
         filters: [{ namePrefix: 'PM5' }, { services: [PM5.DISCOVERY_SERVICE] }],
         optionalServices: [PM5.DEVICE_INFO_SERVICE, PM5.CONTROL_SERVICE, PM5.ROWING_SERVICE],
       });
+      // Picked a PM5 that another tile already uses: say so instead of stealing its connection.
+      const other = this.takenBy(device.id);
+      if (other !== null) {
+        const err = new Error(`already on erg ${other}`);
+        err.name = 'TakenError';
+        (err as Error & { slot?: Slot }).slot = other;
+        throw err;
+      }
       if (this.device && this.device !== device) this.releaseDevice(); // picked a different PM5: let the old one go
       if (this.device !== device) {
         this.device = device;
@@ -90,8 +105,10 @@ export class Pm5BleAdapter implements ErgAdapter {
       await this.setup();
     } catch (e) {
       this.error = (e as Error).message ?? String(e);
-      // The coach pressed Cancel in the chooser: just go back to "not connected".
-      this.setStatus(this.device ? 'lost' : 'disconnected');
+      // Cancel in the chooser, or a PM5 that is already on another tile: nothing changed here.
+      const name = (e as Error)?.name;
+      if ((name === 'NotFoundError' || name === 'TakenError') && before === 'connected' && this.device?.gatt?.connected) this.setStatus('connected');
+      else this.setStatus(this.device ? 'lost' : 'disconnected');
       throw e;
     }
   }

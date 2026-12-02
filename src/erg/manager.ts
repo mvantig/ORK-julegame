@@ -46,6 +46,7 @@ export class ErgManager {
       } else if (info.mode === 'pm5') {
         // Created but not connected: connecting needs a click (see connectPm5).
         const pm = new Pm5BleAdapter(slot, this.sampleRate, this.pm5Rate);
+        pm.takenBy = (id) => SLOTS.find((o) => o !== slot && this.pm5(o)?.deviceId === id && this.pm5(o)?.status !== 'disconnected') ?? null;
         pm.rawListeners.push((p) => {
           if (this.recordingSlot === slot) this.recorder.add(p);
         });
