@@ -10,7 +10,13 @@ import { createRound, objective, OBJECTIVES, type ObjectiveEntry } from './round
 import type { ObjectiveLength, ScoreMode } from './types';
 
 export type PlanItem =
-  | { kind: 'objective'; id: string; groups?: Slot[][]; leaderboard: boolean }
+  | {
+      kind: 'objective'; id: string; groups?: Slot[][]; leaderboard: boolean;
+      /** Own length from a built session (otherwise the game's event length). */
+      length?: ObjectiveLength;
+      /** The event that was picked, when too few ergs meant playing its solo version instead. */
+      swappedFrom?: string;
+    }
   | { kind: 'sleigh' };
 
 /** Ready-made 10-minute sessions (7 objectives and one Sleigh break each). */
@@ -31,6 +37,18 @@ const SOLO_FALLBACK: Record<string, string> = {
   pauseDrill: 'ghostRhythm',
 };
 
+const LENGTHS: ObjectiveLength[] = ['short', 'normal', 'long'];
+
+/**
+ * One entry of a built session: an event id, optionally with its own length ("hitTheRate:long"),
+ * or 'sleigh'. Plain ids (older saved sessions) use the game's event length.
+ */
+export function parseItem(item: string): { id: string; length?: ObjectiveLength } {
+  const [id, len] = item.split(':');
+  return LENGTHS.includes(len as ObjectiveLength) ? { id, length: len as ObjectiveLength } : { id };
+}
+export const itemKey = (id: string, length?: ObjectiveLength) => (length && id !== 'sleigh' ? `${id}:${length}` : id);
+
 export const isShortGame = (minutes: number) => minutes <= 10;
 export const warmupS = (minutes: number) => (isShortGame(minutes) ? config.timing.warmupShortS : config.timing.warmupLongS);
 export const leaderboardS = (minutes: number) => (isShortGame(minutes) ? config.timing.leaderboardShortS : config.timing.leaderboardS);
@@ -44,14 +62,14 @@ export function objectiveBlockS(id: string, length: ObjectiveLength, showLeaderb
 /** Total seconds of a playlist, from the warm-up to the end of the podium. */
 export function planSeconds(items: PlanItem[], length: ObjectiveLength, minutes: number): number {
   let s = warmupS(minutes) + config.timing.podiumS;
-  for (const it of items) s += it.kind === 'sleigh' ? config.timing.sleighS : objectiveBlockS(it.id, length, it.leaderboard, minutes);
+  for (const it of items) s += it.kind === 'sleigh' ? config.timing.sleighS : objectiveBlockS(it.id, it.length ?? length, it.leaderboard, minutes);
   return s;
 }
 
 const usable = (e: ObjectiveEntry, players: number) => players >= e.minPlayers;
 
 /** Swap objectives that need more players for their solo version. */
-function fitToPlayers(id: string, players: number): string {
+export function fitToPlayers(id: string, players: number): string {
   let cur = id;
   for (let i = 0; i < 3; i++) {
     const e = objective(cur);
@@ -130,7 +148,12 @@ function setLeaderboards(items: PlanItem[], minutes: number): PlanItem[] {
 /** A fixed list ("My session" or a ready-made one): check it fits the players, set leaderboards and groups. */
 export function planFixed(list: string[], opts: { players: Slot[]; minutes: number; rng: () => number }): PlanItem[] {
   const items: PlanItem[] = list
-    .map((id): PlanItem => (id === 'sleigh' ? { kind: 'sleigh' } : { kind: 'objective', id: fitToPlayers(id, opts.players.length), leaderboard: true }))
+    .map((entry): PlanItem => {
+      const { id, length } = parseItem(entry);
+      if (id === 'sleigh') return { kind: 'sleigh' };
+      const played = fitToPlayers(id, opts.players.length);
+      return { kind: 'objective', id: played, leaderboard: true, ...(length ? { length } : {}), ...(played !== id ? { swappedFrom: id } : {}) };
+    })
     // No break at the very start or end, and never two in a row.
     .filter((it, i, a) => it.kind === 'objective' || (i > 0 && i < a.length - 1 && a[i - 1].kind !== 'sleigh'));
   return assignGroups(setLeaderboards(items, opts.minutes), opts.players, opts.rng);

@@ -47,7 +47,7 @@ export interface PlayerSlot {
   rower: number;
 }
 
-/** A saved "My session": a named list of objective ids and 'sleigh'. */
+/** A saved "My session": a named list of event ids (optionally "id:short|normal|long") and 'sleigh'. */
 export interface SavedSession {
   name: string;
   items: string[];
@@ -66,6 +66,8 @@ export interface Settings {
   /** The list being built in "My session". */
   myItems: string[];
   mySessions: SavedSession[];
+  /** The saved session that myItems came from ('' = a new one not saved yet). */
+  myName: string;
   /** Warm-up at the start (measures everyone's normal stroke). */
   warmup: boolean;
   /** Team cup: one shared cup on screen that fills while rowers are on target. */
@@ -90,7 +92,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   gameMinutes: config.gameMinutes.default, objectiveLength: 'normal', order: 'random', sleighEvery: config.sleighEvery,
-  pool: OBJECTIVES.map((o) => o.id), myItems: [], mySessions: [], warmup: true, teamCup: true, finalDouble: true,
+  pool: OBJECTIVES.map((o) => o.id), myItems: [], mySessions: [], myName: '', warmup: true, teamCup: true, finalDouble: true,
   difficulty: 'normal', voiceOn: true, musicOn: true, room: 'boathouse',
   voiceName: '', latencyMs: 200, layout: 'grid', ergCount: 1, pm5SampleRate: '500ms', rateSource: 'pm5',
 };
@@ -172,6 +174,8 @@ export class GameMachine {
   playlist: PlanItem[] = [];
   roundIndex = -1;            // index into playlist (objectives and Sleigh breaks)
   round: RoundType | null = null;
+  /** Length of the event being played (a built session can give each event its own). */
+  roundLength: ObjectiveLength = 'normal';
   roundDurationS = 0;
   totals: Record<number, number> = {};
   streaks: Record<number, number> = {};
@@ -288,7 +292,7 @@ export class GameMachine {
   /** The personal best of whoever rows on this slot, for the current objective (undefined = none yet). */
   bestNow(slot: Slot): number | undefined {
     if (!this.round) return undefined;
-    return this.bests[objectiveBestKey(this.rowerName(slot), this.round.id, this.settings.objectiveLength, this.settings.difficulty)];
+    return this.bests[objectiveBestKey(this.rowerName(slot), this.round.id, this.roundLength, this.settings.difficulty)];
   }
 
   get isLastObjective(): boolean {
@@ -617,7 +621,8 @@ export class GameMachine {
       this.round = null;
       return this.go('sleigh');
     }
-    this.round = createRound(item.id, this.settings.objectiveLength);
+    this.roundLength = item.length ?? this.settings.objectiveLength;
+    this.round = createRound(item.id, this.roundLength);
     this.roundDurationS = this.round.durationS / (this.fast ? config.fastFactor : 1);
     this.go('intro');
   }
@@ -653,7 +658,7 @@ export class GameMachine {
     for (const s of this.activeSlots) {
       const r = result.perSlot[s];
       if (!r) continue;
-      const key = objectiveBestKey(this.rowerName(s), this.round.id, this.settings.objectiveLength, this.settings.difficulty);
+      const key = objectiveBestKey(this.rowerName(s), this.round.id, this.roundLength, this.settings.difficulty);
       bests[s] = checkBest(this.bests, key, r.points);
     }
     // The bonus round: the objective's points count double (shown doubled on the result screen too).
