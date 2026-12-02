@@ -777,3 +777,31 @@ button.avatar:hover { transform: scale(1.08) rotate(-4deg); }
 .tiles.layout-compact .tile-status .btn.big { font-size: 2vh; padding: 0.7vh 1.6vh; }
 .state-sub { font-size: 2.6vh; font-weight: 800; color: #ff8a95; }
 .tiles.layout-compact .state-sub { font-size: 1.9vh; }
+
+/* ---------- Rowing in sync: rainbow background ---------- */
+.screen.live { isolation: isolate; }
+.rainbow { position: fixed; inset: 0; z-index: -1; pointer-events: none; animation: rainbow-in 600ms ease-out; }
+.rainbow::before {
+  content: ''; position: absolute; inset: -20%;
+  background: conic-gradient(from 0deg, #ff3b5c, #ff9f1c, #ffe14d, #3ddc84, #3ab0ff, #8a5cff, #ff4fd8, #ff3b5c);
+  opacity: 0.32; filter: blur(6vh); animation: rainbow-spin 8s linear infinite;
+}
+/* One bright flash of the whole rainbow on every shared catch. */
+.rainbow-pulse {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 55%, rgba(255, 255, 255, 0.35), transparent 65%),
+    linear-gradient(90deg, #ff3b5c, #ff9f1c, #ffe14d, #3ddc84, #3ab0ff, #8a5cff, #ff4fd8);
+  opacity: 0; animation: rainbow-pulse 900ms ease-out;
+}
+.rainbow-tag {
+  position: fixed; left: 50%; bottom: 1.2vh; transform: translateX(-50%); animation: tag-pop 300ms ease-out;
+  font-size: 3.6vh; font-weight: 900; letter-spacing: 0.05em; padding: 0.4vh 2.4vh; border-radius: 99vh;
+  color: var(--ork-night); background: linear-gradient(90deg, #ff9f1c, #ffe14d, #3ddc84, #3ab0ff, #ff4fd8);
+  box-shadow: 0 0 3vh rgba(255, 255, 255, 0.4); z-index: 5;
+}
+.screen.live.rowing-sync .lane { box-shadow: 0 0 2.5vh rgba(255, 255, 255, 0.35); }
+@keyframes tag-pop { 0% { transform: translateX(-50%) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
+@keyframes rainbow-spin { to { transform: rotate(360deg); } }
+@keyframes rainbow-pulse { 0% { opacity: 0.45; } 100% { opacity: 0; } }
+@keyframes rainbow-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rainbow::before { animation: none; } }

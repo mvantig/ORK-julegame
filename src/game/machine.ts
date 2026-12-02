@@ -7,6 +7,7 @@
 // presses through press(key). Sounds and voice calls go out as "effects" that the browser layer
 // plays (drainEffects). This makes the whole game testable without a browser.
 
+import { StrokeSync } from './strokeSync';
 import { config } from '../config';
 import type { ErgSample, Intent, Slot, StrokeEvent } from '../erg/types';
 import { MAX_ERGS, SLOTS } from '../erg/types';
@@ -139,6 +140,11 @@ export class GameMachine {
   private lastTickSecond = 0;
   /** Everyone on target at once (2 or more players): the screen celebrates. */
   inSync = false;
+  /** Everyone catching together, stroke after stroke (the rainbow background). */
+  strokeSync = new StrokeSync();
+  get rowingInSync(): boolean {
+    return this.phase === 'live' && !this.paused && this.strokeSync.active(this.now);
+  }
   private lastSyncSound = -Infinity;
   /** Team cup: how full it is now (0 to 1), how many times it filled this game, and the "full!" moment. */
   cup = 0;
@@ -337,6 +343,7 @@ export class GameMachine {
   }
 
   private go(phase: Phase) {
+    if (phase === 'live' || this.phase === 'live') this.strokeSync.reset();
     this.phase = phase;
     this.phaseStartMs = this.now;
     this.onEnter(phase);
@@ -418,6 +425,7 @@ export class GameMachine {
     if (this.phase === 'live' && this.round && !this.paused) {
       const shift = this.livePausedMs;
       this.round.onStroke(shift ? { ...e, t: e.t - shift, catchT: e.catchT !== undefined ? e.catchT - shift : undefined } : e);
+      this.strokeSync.stroke(e, this.activeSlots.filter((s) => this.online[s]));
     }
   }
 
@@ -680,6 +688,7 @@ export class GameMachine {
    */
   private liveSounds() {
     if (!this.round) return;
+    this.strokeSync.tick(this.now);
     const call = this.round.call();
     if (call !== this.lockedCall) {
       this.lockedCall = call;

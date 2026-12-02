@@ -108,6 +108,10 @@ export const config = {
   joinStrokes: 3,
   /** Team cup: seconds of everyone on target to fill it once (half the crew on target: twice as long). */
   teamCupFillS: 45,
+  // Rowing in sync (rainbow background): all catches within this window, this many strokes in a row.
+  syncWindowMs: 250,
+  syncStrokes: 3,
+  syncHoldMs: 4000,     // the rainbow fades if no shared stroke comes for this long
   /** Rounds are this many times shorter with ?fast=1. */
   fastFactor: 3,
 };

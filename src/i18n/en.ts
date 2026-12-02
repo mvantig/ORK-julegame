@@ -502,6 +502,7 @@ export const en = {
     podium: (n: number) => (n === 1 ? '🏆 Together you filled the team cup once' : `🏆 Together you filled the team cup ${n} times`),
   },
   sync: {
+    rowing: (n: number) => `IN SYNC ×${n}`,
     crew: 'CREW IN SYNC!',
     all: 'ALL ON TARGET!',
   },
