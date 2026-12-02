@@ -777,3 +777,4 @@ button.avatar:hover { transform: scale(1.08) rotate(-4deg); }
 .tiles.layout-compact .tile-status .btn.big { font-size: 2vh; padding: 0.7vh 1.6vh; }
 .state-sub { font-size: 2.6vh; font-weight: 800; color: #ff8a95; }
 .tiles.layout-compact .state-sub { font-size: 1.9vh; }
+.qf-elf-count { position: absolute; left: -1vh; bottom: -1vh; padding: 0 0.6vh; border-radius: 99vh; background: var(--gold); color: var(--ork-night); font-weight: 900; font-size: 2.2vh; line-height: 3vh; white-space: nowrap; }

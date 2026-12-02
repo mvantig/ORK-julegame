@@ -176,7 +176,7 @@ export function createCookieDash(opts: Partial<RoundOptions> = {}): RoundType {
         kind: 'cookies',
         elves: ctx.slots.map((s) => {
           const m = munch[s];
-          return { slot: s, h: height[s], munch: m && nowMs - m.t < 700 ? m.kind : null };
+          return { slot: s, h: height[s], munch: m && nowMs - m.t < 700 ? m.kind : null, cookies: eaten[s] ?? 0 };
         }),
         items: shown,
       };

@@ -103,7 +103,7 @@ export type RoundVisual =
   | { kind: 'throw'; level: string; throws: { slot: Slot; x: number; y: number; ring: number; id: number }[] }
   /** Elf Cookie Dash: each elf's height (0 low, 1 mid, 2 high) and the cookies and coal coming
    *  (x = 1 far right, 0 = at the elves). */
-  | { kind: 'cookies'; elves: { slot: Slot; h: number; munch: 'cookie' | 'coal' | null }[]; items: { id: number; x: number; h: number; coal: boolean }[] }
+  | { kind: 'cookies'; elves: { slot: Slot; h: number; munch: 'cookie' | 'coal' | null; cookies: number }[]; items: { id: number; x: number; h: number; coal: boolean }[] }
 
 export interface SlotRoundResult {
   points: number;          // final points for this round (incl. participation and team share, excl. streak)
