@@ -177,16 +177,16 @@ export function Lobby({ game, ergs, onChange }: Props) {
                       : { mode: 'bot' })
                   }
                 >
-                  🤖 {t.lobby.bot}{p.mode === 'bot' ? `: ${t.lobby.botKinds[p.botKind]} ↻` : ''}
+                  <span className="btn-ico">🤖 </span>{p.mode === 'bot' ? <><span className="btn-pre">{t.lobby.bot}: </span>{t.lobby.botKinds[p.botKind]} ↻</> : t.lobby.bot}
                 </button>
-                <button className={`btn ${p.mode === 'manual' ? 'active' : ''}`} onClick={() => mode('manual')}>🎮 {t.lobby.manual}</button>
+                <button className={`btn ${p.mode === 'manual' ? 'active' : ''}`} onClick={() => mode('manual')}><span className="btn-ico">🎮 </span>{t.lobby.manual}</button>
                 <button
                   className={`btn ${p.mode === 'pm5' ? 'active' : ''}`}
                   disabled={!bt}
                   title={bt ? t.lobby.pm5Hint : t.lobby.noBluetooth}
                   onClick={() => connect(slot)}
                 >
-                  🚣 {t.lobby.connectErg}
+                  <span className="btn-ico">🚣 </span>{t.lobby.connectErg}
                 </button>
               </div>
             </div>

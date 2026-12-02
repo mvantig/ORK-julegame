@@ -6,7 +6,7 @@ import { ErgManager } from '../erg/manager';
 import { SLOTS, type Slot } from '../erg/types';
 import { GameMachine } from '../game/machine';
 import type { Effect } from '../game/types';
-import { setMusicLevel, volumes } from '../audio/mixer';
+import { setMusicLevel, setRoom, volumes } from '../audio/mixer';
 import { playSfx, startJingle, stopJingle } from '../audio/sfx';
 import { loadSamples } from '../audio/samples';
 import { startBeat, stopBeat } from '../audio/beat';
@@ -59,6 +59,7 @@ export function App() {
     ergs.sync();
     save(game);
     setVoice(game.settings.voiceName);
+    setRoom(game.settings.room);
     redraw();
   };
 
@@ -149,6 +150,7 @@ export function App() {
   // ---- The game loop: 10 times a second ----
   useEffect(() => {
     setVoice(game.settings.voiceName);
+    setRoom(game.settings.room);
     const id = window.setInterval(() => {
       const now = performance.now();
       ergs.setRateSource(game.ergRateSource); // Micro Mayhem: no waiting for the PM5's rate

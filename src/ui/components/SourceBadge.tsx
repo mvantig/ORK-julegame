@@ -15,6 +15,16 @@ export function slotSource(game: GameMachine, ergs: ErgManager, slot: Slot) {
     const light: Light = st === 'connected' ? 'green' : st === 'connecting' ? 'amber' : 'red';
     return { icon: '🚣', kind: t.source.real, detail: pm && pm.label !== 'PM5' ? pm.label : '', light, status: t.status[st] };
   }
+  return slotSourceOther(game, slot);
+}
+
+/** Just the serial of a PM5 name ("PM5 431449874 Row" → "431449874"): the part that tells ergs apart. */
+export function pm5Serial(label: string): string {
+  return label.replace(/^PM5\s*/i, '').replace(/\s*Row$/i, '') || label;
+}
+
+function slotSourceOther(game: GameMachine, slot: Slot) {
+  const p = game.slotInfo(slot);
   if (p.mode === 'bot') return { icon: '🤖', kind: t.source.bot, detail: t.lobby.botKinds[p.botKind], light: 'green' as Light, status: t.status.connected };
   if (p.mode === 'manual') return { icon: '🎮', kind: t.source.manual, detail: t.source.manualDetail, light: 'green' as Light, status: t.status.connected };
   return { icon: '⚪', kind: t.source.empty, detail: '', light: 'grey' as Light, status: '' };
@@ -28,8 +38,9 @@ export function SourceBadge({ game, ergs, slot }: { game: GameMachine; ergs: Erg
       <span className="light" aria-hidden />
       <span className="source-icon">{s.icon}</span>
       <span className="source-kind">{s.kind}</span>
-      {s.detail && <span className="source-detail">{s.detail}</span>}
-      {s.status && <span className="source-status">{s.status}</span>}
+      {s.detail && <span className="source-detail">{game.slotInfo(slot).mode === 'pm5' ? pm5Serial(s.detail) : s.detail}</span>}
+      {/* The green light already says "connected": words only when something needs attention. */}
+      {s.status && s.light !== 'green' && <span className="source-status">{s.status}</span>}
     </div>
   );
 }

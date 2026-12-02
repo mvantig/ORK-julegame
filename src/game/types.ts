@@ -10,7 +10,7 @@ export type Effect =
   | { kind: 'music'; level: 'normal' | 'duck' | 'loud' | 'off' };
 
 export type SfxName =
-  | 'pop' | 'beep' | 'go' | 'bells' | 'whoosh' | 'drumroll' | 'fanfare' | 'cheer' | 'tick' | 'chime' | 'whistle' | 'sync'
+  | 'pop' | 'beep' | 'go' | 'bells' | 'whoosh' | 'drumroll' | 'fanfare' | 'cheer' | 'cheerBig' | 'cheerCup' | 'tick' | 'chime' | 'whistle' | 'sync'
   // One sound per objective transition, timed to its animation (styles.css, "Transitions").
   | 'trSleigh' | 'trSnow' | 'trGift' | 'trStripes' | 'trFinal';
 

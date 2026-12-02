@@ -70,6 +70,9 @@ Working now:
 - **Bonus round** (on by default, "Last event ×2?" in Game settings): the last event counts
   double. The card, the live screen and the result screen all say so. Personal bests are judged on
   the normal points.
+- **Rowing in sync**: when every rower's catch lands within a quarter of a second of the others, 3 strokes
+  in a row, a rainbow glows behind the lanes, flashes on every shared catch and shows "🌈 IN SYNC ×5".
+  It fades when someone is late or the room stops for 4 seconds. Needs 2 or more rowers; gives no points.
 - **Power glow**: each lane glows in its rower's colour, brighter the harder they pull compared with
   their own warm-up power. The leader (in games with more than one rower) gets a golden glow and a
   gold shimmer sweeping across their lane.
