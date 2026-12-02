@@ -29,7 +29,9 @@ Working now:
   **Reindeer Derby** (sleighs race in lanes, speed = your speed vs your warm-up; beat Rudolph's pace
   sleigh), **Snowball Throw** (every stroke throws a snowball at a target; pull the called Soft / Normal /
   Big power to hit the bullseye) and **Elf Cookie Dash** (pull harder to jump your elf higher; eat the
-  cookies, dodge the coal). Ready-made session **Arcade Night**; a random mix never plays two quick games
+  cookies, dodge the coal). Each lane shows the rower's own **target split** (from their warm-up; without
+  one, from their first 3 strokes of the event) and each stroke's own split, worked out from that stroke's
+  power so it reacts at once. Ready-made session **Arcade Night**; a random mix never plays two quick games
   in a row.
 - **New in step 4: Micro Mayhem**. The cox shouts one word (LONG, SLIDE, QUICK, PUNCH, LIGHT, FULL,
   UP TWO, DOWN TWO, GLIDE, PAUSE, TWINS, SNOWBALL) and everyone has a few strokes to do it before

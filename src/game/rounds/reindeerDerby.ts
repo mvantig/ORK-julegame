@@ -4,6 +4,9 @@
 // 30% faster sleigh. Rudolph's pace sleigh reaches the flag exactly on the whistle: beat him!
 // Points: up to 500 for how far you got + up to 500 for your place (1st = 500, last = 0;
 // rowing alone: 500 for beating Rudolph).
+// Speed comes from each stroke's own power (as a split), not the monitor's smoothed split, so it reacts
+// at once. Each lane shows YOUR target split: "Beat 2:04" for a 2:10 warm-up (5% faster boat speed).
+// No warm-up: your first 3 strokes of the event set your normal; until then your sleigh goes at speed 1.
 
 import type { Slot, StrokeEvent } from '../../erg/types';
 import { config } from '../../config';
@@ -11,7 +14,8 @@ import { t } from '../../i18n';
 import { withParticipation } from '../scoring';
 import { tunerHint } from '../gauge';
 import type { Gauge, LaneView, RoundContext, RoundOptions, RoundResult, RoundType } from '../types';
-import { isFresh, lengthS, progressOf } from './common';
+import { isFresh, lengthS, ownPower, splitLabel, progressOf } from './common';
+import { formatSplit, splitFromWatts } from '../../erg/physics';
 
 /** Sleigh speed (1 = your warm-up speed) from a stroke's split and your warm-up split. */
 export function sleighSpeed(paceS500: number, baseSplitS500: number): number {
@@ -45,9 +49,15 @@ export function createReindeerDerby(opts: Partial<RoundOptions> = {}): RoundType
   const last: Record<number, StrokeEvent | undefined> = {};
 
   const course = () => ctx.durationS * cfg.course;
+  let own: ReturnType<typeof ownPower>;
+  /** Sleigh speed for a stroke: its own split against your normal split (speed 1 until we know it). */
+  const strokeSpeed = (slot: Slot, e: StrokeEvent) => {
+    const base = own.get(slot);
+    return base ? sleighSpeed(splitFromWatts(e.powerW), splitFromWatts(base)) : 1;
+  };
   const speedOf = (slot: Slot, now: number) => {
     const e = last[slot];
-    return isFresh(e, now) ? sleighSpeed(e.paceS500, ctx.baselines[slot].splitS500) : 0;
+    return isFresh(e, now) ? strokeSpeed(slot, e) : 0;
   };
   const places = () => derbyPlaces(ctx.slots.map((s) => ({ slot: s, dist: dist[s], finishedAt: finishedAt[s] })));
   const rudolph = () => course() * progressOf(ctx, nowMs);
@@ -61,8 +71,12 @@ export function createReindeerDerby(opts: Partial<RoundOptions> = {}): RoundType
     Math.round(500 * Math.min(1, dist[slot] / course()) + 500 * placeShare(slot, place) * grow);
   const gaugeFor = (slot: Slot): Gauge => {
     const e = last[slot];
-    const pct = isFresh(e, nowMs) && e.paceS500 > 0 ? Math.round((ctx.baselines[slot].splitS500 / e.paceS500) * 100) : undefined;
-    return { kind: 'pressure', value: pct, target: cfg.beatPct, tolerance: 0, closeBand: 4, span: 15, atLeast: true, label: `${cfg.beatPct}%` };
+    const base = own.get(slot);
+    if (!base) return { kind: 'split', value: undefined, target: 120, tolerance: 1, closeBand: 1, span: 10, label: t.quick.finding };
+    // "Beat" = beatPct of your normal boat speed, as a split.
+    const target = splitFromWatts(base) / (cfg.beatPct / 100);
+    const value = isFresh(e, nowMs) ? splitFromWatts(e.powerW) : undefined;
+    return { kind: 'split', value, target, tolerance: 0, closeBand: 2.5, span: 8, atLeast: true, label: t.quick.beat(splitLabel(target)) };
   };
   const sprinting = () => !!ctx && nowMs >= ctx.startMs + (ctx.durationS - cfg.sprintS * ctx.timeScale) * 1000;
 
@@ -78,6 +92,7 @@ export function createReindeerDerby(opts: Partial<RoundOptions> = {}): RoundType
       ctx = c;
       nowMs = lastTick = c.startMs;
       sprintCalled = false;
+      own = ownPower(c);
       for (const s of c.slots) {
         dist[s] = 0;
         finishedAt[s] = null;
@@ -90,7 +105,8 @@ export function createReindeerDerby(opts: Partial<RoundOptions> = {}): RoundType
       if (!fast[e.slot]) return;
       last[e.slot] = e;
       if (e.t < ctx.startMs) return;
-      fast[e.slot].push(sleighSpeed(e.paceS500, ctx.baselines[e.slot].splitS500) >= 1);
+      own.add(e.slot, e.powerW);
+      fast[e.slot].push(strokeSpeed(e.slot, e) >= 1);
     },
 
     onTick(now) {
