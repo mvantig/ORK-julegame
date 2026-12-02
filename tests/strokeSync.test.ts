@@ -26,8 +26,8 @@ describe('stroke sync', () => {
     for (let k = 0; k < 3; k++) { s.stroke(st(1, k * 2500), rowers); s.stroke(st(2, k * 2500 + 50), rowers); }
     expect(s.count).toBe(3);
     s.stroke(st(1, 7500), rowers);
-    s.tick(7500 + 500);
-    s.stroke(st(2, 7500 + 600), rowers);
+    s.stroke(st(2, 7500 + 600), rowers); // 600 ms late: no shared stroke
+    s.tick(7500 + 1300);                 // and the shared stroke never completes
     expect(s.count).toBe(0);
   });
   it('does nothing for one rower, and fades when the room stops', () => {
@@ -38,5 +38,25 @@ describe('stroke sync', () => {
     expect(s.active(5000 + 3000)).toBe(true);
     s.tick(5000 + 4500);
     expect(s.active(5000 + 4500)).toBe(false);
+  });
+});
+
+describe('stroke sync with real PM5 timing', () => {
+  const pm = (slot: number, catchT: number, arrives: number) => ({ slot, t: arrives, catchT }) as unknown as StrokeEvent;
+  it('counts catches that arrive 900 ms late, with a tick between rowers', () => {
+    const s = new StrokeSync();
+    for (let k = 0; k < 3; k++) {
+      const c = 1000 + k * 2700;
+      s.stroke(pm(1, c, c + 900), [1, 2]);
+      s.tick(c + 1000);
+      s.stroke(pm(2, c + 100, c + 1050), [1, 2]);
+    }
+    expect(s.count).toBe(3);
+  });
+  it('counts catches that arrive out of order', () => {
+    const s = new StrokeSync();
+    s.stroke(pm(2, 1100, 1900), [1, 2]);
+    s.stroke(pm(1, 1000, 1950), [1, 2]);
+    expect(s.count).toBe(1);
   });
 });
