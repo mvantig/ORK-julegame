@@ -1,4 +1,5 @@
-// All sound effects are synthesised with the Web Audio API (no audio files, no copyright issues).
+// The everyday sound effects are synthesised with the Web Audio API; transitions and cheers are
+// recordings (samples.ts) with a synthesised fallback.
 import type { SfxName } from '../game/types';
 import { audio } from './mixer';
 import { loadSamples, playSample } from './samples';
@@ -40,6 +41,43 @@ function noise(a: A, start: number, dur: number, vol: number, filterFreq: number
   src.connect(f).connect(g).connect(out ?? a.sfx);
   src.start(start);
   src.stop(start + dur);
+}
+
+/**
+ * A full, "fat" note that carries in a loud room: the main wave plus a slightly detuned copy
+ * (wider, like two instruments), a soft octave above (cuts through talking) and a sine an octave
+ * below (body), through a low-pass so it is bright without being harsh. click adds a short tick of
+ * noise at the start, which the ear finds even in a noisy room.
+ */
+function rich(a: A, freq: number, start: number, dur: number, type: OscillatorType, vol: number, opts: { click?: boolean; cutoff?: number; out?: AudioNode } = {}) {
+  const out = opts.out ?? a.sfx;
+  const f = a.ctx.createBiquadFilter();
+  f.type = 'lowpass';
+  f.frequency.value = opts.cutoff ?? 4500;
+  f.connect(out);
+  const layers: [number, OscillatorType, number, number][] = [
+    [1, type, 1, -7], [1, type, 0.7, 7], [2, 'sine', 0.35, 0], [0.5, 'sine', 0.45, 0],
+  ];
+  for (const [mult, wave, level, cents] of layers) {
+    const o = a.ctx.createOscillator();
+    const g = a.ctx.createGain();
+    o.type = wave;
+    o.frequency.value = freq * mult;
+    o.detune.value = cents;
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol * level, start + 0.008);
+    g.gain.setValueAtTime(vol * level, start + Math.min(dur * 0.4, 0.15));
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g).connect(f);
+    o.start(start);
+    o.stop(start + dur + 0.05);
+  }
+  if (opts.click) noise(a, start, 0.03, vol * 0.8, 3500, 0.7, undefined, out);
+}
+
+/** A short low thump (a kick drum), to give GO and the horn weight. */
+function thump(a: A, start: number, vol = 0.7) {
+  tone(a, 150, start, 0.25, 'sine', vol, 45);
 }
 
 /** A small sleigh bell: a few bright, slightly detuned partials. */
@@ -164,6 +202,10 @@ function trFinal(a: A, t: number) {
   for (const f of [392, 523, 659, 784]) toneTo(a, out, f, t + 1.06, 1.1, 'sawtooth', 0.12);
 }
 
+function fakeCheer(a: A, t: number) {
+  for (let i = 0; i < 8; i++) noise(a, t + i * 0.12, 0.9, 0.12, 900 + Math.random() * 1500, 3);
+}
+
 export function playSfx(name: SfxName) {
   const a = audio();
   if (!a) return;
@@ -172,38 +214,44 @@ export function playSfx(name: SfxName) {
   switch (name) {
     case 'chime':
       // "Locked on!": two quick bright notes, clearly different from the countdown beeps.
-      tone(a, 1318, t, 0.25, 'triangle', 0.35);
-      tone(a, 1976, t + 0.08, 0.35, 'triangle', 0.3);
+      rich(a, 1318, t, 0.28, 'triangle', 0.3, { click: true });
+      rich(a, 1976, t + 0.08, 0.4, 'triangle', 0.26);
+      bell(a, t + 0.08, 3950, 0.08);
       break;
     case 'pop':
-      tone(a, 500, t, 0.15, 'sine', 0.6, 1200);
-      bell(a, t + 0.05, 3000, 0.1);
+      tone(a, 500, t, 0.15, 'sine', 0.7, 1200);
+      noise(a, t, 0.04, 0.35, 2500, 0.8);
+      bell(a, t + 0.05, 3000, 0.14);
       break;
     case 'beep':
-      tone(a, 660, t, 0.18, 'square', 0.25);
+      // Countdown 3-2-1: a solid, slightly buzzy note with a click on the front.
+      rich(a, 660, t, 0.24, 'square', 0.22, { click: true, cutoff: 3200 });
       break;
     case 'tick':
-      tone(a, 1200, t, 0.05, 'square', 0.1);
+      // A woodblock "tock" for a change of target: short, but you hear it over the room.
+      tone(a, 1200, t, 0.06, 'square', 0.16);
+      noise(a, t, 0.05, 0.4, 2200, 4);
       break;
     case 'go':
-      // A bright two-note horn.
-      tone(a, 523, t, 0.6, 'sawtooth', 0.25);
-      tone(a, 784, t, 0.6, 'sawtooth', 0.2);
-      tone(a, 1046, t, 0.6, 'square', 0.1);
+      // A bright, wide horn chord with a kick under it.
+      thump(a, t, 0.8);
+      for (const f of [523, 659, 784]) rich(a, f, t, 0.7, 'sawtooth', 0.13, { cutoff: 3800 });
+      rich(a, 1046, t, 0.7, 'square', 0.07, { cutoff: 3800 });
       break;
     case 'bells':
-      for (let i = 0; i < 6; i++) bell(a, t + i * 0.07 + Math.random() * 0.02, 2400 + Math.random() * 600);
+      for (let i = 0; i < 6; i++) bell(a, t + i * 0.07 + Math.random() * 0.02, 2400 + Math.random() * 600, 0.22);
       break;
     case 'whoosh':
-      noise(a, t, 0.35, 0.4, 400, 0.8, 3000);
+      noise(a, t, 0.35, 0.5, 400, 0.8, 3000);
       break;
     case 'drumroll':
-      for (let i = 0; i < 40; i++) noise(a, t + i * 0.05, 0.08, 0.25 + i * 0.006, 180, 0.7);
+      for (let i = 0; i < 40; i++) noise(a, t + i * 0.05, 0.08, 0.3 + i * 0.008, 180, 0.7);
       break;
     case 'fanfare': {
       const notes = [523, 659, 784, 1046, 784, 1046];
       const times = [0, 0.15, 0.3, 0.45, 0.75, 0.9];
-      notes.forEach((n, i) => tone(a, n, t + times[i], i === 5 ? 0.8 : 0.25, 'sawtooth', 0.18));
+      notes.forEach((n, i) => rich(a, n, t + times[i], i === 5 ? 0.9 : 0.28, 'sawtooth', 0.15, { cutoff: 4000 }));
+      thump(a, t + 0.9, 0.6);
       break;
     }
     case 'whistle': {
@@ -219,8 +267,8 @@ export function playSfx(name: SfxName) {
         depth.gain.value = 180;
         lfo.connect(depth).connect(o.frequency);
         g.gain.setValueAtTime(0.0001, t + start);
-        g.gain.exponentialRampToValueAtTime(0.35, t + start + 0.02);
-        g.gain.setValueAtTime(0.35, t + start + dur - 0.05);
+        g.gain.exponentialRampToValueAtTime(0.5, t + start + 0.02);
+        g.gain.setValueAtTime(0.5, t + start + dur - 0.05);
         g.gain.exponentialRampToValueAtTime(0.0001, t + start + dur);
         o.connect(g).connect(a.sfx);
         o.start(t + start);
@@ -232,8 +280,8 @@ export function playSfx(name: SfxName) {
     }
     case 'sync':
       // Everyone on target: a quick rising sparkle.
-      [784, 988, 1175, 1568].forEach((f, i) => tone(a, f, t + i * 0.07, 0.3, 'triangle', 0.22));
-      bell(a, t + 0.3, 3000, 0.12);
+      [784, 988, 1175, 1568].forEach((f, i) => rich(a, f, t + i * 0.07, 0.35, 'triangle', 0.2, { click: i === 0 }));
+      bell(a, t + 0.3, 3000, 0.16);
       break;
     // Transitions: the recorded mix (src/assets/sfx), or the synthesised one if it has not loaded.
     case 'trSleigh': if (!playSample('sleigh')) trSleigh(a, t); break;
@@ -241,9 +289,10 @@ export function playSfx(name: SfxName) {
     case 'trGift': if (!playSample('gift')) trGift(a, t); break;
     case 'trStripes': if (!playSample('stripes')) trStripes(a, t); break;
     case 'trFinal': if (!playSample('final')) trFinal(a, t); break;
-    case 'cheer':
-      for (let i = 0; i < 8; i++) noise(a, t + i * 0.12, 0.9, 0.12, 900 + Math.random() * 1500, 3);
-      break;
+    // Cheers: real crowd recordings (ducked under the voice), or hiss bursts if not loaded yet.
+    case 'cheer': if (!playSample('cheer', 'sfx')) fakeCheer(a, t); break;
+    case 'cheerBig': if (!playSample('cheerBig', 'sfx')) fakeCheer(a, t); break;
+    case 'cheerCup': if (!playSample('cheerCup', 'sfx')) fakeCheer(a, t); break;
   }
 }
 

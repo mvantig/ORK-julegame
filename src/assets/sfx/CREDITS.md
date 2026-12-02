@@ -1,8 +1,11 @@
-# Transition sounds: sources and licences
+# Recorded sounds: sources and licences
 
 Each `transition-*.ogg` here is one ready-made mix, timed to its animation in `src/ui/styles.css`
-("Transitions"). They are built from the recordings below. **Every source is CC0 1.0** (public
-domain: free to use and ship, no credit required); we credit them anyway. Layers marked "our synth"
+("Transitions"). The `cheer*.ogg` files are the crowd cheers. They are built from the recordings
+below. **Every source is CC0 1.0** (public domain: free to use and ship, no credit required; we
+credit them anyway) **except Gregor Quendel's crowd cheering, which is CC BY 4.0: keep the credit
+below with the game.**
+CC BY 4.0 legal code: https://creativecommons.org/licenses/by/4.0/legalcode Layers marked "our synth"
 are the game's own Web Audio sounds (`src/audio/sfx.ts`), recorded to a file.
 
 CC0 legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode
@@ -26,6 +29,7 @@ Downloaded 30 Nov 2026 from OpenGameArt.org; each page listed CC0 as a licence.
 | 80 CC0 RPG SFX | rubberduck | https://opengameart.org/content/80-cc0-rpg-sfx | CC0 1.0 |
 | 85 Short music jingles (Kenney) | Kenney | https://opengameart.org/content/85-short-music-jingles | CC0 1.0 |
 | Applause in a large hall or church | expl0it3r | https://opengameart.org/content/applause-in-a-large-hall-or-church | CC0 1.0 |
+| Free Crowd Cheering Sounds | Gregor Quendel | https://opengameart.org/content/free-crowd-cheering-sounds | CC BY 4.0 (downloaded 2 Dec 2026) |
 
 ## What is in each mix (start time in seconds, from the moment the transition starts)
 
@@ -93,5 +97,23 @@ Downloaded 30 Nov 2026 from OpenGameArt.org; each page listed CC0 as a licence.
 - 1.06 s: An Interesting Snare Drum Sound: `best_snare_0.wav`
 - 0.85 s: Classic fanfare lick: `fanfare_3.ogg` (2.85 s long)
 - 1.12 s: Applause in a large hall or church: `applause-clapping-church-crowd-immersive.wav` (from 3.0 s, 2.5 s long)
+
+### cheer.ogg (2.8 s): end of every event, Power Ten
+
+- Free Crowd Cheering Sounds: `04 - Strong cheering - II - Short` (from 5.6 s, faded)
+
+### cheer-big.ogg (5.0 s): the winner on the podium
+
+- Free Crowd Cheering Sounds: `03 - Strong cheering - I` (from 5.6 s)
+- Applause in a large hall or church (from 3.0 s, at half volume)
+
+### cheer-cup.ogg (6.5 s): the Team cup is full
+
+- Free Crowd Cheering Sounds: `01 - Strong cheering and strong rhythmic cheering` (from 6.0 s)
+- 1.50 s: Free Crowd Cheering Sounds: `08 - Rhythmic cheering` (from 8.0 s, at 60%)
+- Applause in a large hall or church (from 3.0 s, at 55%)
+
+Changes to Gregor Quendel's recordings: cut, faded, mixed with the applause above and
+loudness-normalised (-14 LUFS, cheer-cup -13 LUFS).
 
 Mixed with ffmpeg (each layer placed, panned and faded, then summed and limited to -1 dB).
