@@ -38,7 +38,14 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
   const quick = isQuickVisual(visual);
   const leaderGlow = (slot: Slot) => !solo && ranks[slot] === 1 && (game.totals[slot] ?? 0) > 0;
   return (
-    <div className={`screen live ${game.inSync ? 'in-sync' : ''} ${quick ? 'with-field' : ''}`}>
+    <div className={`screen live ${game.inSync ? 'in-sync' : ''} ${quick ? 'with-field' : ''} ${game.rowingInSync ? 'rowing-sync' : ''}`}>
+      {/* Everyone catching together, stroke after stroke: a rainbow behind the lanes that pulses on each shared catch. */}
+      {game.rowingInSync && (
+        <div className="rainbow" aria-hidden>
+          <div className="rainbow-pulse" key={game.strokeSync.pulseAt} />
+        </div>
+      )}
+      {game.rowingInSync && <div className="rainbow-tag" key={`tag-${game.strokeSync.count}`}>🌈 {t.sync.rowing(game.strokeSync.count)}</div>}
       {/* The last 5 seconds: a huge number in the middle, one per second. */}
       {left > 0 && left <= 5 && <div className="final-count" key={Math.ceil(left)}>{Math.ceil(left)}</div>}
       {/* How far into the game we are, and the double-points finale. */}
