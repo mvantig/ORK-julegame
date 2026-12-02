@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { config } from '../../config';
 import type { GameMachine, Settings as S } from '../../game/machine';
-import { MODE_ICON, objective, OBJECTIVES } from '../../game/rounds';
+import { createRound, MODE_ICON, objective, OBJECTIVES } from '../../game/rounds';
 import { ObjectiveIcon } from '../components/ObjectiveIcon';
-import { planSeconds, READY_SESSIONS, warmupS } from '../../game/session';
+import { parseItem, planFixed, planSeconds, READY_SESSIONS, warmupS } from '../../game/session';
+import { SessionBuilder } from './SessionBuilder';
 import { t } from '../../i18n';
 import { listVoices } from '../../audio/voice';
 
@@ -23,9 +24,12 @@ const nameOf = (id: string) => {
 
 export function Settings({ game, onChange }: Props) {
   const s = game.settings;
-  const [saveName, setSaveName] = useState('');
   // Three big questions first; everything else sits behind "More options".
-  const [more, setMore] = useState(s.order === 'mine');
+  const [more, setMore] = useState(false);
+  // The full-screen "Build my own" builder.
+  const [building, setBuilding] = useState(false);
+  // A saved session waiting for its second "Delete" tap.
+  const [delAsk, setDelAsk] = useState('');
   const set = (patch: Partial<S>) => {
     game.updateSettings(patch);
     onChange();
@@ -39,7 +43,7 @@ export function Settings({ game, onChange }: Props) {
   const [fit, setFit] = useState(1);
   useLayoutEffect(() => {
     const el = mainRef.current;
-    if (!el || more) return;
+    if (!el || more || building) return;
     if (el.scrollHeight > el.clientHeight + 1 && fit > 0.6) setFit((f) => Math.max(0.6, f * 0.94));
   });
   useLayoutEffect(() => {
@@ -54,6 +58,18 @@ export function Settings({ game, onChange }: Props) {
   const players = Math.max(1, game.activeSlots.length);
   const togglePool = (id: string) =>
     set({ pool: s.pool.includes(id) ? s.pool.filter((x) => x !== id) : [...s.pool, id] });
+
+  if (building) return <SessionBuilder game={game} onChange={onChange} onClose={() => setBuilding(false)} />;
+
+  // Saved sessions: their own big cards, with the events count and rough length.
+  const savedLen = (items: string[]) =>
+    Math.round(planSeconds(planFixed(items, { players: [1], minutes: 10, rng: () => 0 }), s.objectiveLength, 10) / 60);
+  const openBuilder = () => {
+    // Start a new session unless one of your own is already picked.
+    if (s.order !== 'mine') set({ order: 'mine', myItems: [], myName: '' });
+    setBuilding(true);
+  };
+  const buildActive = s.order === 'mine' && !s.mySessions.some((x) => x.name === s.myName);
 
   return (
     <div className="screen settings-screen" style={more || fit === 1 ? undefined : { ['--fit' as string]: fit }}>
@@ -70,6 +86,36 @@ export function Settings({ game, onChange }: Props) {
                 <span className="kind-line">{t.settings.quick.kinds[k].line}</span>
               </button>
             ))}
+            {s.mySessions.map((x) => {
+              const active = s.order === 'mine' && s.myName === x.name;
+              return (
+                <div key={x.name} className="kind-wrap">
+                  <button className={`kind-card mine ${active ? 'active' : ''}`} onClick={() => set({ order: 'mine', myItems: [...x.items], myName: x.name })}>
+                    <span className="kind-icon">⭐</span>
+                    <span className="kind-name">{x.name}</span>
+                    <span className="kind-line">{t.settings.quick.savedLine(x.items.filter((i) => parseItem(i).id !== 'sleigh').length, savedLen(x.items))}</span>
+                  </button>
+                  <span className="kind-actions">
+                    <button className="seg" title={t.settings.quick.edit} onClick={() => { set({ order: 'mine', myItems: [...x.items], myName: x.name }); setBuilding(true); }}>✏️</button>
+                    <button
+                      className={`seg del ${delAsk === x.name ? 'ask' : ''}`}
+                      title={t.settings.quick.del}
+                      onClick={() => {
+                        if (delAsk !== x.name) return setDelAsk(x.name);
+                        setDelAsk('');
+                        const left = s.mySessions.filter((m) => m.name !== x.name);
+                        set(active ? { mySessions: left, order: 'random', myItems: [], myName: '' } : { mySessions: left });
+                      }}
+                    >{delAsk === x.name ? t.settings.quick.delSure : '🗑'}</button>
+                  </span>
+                </div>
+              );
+            })}
+            <button className={`kind-card build ${buildActive ? 'active' : ''}`} onClick={openBuilder}>
+              <span className="kind-icon">{t.settings.quick.kinds.build.icon}</span>
+              <span className="kind-name">{t.settings.quick.kinds.build.name}</span>
+              <span className="kind-line">{t.settings.quick.kinds.build.line}</span>
+            </button>
           </div>
           <div className="quick-row">
             <div>
@@ -126,7 +172,7 @@ export function Settings({ game, onChange }: Props) {
         <div className="settings">
           <div className="label">{t.settings.order}</div>
           <div className="opts">
-            {['random', 'mine', ...Object.keys(READY_SESSIONS)].map((v) => <Opt key={v} k="order" v={v} label={t.settings.orders[v]} />)}
+            {['random', ...Object.keys(READY_SESSIONS)].map((v) => <Opt key={v} k="order" v={v} label={t.settings.orders[v]} />)}
           </div>
 
           {s.order === 'random' && (
@@ -160,43 +206,6 @@ export function Settings({ game, onChange }: Props) {
                     {nameOf(o.id)}
                   </button>
                 ))}
-              </div>
-            </>
-          )}
-
-          {s.order === 'mine' && (
-            <>
-              <div className="label">{t.settings.mineAdd}</div>
-              <div className="opts chips">
-                {OBJECTIVES.map((o) => (
-                  <button key={o.id} className="chip" onClick={() => set({ myItems: [...s.myItems, o.id] })}>+ {nameOf(o.id)}</button>
-                ))}
-                <button className="chip" onClick={() => set({ myItems: [...s.myItems, 'sleigh'] })}>+ <ObjectiveIcon id="sleigh" className="inline" /> {t.settings.sleighItem}</button>
-              </div>
-              <div className="label">{t.settings.mineSave}</div>
-              <div className="opts">
-                <input className="name" value={saveName} placeholder={t.settings.mineSaveName} onChange={(e) => setSaveName(e.target.value)} />
-                <button
-                  className="btn"
-                  disabled={!saveName.trim() || !s.myItems.length}
-                  onClick={() => {
-                    const others = s.mySessions.filter((x) => x.name !== saveName.trim());
-                    set({ mySessions: [...others, { name: saveName.trim(), items: [...s.myItems] }] });
-                  }}
-                >💾</button>
-                {s.mySessions.length > 0 && (
-                  <select value="" onChange={(e) => {
-                    const found = s.mySessions.find((x) => x.name === e.target.value);
-                    if (found) {
-                      setSaveName(found.name);
-                      set({ myItems: [...found.items] });
-                    }
-                  }}>
-                    <option value="">{t.settings.mineLoad}</option>
-                    {s.mySessions.map((x) => <option key={x.name} value={x.name}>{x.name}</option>)}
-                  </select>
-                )}
-                <button className="btn" onClick={() => set({ myItems: [] })}>{t.settings.mineClear}</button>
               </div>
             </>
           )}
@@ -257,22 +266,14 @@ export function Settings({ game, onChange }: Props) {
                 <li key={i} className="plan-break"><span><ObjectiveIcon id="sleigh" className="inline" /> {t.settings.sleighItem}</span></li>
               ) : (
                 <li key={i}>
-                  <span>{nameOf(it.id)}</span>
+                  <span>{nameOf(it.id)}{it.length && it.length !== 'normal' && <span className="plan-len"> · {t.settings.objectiveLengths[it.length]}</span>}{it.swappedFrom && <span className="plan-len"> · {t.settings.swappedFor(createRound(it.swappedFrom, "normal").name)}</span>}</span>
                   <span className="plan-mode" title={t.modes[objective(it.id)?.mode ?? 'solo']}>{MODE_ICON[objective(it.id)?.mode ?? 'solo']}</span>
                 </li>
               ),
             )}
           </ol>
           {s.order === 'mine' && !s.myItems.length && <div className="note">{t.settings.mineEmpty}</div>}
-          {s.order === 'mine' && s.myItems.length > 0 && (
-            <div className="opts chips">
-              {s.myItems.map((id, i) => (
-                <button key={i} className="chip" title="✕" onClick={() => set({ myItems: s.myItems.filter((_, k) => k !== i) })}>
-                  {id === 'sleigh' ? <ObjectiveIcon id="sleigh" className="inline" /> : nameOf(id)} ✕
-                </button>
-              ))}
-            </div>
-          )}
+          {s.order === 'mine' && <button className="btn" onClick={() => setBuilding(true)}>✏️ {t.settings.quick.edit}</button>}
           {READY_SESSIONS[s.order] && <div className="note">{t.settings.readyNote}</div>}
         </div>
       </div>
