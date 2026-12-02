@@ -7,13 +7,13 @@ following the calls quickly and accurately, not for being the strongest.
 
 The full plan is in [docs/SPEC.md](docs/SPEC.md).
 
-## Status: step 3 (head-to-head and crew objectives)
+## Status: step 3 (head-to-head and crew events)
 
 Working now:
 - **Session builder**: pick the game length in minutes (5-30, default 10) and the game fills it with
-  objectives and ends with the podium on time. Or pick a ready-made session (Christmas Mix,
-  Crew Night, Technique Toolbox, Cox Calls, Head to Head), or build **My session** yourself and save it by name.
-- **Objectives**: Hit the Rate, Rate Ladder, Split Sniper, Freeze!, Ghost Rhythm, Chunk Club,
+  events and ends with the podium on time. Or pick a ready-made session (Christmas Mix,
+  Crew Night, Technique Toolbox, Cox Calls, Head to Head, Arcade Night), or build **My session** yourself and save it by name.
+- **Events**: Hit the Rate, Rate Ladder, Split Sniper, Freeze!, Ghost Rhythm, Chunk Club,
   plus team and pairs versions (Ghost Crew, Pair Rate, Pair Ladder). Each has a scoring mode
   (solo, team, pairs, versus) and an effort label; random games alternate them.
 - **New in step 2**: Pressure Ladder (light / half / full), Up Two in Two, Quiz Row (answer by
@@ -24,6 +24,13 @@ Working now:
   King of the Hill (the crown sits on whoever is closest to the call), Power Ten Pairs (10 strokes
   at 115% of your own power), Snowball Sleigh (the crew rolls one snowball to Santa, a bit stronger
   every block) and Pause Drill (pause at hands away, then all catch together on the beep).
+- **Quick games** (1-minute events after the PM5's own games, all scored against your own warm-up,
+  every point counts on the leaderboard; a big drawn playfield sits above the lanes):
+  **Reindeer Derby** (sleighs race in lanes, speed = your speed vs your warm-up; beat Rudolph's pace
+  sleigh), **Snowball Throw** (every stroke throws a snowball at a target; pull the called Soft / Normal /
+  Big power to hit the bullseye) and **Elf Cookie Dash** (pull harder to jump your elf higher; eat the
+  cookies, dodge the coal). Ready-made session **Arcade Night**; a random mix never plays two quick games
+  in a row.
 - **New in step 4: Micro Mayhem**. The cox shouts one word (LONG, SLIDE, QUICK, PUNCH, LIGHT, FULL,
   UP TWO, DOWN TWO, GLIDE, PAUSE, TWINS, SNOWBALL) and everyone has a few strokes to do it before
   the fuse burns out. Lanes flash ✓ or ✗, each one gets a bit faster, every 4th is a team one
@@ -43,8 +50,8 @@ Working now:
 - **Pairs sharing an erg** (type "Kari & Ola"): both warm up (half each), and they **SWAP** at
   every Sleigh break. The game always uses the numbers of whoever is rowing.
 - **Team and pairs scoring**: you keep half your own points and get half your team's average.
-- **Transitions between objectives**: a short animation as each objective's card comes in (Santa's
-  sleigh, a snow burst, a present bursting open, a candy-cane wipe, and a gold "FINAL OBJECTIVE!"),
+- **Transitions between events**: a short animation as each event's card comes in (Santa's
+  sleigh, a snow burst, a present bursting open, a candy-cane wipe, and a gold "FINAL EVENT!"),
   plus one motivating line from the standings ("Only 40 points between Kari and Ola!").
   Each transition has its own big sound, always the same one and timed to the animation: a
   whoosh with sleigh bells and a steel-drum lick as the sleigh flies past, a magic burst with a
@@ -56,18 +63,18 @@ Working now:
   The moving parts start after the "speaker delay" setting, so sound and picture stay in step on a
   Bluetooth speaker.
   They play inside the card's 8 seconds, so they never take rowing time.
-- **"X of Y"**: the live screen shows which objective this is ("3 of 8") in the top-left corner,
-  and the card and result screens say "Objective 3 of 8".
-- **Bonus round** (on by default, "Last round ×2?" in Game settings): the last objective counts
+- **"X of Y"**: the live screen shows which event this is ("3 of 8") in the top-left corner,
+  and the card and result screens say "Event 3 of 8".
+- **Bonus round** (on by default, "Last event ×2?" in Game settings): the last event counts
   double. The card, the live screen and the result screen all say so. Personal bests are judged on
   the normal points.
 - **Power glow**: each lane glows in its rower's colour, brighter the harder they pull compared with
   their own warm-up power. The leader (in games with more than one rower) gets a golden glow and a
   gold shimmer sweeping across their lane.
 - Every lane flashes on each stroke (so you see the erg counting), "ALL ON TARGET!" pops up when everyone hits the call at once,
-  the last 5 seconds count down huge in the middle and a whistle ends each objective. Result screens give up to 2 fun
+  the last 5 seconds count down huge in the middle and a whistle ends each event. Result screens give up to 2 fun
   awards (Fastest off the mark, Big climber, Most on target, Hardest worker) and the leaderboard shows ▲ for climbers.
-- **Looks designed**: eight drawn Christmas characters and a drawn picture for every objective (no more emoji), the bundled Rubik font (works offline),
+- **Looks designed**: eight drawn Christmas characters and a drawn picture for every event (no more emoji), the bundled Rubik font (works offline),
   a settings screen with three big choices (What kind of night? How long? How hard?) and everything else under
   **More options**, and a "How to play" loop on the title screen after 15 seconds without a key press.
 - **Sounds like a show**: while people row, the game plays its own backing music whose beat follows the call: one bar per
@@ -108,8 +115,8 @@ http://127.0.0.1:5173/?sim=all
 - In the lobby each tile is one erg. Pick **Bot** (Beginner / Steady / Show-off), **Manual** or **Off**.
   A player joins by rowing 3 strokes. Click the avatar to change it, click the name to type one
   (pairs: "Kari & Ola").
-- **Rowing alone** works too: only solo objectives are played, and your rival is your own best.
-  The game remembers each person's best score on every objective (per length and difficulty) and
+- **Rowing alone** works too: only solo events are played, and your rival is your own best.
+  The game remembers each person's best score on every event (per length and difficulty) and
   their best whole game. The intro card says "your best here is 640, beat it!", a gold 🏆 line on
   the points meter shows that score while you row, and the result shouts "New personal best!".
   Everyone gets a 🏆 badge for a new best, also in a group.
@@ -172,7 +179,7 @@ npm run build    # static site in dist/
 ```
 
 Code map:
-- `src/game/` the game: state machine (`machine.ts`), scoring rules (`scoring.ts`), objectives (`rounds/`,
+- `src/game/` the game: state machine (`machine.ts`), scoring rules (`scoring.ts`), events (`rounds/`,
   listed with their labels in `rounds/index.ts`), session builder (`session.ts`), warm-up baselines (`baseline.ts`).
 - `src/erg/` rowing machines: shared types, simulator/bots, and (milestone 2) the PM5 Bluetooth adapter.
 - `src/audio/` sound effects, voice calls and the volume mixer.

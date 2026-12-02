@@ -95,6 +95,13 @@ export type RoundVisual =
   | { kind: 'snowball'; progress: number }
   /** Micro Mayhem: the shouted word's hint and its burning fuse (1 = full time left, 0 = burnt out). */
   | { kind: 'micro'; word: string; hint: string; fuse: number; n: number; boss: boolean; team: boolean }
+  /** Reindeer Derby: each sleigh's way along the course (0 = start, 1 = flag), and Rudolph's pace sleigh. */
+  | { kind: 'derby'; sleighs: { slot: Slot; pos: number; place: number; finished: boolean }[]; rudolph: number; sprint: boolean }
+  /** Snowball Throw: the latest snowballs on the target. x, y from -1 to 1 (y > 0 = too hard, < 0 = too soft). */
+  | { kind: 'throw'; level: string; throws: { slot: Slot; x: number; y: number; ring: number; id: number }[] }
+  /** Elf Cookie Dash: each elf's height (0 low, 1 mid, 2 high) and the cookies and coal coming
+   *  (x = 1 far right, 0 = at the elves). */
+  | { kind: 'cookies'; elves: { slot: Slot; h: number; munch: 'cookie' | 'coal' | null }[]; items: { id: number; x: number; h: number; coal: boolean }[] }
 
 export interface SlotRoundResult {
   points: number;          // final points for this round (incl. participation and team share, excl. streak)

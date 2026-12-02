@@ -24,8 +24,11 @@ import { createPowerTenPairs } from './powerTenPairs';
 import { createSnowballSleigh } from './snowballSleigh';
 import { createPauseDrill } from './pauseDrill';
 import { createMicroMayhem } from './microMayhem';
+import { createReindeerDerby } from './reindeerDerby';
+import { createSnowballThrow } from './snowballThrow';
+import { createCookieDash } from './cookieDash';
 
-export type Pack = 'rate' | 'pressure' | 'technique' | 'crew';
+export type Pack = 'rate' | 'pressure' | 'technique' | 'crew' | 'quick';
 
 export interface ObjectiveEntry {
   id: string;
@@ -69,6 +72,10 @@ export const OBJECTIVES: ObjectiveEntry[] = [
   { id: 'pauseDrill', make: createPauseDrill, mode: 'team', effort: 'easy', pack: 'technique', minPlayers: 2 },
   // Step 4: Micro Mayhem, the quick-fire party round.
   { id: 'microMayhem', make: createMicroMayhem, mode: 'solo', effort: 'medium', pack: 'technique', party: true, minPlayers: 1 },
+  // Quick games: 1-minute events after the PM5's own games (boat race, darts, fish). Every point counts.
+  { id: 'reindeerDerby', make: createReindeerDerby, mode: 'versus', effort: 'hard', pack: 'quick', party: true, minPlayers: 1 },
+  { id: 'snowballThrow', make: createSnowballThrow, mode: 'solo', effort: 'easy', pack: 'quick', minPlayers: 1 },
+  { id: 'cookieDash', make: createCookieDash, mode: 'solo', effort: 'medium', pack: 'quick', minPlayers: 1 },
   // Variants: the same rounds, scored together.
   {
     id: 'ghostCrew', make: createGhostRhythm, mode: 'team', effort: 'easy', pack: 'crew', party: true, minPlayers: 2,

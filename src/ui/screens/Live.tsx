@@ -10,6 +10,7 @@ import { ConnectionWarning } from '../components/SourceBadge';
 import { LanePoints, PointsMeter, PointsPop } from '../components/PointsMeter';
 import { Tuner, tunerHint } from '../components/Tuner';
 import { RoundVisualView } from '../components/RoundVisual';
+import { isQuickVisual } from '../components/QuickField';
 import { Avatar } from '../components/Avatar';
 import { TeamCup } from '../components/TeamCup';
 import { rateOf } from '../../game/rounds/common';
@@ -33,9 +34,11 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
   const cupFull = game.settings.teamCup && game.now < game.cupFullUntil;
   // The leader gets a golden glow (group games, once someone has points).
   const ranks = game.ranks();
+  const visual = r.visual?.();
+  const quick = isQuickVisual(visual);
   const leaderGlow = (slot: Slot) => !solo && ranks[slot] === 1 && (game.totals[slot] ?? 0) > 0;
   return (
-    <div className={`screen live ${game.inSync ? 'in-sync' : ''}`}>
+    <div className={`screen live ${game.inSync ? 'in-sync' : ''} ${quick ? 'with-field' : ''}`}>
       {/* The last 5 seconds: a huge number in the middle, one per second. */}
       {left > 0 && left <= 5 && <div className="final-count" key={Math.ceil(left)}>{Math.ceil(left)}</div>}
       {/* How far into the game we are, and the double-points finale. */}
@@ -45,7 +48,7 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
       <div className={`timebar ${left < 5 ? 'low' : ''}`}>
         <div style={{ width: `${pct}%` }} />
       </div>
-      <RoundVisualView visual={r.visual?.()} />
+      <RoundVisualView visual={visual} avatars={Object.fromEntries(game.activeSlots.map((s) => [s, game.slotInfo(s).avatar]))} />
       <div className="live-body">
       <div className={`lanes ${lanes.className}`} style={lanes.style}>
         {/* Everyone on target at once: the whole screen celebrates, with a banner between the lanes. */}

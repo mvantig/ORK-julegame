@@ -307,6 +307,36 @@ const ART: Record<string, React.ReactNode> = {
   // Pair Ladder: a ladder with two coloured rails.
   pairLadder: ladder(RED, ICE_D, GOLD),
   // The sleigh break between objectives.
+  // Reindeer Derby: a chequered finish flag over a snowy track.
+  reindeerDerby: (
+    <g>
+      <path d="M4 92 Q50 78 96 92Z" fill={SNOW} {...S} />
+      <path d="M26 92 V10" fill="none" {...S} strokeWidth={5} />
+      <path d="M26 12 H86 V52 H26Z" fill={SNOW} {...S} />
+      <path d="M26 12 H41 V25 H26Z M56 12 H71 V25 H56Z M41 25 H56 V38 H41Z M71 25 H86 V38 H71Z M26 38 H41 V52 H26Z M56 38 H71 V52 H56Z" fill={INK} />
+      <path d="M26 12 H86 V52 H26Z" fill="none" {...S} />
+      <circle cx={26} cy={9} r={5} fill={GOLD} {...S} strokeWidth={2.4} />
+    </g>
+  ),
+  // Snowball Throw: a target with a snowball stuck near the middle.
+  snowballThrow: (
+    <g>
+      <circle cx={50} cy={50} r={44} fill={SNOW} {...S} />
+      <circle cx={50} cy={50} r={29} fill={RED} {...S} />
+      <circle cx={50} cy={50} r={13} fill={GOLD} {...S} />
+      <circle cx={62} cy={40} r={11} fill={SNOW} {...S} strokeWidth={2.6} />
+      <path d="M58 33 Q64 31 68 36" fill="none" stroke={SNOW_D} strokeWidth={3} strokeLinecap="round" />
+    </g>
+  ),
+  // Elf Cookie Dash: a chocolate-chip cookie with a bite out of it.
+  cookieDash: (
+    <g>
+      <path d="M50 8 A42 42 0 1 0 92 52 Q80 54 78 42 Q66 42 66 30 Q54 26 58 12 Q54 8 50 8Z" fill={WOOD} {...S} />
+      <path d="M50 92 A42 42 0 0 0 92 52 Q86 56 80 50 Q76 80 50 92Z" fill={WOOD_D} />
+      <path d="M50 8 A42 42 0 1 0 92 52 Q80 54 78 42 Q66 42 66 30 Q54 26 58 12 Q54 8 50 8Z" fill="none" {...S} />
+      {[[30, 34], [44, 56], [26, 62], [62, 66], [46, 28]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={5.5} fill="#4a2a12" />)}
+    </g>
+  ),
   sleigh: (
     <g>
       <path d="M14 30 Q10 64 22 70 H78 Q90 70 92 50 L82 50 Q80 60 72 60 H40 Q34 60 30 30Z" fill={RED} {...S} />
