@@ -5,12 +5,12 @@ import type { Gauge } from './types';
 
 /** The big word above the bar. Exported for tests. */
 export function tunerHint(g: Gauge): { hint: string; cls: 'on' | 'close' | 'off' | 'idle' } {
-  const { value, target, tolerance, closeBand, kind, atLeast } = g;
+  const { value, target, tolerance, closeBand, kind, atLeast, atMost } = g;
   if (value === undefined) return { hint: '', cls: 'idle' };
   const d = value - target;
   // "Better" is a higher number, except for a split, where faster (lower) is better.
   const better = kind === 'split' ? -d : d;
-  const onTarget = Math.abs(d) <= tolerance + 1e-9 || (atLeast && better >= 0);
+  const onTarget = Math.abs(d) <= tolerance + 1e-9 || (atLeast && better >= 0) || (atMost && better <= 0);
   if (onTarget) return { hint: kind === 'ratio' ? t.tunerHints.ratio.ok : t.tuner.hold, cls: 'on' };
   const cls = Math.abs(d) <= tolerance + closeBand + 1e-9 ? 'close' : 'off';
   const n = Math.round(Math.abs(d));

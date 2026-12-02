@@ -10,6 +10,10 @@ import { bullPct, createSnowballThrow, ringFor } from '../src/game/rounds/snowba
 import { cookiePlan, createCookieDash, heightFor } from '../src/game/rounds/cookieDash';
 import type { Slot, StrokeEvent } from '../src/erg/types';
 import type { Effect, RoundContext, RoundType } from '../src/game/types';
+import { formatSplit, splitFromWatts } from '../src/erg/physics';
+import { tunerHint } from '../src/game/gauge';
+import { splitLabel } from '../src/game/rounds/common';
+import { t } from '../src/i18n';
 
 const base = { ...DEFAULT_BASELINE, measured: true };
 const QUICK = ['reindeerDerby', 'snowballThrow', 'cookieDash'];
@@ -95,10 +99,10 @@ describe('Reindeer Derby', () => {
   it('the rower faster than their own warm-up wins, whatever their raw speed', () => {
     const r = createReindeerDerby();
     const c = ctx([1, 2], 60);
-    c.baselines[2] = { ...base, splitS500: 100 }; // a much stronger rower
+    c.baselines[2] = { ...base, powerW: 400 }; // a much stronger rower
     r.start(c);
-    // Slot 1 rows 5% faster than their warm-up; slot 2 rows at their (fast) warm-up speed.
-    play(r, [1, 2], 60000, 2500, (s, t) => stroke(s, t, 200, s === 1 ? base.splitS500 / 1.05 : 100));
+    // Slot 1 rows 5% faster than their warm-up (boat speed ~ power^1/3); slot 2 at their (strong) warm-up.
+    play(r, [1, 2], 60000, 2500, (s, t) => stroke(s, t, s === 1 ? base.powerW * 1.05 ** 3 : 400));
     const res = r.result().perSlot;
     expect(res[1].points).toBeGreaterThan(res[2].points);
     expect(res[1].hit).toBe(true);
@@ -109,7 +113,7 @@ describe('Reindeer Derby', () => {
   it('rowing alone: beat Rudolph for the full 1000', () => {
     const r = createReindeerDerby();
     r.start(ctx([1], 60));
-    play(r, [1], 60000, 2500, (s, t) => stroke(s, t, 220, base.splitS500 / 1.08));
+    play(r, [1], 60000, 2500, (s, t) => stroke(s, t, base.powerW * 1.08 ** 3));
     const res = r.result().perSlot[1];
     expect(res.points).toBe(1000);
     expect(res.hit).toBe(true);
@@ -172,5 +176,60 @@ describe('Elf Cookie Dash', () => {
     const res = r.result().perSlot;
     expect(res[1].points).toBe(1000);
     expect(res[2].points).toBeLessThan(600);
+  });
+});
+
+describe('quick games: personal target splits', () => {
+  it('Snowball Throw shows your own target split for the call, from your warm-up power', () => {
+    const r = createSnowballThrow();
+    const c = ctx([1], 60);
+    r.start(c);
+    r.onTick(0);
+    const g = r.liveView(1).gauge!;
+    expect(g.kind).toBe('split');
+    // The first call is Normal: your warm-up power as a split.
+    expect(g.target).toBeCloseTo(splitFromWatts(base.powerW), 5);
+    expect(g.label).toContain(splitLabel(splitFromWatts(base.powerW)));
+  });
+
+  it('no warm-up: the first 3 strokes of the event set your normal, then throws count', () => {
+    const r = createSnowballThrow();
+    const c = ctx([1], 60);
+    c.baselines[1] = { ...base, measured: false };
+    r.start(c);
+    r.onTick(0);
+    expect(r.liveView(1).gauge!.label).toBe(t.quick.finding);
+    for (let i = 0; i < 6; i++) r.onStroke(stroke(1, 1000 + i * 2700, 250));
+    r.onTick(17000);
+    const res = r.result().perSlot[1];
+    expect(res.strokes).toBe(4);     // the first 2 only measure, from the 3rd on they are throws
+    expect(res.points).toBe(1000);   // 250 W is this rower's normal, and the call is Normal
+    expect(r.liveView(1).gauge!.target).toBeCloseTo(splitFromWatts(250 * (r.intent(1).pressure ?? 1)), 5);
+  });
+
+  it('Elf Cookie Dash: LOW is "slower than" your split, so any easier split is on target', () => {
+    const r = createCookieDash();
+    r.start(ctx([1], 60));
+    let low = false;
+    for (let t = 0; t < 60000 && !low; t += 500) {
+      r.onTick(t);
+      r.onStroke(stroke(1, t, 40)); // very easy
+      const g = r.liveView(1).gauge!;
+      if (g.atMost) {
+        low = true;
+        expect(g.target).toBeCloseTo(splitFromWatts(base.powerW * 0.85), 5);
+        expect(tunerHint(g).cls).toBe('on');
+      }
+    }
+    expect(low).toBe(true);
+  });
+
+  it('Reindeer Derby: "Beat" split is 5% faster boat speed than your warm-up', () => {
+    const r = createReindeerDerby();
+    r.start(ctx([1], 60));
+    r.onTick(0);
+    const g = r.liveView(1).gauge!;
+    expect(g.target).toBeCloseTo(splitFromWatts(base.powerW) / 1.05, 5);
+    expect(g.label).toBe(t.quick.beat(splitLabel(g.target)));
   });
 });

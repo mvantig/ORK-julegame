@@ -101,6 +101,8 @@ function Cookies({ v }: { v: Extract<Quick, { kind: 'cookies' }> }) {
         >
           <Avatar id="elf" />
           <span className="qf-elf-num">{e.slot}</span>
+          {/* Each elf carries its cookie count, so it stays visible with 5-8 ergs (small lanes hide badges). */}
+          <span className="qf-elf-count">🍪{e.cookies}</span>
           {e.munch && <span className="qf-munch">{e.munch === 'cookie' ? '+1' : '−1'}</span>}
         </span>
       ))}

@@ -1,5 +1,8 @@
 // Elf Cookie Dash (quick game): every rower is an elf, after the PM5's fish game. Your elf's height
 // follows each stroke's power against your OWN warm-up: under 85% = LOW, 85-115% = MID, over 115% = HIGH.
+// Each lane shows these as YOUR split bands (warm-up 2:10 → LOW slower than 2:17, HIGH faster than 2:04)
+// and each stroke's own split (from that stroke's power, so it reacts at once).
+// No warm-up: your first 3 strokes of the event set your normal; until then the elf stays at MID.
 // Cookies (and later lumps of coal) float in from the right at one of the three heights, the same
 // ones for everybody, and you see each one about two strokes before it arrives. Be at the cookie's
 // height when it reaches you to eat it; bump into coal and it counts against you.
@@ -11,7 +14,8 @@ import { t } from '../../i18n';
 import { withParticipation } from '../scoring';
 import { tunerHint } from '../gauge';
 import type { Gauge, LaneView, RoundContext, RoundOptions, RoundResult, RoundType } from '../types';
-import { isFresh, lengthS, rateOf } from './common';
+import { isFresh, lengthS, ownPower, splitLabel, rateOf } from './common';
+import { formatSplit, splitFromWatts } from '../../erg/physics';
 
 export interface CookieItem { id: number; atMs: number; cookie: number; coal: number | null }
 
@@ -48,6 +52,7 @@ export function createCookieDash(opts: Partial<RoundOptions> = {}): RoundType {
   let items: CookieItem[] = [];
   let next = 0;                                     // first item not yet reached
   let lastMunchSfx = 0;
+  let own: ReturnType<typeof ownPower>;
   const height: Record<number, number> = {};
   const eaten: Record<number, number> = {};
   const coal: Record<number, number> = {};
@@ -59,12 +64,17 @@ export function createCookieDash(opts: Partial<RoundOptions> = {}): RoundType {
   const upcoming = () => items[next];
   const gaugeFor = (slot: Slot): Gauge => {
     const e = last[slot];
-    const pct = isFresh(e, nowMs) ? Math.round((e.powerW / ctx.baselines[slot].powerW) * 100) : undefined;
+    const base = own.get(slot);
+    if (!base) return { kind: 'split', value: undefined, target: 120, tolerance: 1, closeBand: 1, span: 10, label: t.quick.finding };
+    // The bands as splits: slower than `slow` is LOW, faster than `fast` is HIGH.
+    const slow = splitFromWatts(base * cfg.low);
+    const fast = splitFromWatts(base * cfg.high);
+    const value = isFresh(e, nowMs) ? splitFromWatts(e.powerW) : undefined;
+    const span = Math.max(8, (slow - fast) * 1.6);
     const h = upcoming()?.cookie ?? 1;
-    const label = t.cookieDash.heights[h];
-    if (h === 0) return { kind: 'pressure', value: pct, target: 70, tolerance: 15, closeBand: 8, span: 45, label };
-    if (h === 2) return { kind: 'pressure', value: pct, target: 125, tolerance: 10, closeBand: 8, span: 45, atLeast: true, label };
-    return { kind: 'pressure', value: pct, target: 100, tolerance: 15, closeBand: 8, span: 45, label };
+    if (h === 0) return { kind: 'split', value, target: slow, tolerance: 0, closeBand: 2, span, atMost: true, label: t.quick.band.low(splitLabel(slow)) };
+    if (h === 2) return { kind: 'split', value, target: fast, tolerance: 0, closeBand: 2, span, atLeast: true, label: t.quick.band.high(splitLabel(fast)) };
+    return { kind: 'split', value, target: (slow + fast) / 2, tolerance: (slow - fast) / 2, closeBand: 2, span, label: t.quick.band.mid(splitLabel(slow), splitLabel(fast)) };
   };
 
   return {
@@ -80,10 +90,12 @@ export function createCookieDash(opts: Partial<RoundOptions> = {}): RoundType {
       nowMs = c.startMs;
       items = cookiePlan(c.startMs, c.durationS, c.timeScale, c.rng);
       next = 0;
+      own = ownPower(c);
       for (const s of c.slots) {
         // Until the first stroke: the height of the last stroke before GO, else on the ground.
         const e = last[s];
-        height[s] = e && isFresh(e, c.startMs) ? heightFor(e.powerW / c.baselines[s].powerW) : 0;
+        const base = own.get(s);
+        height[s] = e && base && isFresh(e, c.startMs) ? heightFor(e.powerW / base) : 0;
         eaten[s] = 0;
         coal[s] = 0;
         strokes[s] = 0;
@@ -94,7 +106,9 @@ export function createCookieDash(opts: Partial<RoundOptions> = {}): RoundType {
     onStroke(e) {
       last[e.slot] = e;
       if (!ctx || height[e.slot] === undefined) return;
-      height[e.slot] = heightFor(e.powerW / ctx.baselines[e.slot].powerW);
+      if (e.t >= ctx.startMs) own.add(e.slot, e.powerW);
+      const base = own.get(e.slot);
+      height[e.slot] = base ? heightFor(e.powerW / base) : 1; // no normal yet: MID
       if (e.t >= ctx.startMs) strokes[e.slot]++;
     },
 
@@ -138,9 +152,10 @@ export function createCookieDash(opts: Partial<RoundOptions> = {}): RoundType {
       const gauge = gaugeFor(slot);
       return {
         rate: fresh ? rateOf(e) : undefined,
-        status: fresh ? tunerHint(gauge).cls : 'idle',
-        big: { kind: 'text', text: `🍪 ${eaten[slot] ?? 0}`, sub: t.cookieDash.sub },
-        badge: coal[slot] ? `⚫ ${coal[slot]}` : undefined,
+        status: fresh && own.get(slot) ? tunerHint(gauge).cls : 'idle',
+        // One big number: this stroke's split; the cookie count sits in the badge.
+        big: { kind: 'text', text: fresh ? formatSplit(splitFromWatts(e.powerW)) : '–:––', sub: t.quick.yourSplit },
+        badge: `🍪 ${eaten[slot] ?? 0}${coal[slot] ? ` · ⚫ ${coal[slot]}` : ''}`,
         points: scoreOf(slot, items.length),
         gauge,
       };
@@ -161,7 +176,7 @@ export function createCookieDash(opts: Partial<RoundOptions> = {}): RoundType {
         kind: 'cookies',
         elves: ctx.slots.map((s) => {
           const m = munch[s];
-          return { slot: s, h: height[s], munch: m && nowMs - m.t < 700 ? m.kind : null };
+          return { slot: s, h: height[s], munch: m && nowMs - m.t < 700 ? m.kind : null, cookies: eaten[s] ?? 0 };
         }),
         items: shown,
       };

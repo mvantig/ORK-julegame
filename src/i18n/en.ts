@@ -287,6 +287,13 @@ export const en = {
     sides: ['🧝 Elves', '🦌 Reindeer'] as const,
     note: (won: boolean | null, pct: number) => `${won === null ? 'Draw' : won ? 'Won the rope' : 'Lost the rope'} · ${pct}% pulls`,
   },
+  /** Shared by the quick games' target splits. */
+  quick: {
+    finding: 'Finding your split…',
+    yourSplit: 'your split',
+    beat: (split: string) => `Beat ${split}`,
+    band: { low: (s: string) => `LOW > ${s}`, mid: (a: string, b: string) => `MID ${a}–${b}`, high: (s: string) => `HIGH < ${s}` },
+  },
   reindeerDerby: {
     name: 'Reindeer Derby',
     rule: 'Sleighs race in lanes to the flag. Your sleigh goes as fast as you row compared with your own warm-up. Beat Rudolph and beat each other!',
@@ -303,10 +310,10 @@ export const en = {
   },
   snowballThrow: {
     name: 'Snowball Throw',
-    rule: 'Every stroke throws a snowball at the target. Pull exactly the called power (Soft, Normal or Big, from your own warm-up) to hit the bullseye.',
-    call: (level: string, pct: number) => `${level} ${pct}%!`,
+    rule: 'Every stroke throws a snowball at the target. Soft, Normal or Big: row the target split in your lane (worked out from your own warm-up) to hit the bullseye.',
+    call: (level: string) => `${level} THROW!`,
     levels: { soft: 'SOFT', normal: 'NORMAL', big: 'BIG' } as Record<string, string>,
-    rings: ['BULLSEYE!', '25', '10', 'MISS'] as const,
+    rings: ['🎯 BULLSEYE!', '+25', '+10', '✗ MISS'] as const,
     sub: 'last throw',
     bulls: (n: number) => `🎯 ${n}`,
     note: (bulls: number, throws: number) => `${bulls} bullseye${bulls === 1 ? '' : 's'} in ${throws} throws`,
