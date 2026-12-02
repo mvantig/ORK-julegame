@@ -464,7 +464,7 @@ button, select, input { font: inherit; }
 .tiles.layout-compact .avatar { font-size: 5vh; }
 .tiles.layout-compact input.name { font-size: 2.2vh; }
 .tiles.layout-compact .tile-status { font-size: 2.4vh; }
-.tiles.layout-compact .ready { font-size: 3.6vh; }
+.tiles.layout-compact .ready { font-size: min(3.6vh, 17cqi, 55cqh); }
 .tiles.layout-compact .btn { font-size: 1.7vh; padding: 0.5vh 0.9vh; }
 
 /* Result and leaderboard with 5-8 players: slimmer rows so everyone fits on one screen. */
@@ -772,9 +772,9 @@ button.avatar:hover { transform: scale(1.08) rotate(-4deg); }
 /* Every stroke lights the whole tile in the rower's colour for a moment. */
 .tile-beat { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--c); pointer-events: none; animation: tile-beat 600ms ease-out forwards; }
 @keyframes tile-beat { 0% { opacity: 0.55; } 100% { opacity: 0; } }
-.tiles.layout-compact .state-big { font-size: 2.6vh; }
-.tiles.layout-compact .tile-status .tile-hint { font-size: 1.6vh; }
-.tiles.layout-compact .tile-status .btn.big { font-size: 2vh; padding: 0.7vh 1.6vh; }
+.tiles.layout-compact .state-big { font-size: min(2.6vh, 9cqi, 26cqh); }
+.tiles.layout-compact .tile-status .tile-hint { font-size: min(1.6vh, 5cqi, 14cqh); }
+.tiles.layout-compact .tile-status .btn.big { font-size: min(2vh, 7cqi, 20cqh); padding: 0.7vh 1.6vh; }
 .state-sub { font-size: 2.6vh; font-weight: 800; color: #ff8a95; }
 .tiles.layout-compact .state-sub { font-size: 1.9vh; }
 
@@ -805,3 +805,43 @@ button.avatar:hover { transform: scale(1.08) rotate(-4deg); }
 @keyframes rainbow-pulse { 0% { opacity: 0.45; } 100% { opacity: 0; } }
 @keyframes rainbow-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .rainbow::before { animation: none; } }
+
+/* ---------- Lobby tiles scale with their own width (1-8 ergs, grid or "in a row") ---------- */
+.tile { container: tile / inline-size; }
+/* The erg pill stays one line: the serial is cut with "…" before anything wraps. */
+.source { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+.source > * { flex: none; }
+.source .source-detail { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tile-badges { flex-wrap: nowrap; min-width: 0; }
+.tile-badges .source { min-width: 0; flex: 0 1 auto; }
+.tile-badges .drag { flex: none; white-space: nowrap; }
+/* The middle of a tile measures itself: big words shrink with its width AND height, so they never
+   break into three lines or slide under the buttons. */
+.tile-status { container-type: size; }
+.state-big { font-size: min(3.6vh, 9cqi, 26cqh); }
+.ready { font-size: min(5vh, 17cqi, 55cqh); }
+.tile-status .btn.big { font-size: min(2.8vh, 7cqi, 20cqh); white-space: nowrap; }
+.tile-status .tile-hint { font-size: min(2vh, 5cqi, 14cqh); }
+/* The host buttons are always one even row (four across), or an even 2 x 2 block on a narrow tile. */
+.tile-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tile .tile-buttons .btn { font-size: min(2.2vh, 3cqi); padding-left: 0.6vh; padding-right: 0.6vh; }
+@container tile (max-width: 720px) { .tile .tile-buttons .btn-ico, .tile .tile-buttons .btn-pre { display: none; } }
+.lobby-foot .btn.big { font-size: min(2.6vh, 1.7vw); }
+.tile-buttons .btn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Narrow tile (4 in a row, or a small window): number and character on top, the name on its own
+   full-width line, the four host buttons as an even 2 x 2 block. */
+@container tile (max-width: 480px) {
+  .tile-top { flex-wrap: wrap; row-gap: 1vh; }
+  .tile-top input.name { flex: 1 1 100%; order: 3; font-size: min(2.6vh, 7cqi); }
+  .tile-badges .source-kind { display: none; }
+  .tile-badges .drag { display: none; }
+  .tile-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile .tile-buttons .btn { font-size: min(2.2vh, 5.6cqi); padding: 0.7vh 0.6vh; }
+  .tile .tile-buttons .btn-pre { display: none; }
+  .tile .tile-badges .source { font-size: min(2.3vh, 6.4cqi); }
+}
+/* Very narrow (8 ergs on a small screen): the pill keeps just the light and icon plus the state word. */
+@container tile (max-width: 260px) {
+  .tile-badges .source-detail { display: none; }
+}
