@@ -77,6 +77,13 @@ export interface Settings {
   difficulty: 'easy' | 'normal' | 'hard';
   voiceOn: boolean;
   musicOn: boolean;
+  /** Sound effects (beeps, GO, chimes, cheers, transitions) on or off. */
+  sfxOn: boolean;
+  /** Volume sliders, 0 to 100. */
+  musicVolume: number;
+  sfxVolume: number;
+  /** Christmas music (Jingle Bells, Deck the Halls) or the normal, non-seasonal music. */
+  musicStyle: 'christmas' | 'normal';
   /** How the sound is mixed: 'home' = gentle, 'boathouse' = loud and punchy for a big, noisy room. */
   room: 'home' | 'boathouse';
   voiceName: string;     // '' = automatic
@@ -93,7 +100,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   gameMinutes: config.gameMinutes.default, objectiveLength: 'normal', order: 'random', sleighEvery: config.sleighEvery,
   pool: OBJECTIVES.map((o) => o.id), myItems: [], mySessions: [], myName: '', warmup: true, teamCup: true, finalDouble: true,
-  difficulty: 'normal', voiceOn: true, musicOn: true, room: 'boathouse',
+  difficulty: 'normal', voiceOn: true, musicOn: true, sfxOn: true, musicVolume: 80, sfxVolume: 80, musicStyle: 'christmas', room: 'boathouse',
   voiceName: '', latencyMs: 200, layout: 'grid', ergCount: 1, pm5SampleRate: '500ms', rateSource: 'pm5',
 };
 

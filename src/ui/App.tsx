@@ -6,7 +6,8 @@ import { ErgManager } from '../erg/manager';
 import { SLOTS, type Slot } from '../erg/types';
 import { GameMachine } from '../game/machine';
 import type { Effect } from '../game/types';
-import { setMusicLevel, setRoom, volumes } from '../audio/mixer';
+import { setMusicLevel, setRoom, setUserMix, volumes } from '../audio/mixer';
+import { setMusicStyle } from '../audio/music';
 import { playSfx, startJingle, stopJingle } from '../audio/sfx';
 import { loadSamples } from '../audio/samples';
 import { startBeat, stopBeat } from '../audio/beat';
@@ -74,12 +75,19 @@ export function App() {
     }
   };
 
-  const musicOn = game.settings.musicOn;
+  const { musicOn, sfxOn, musicVolume, sfxVolume, musicStyle } = game.settings;
   const paused = game.paused;
+  // The player's mix from Settings: music and effects each on/off with their own volume.
   useEffect(() => {
-    if (jingleWanted && musicOn && !paused) startJingle();
-    else stopJingle();
-  }, [jingleWanted, musicOn, paused]);
+    setUserMix({ musicOn, musicVolume: musicVolume / 100, sfxOn, sfxVolume: sfxVolume / 100 });
+  }, [musicOn, musicVolume, sfxOn, sfxVolume]);
+  useEffect(() => {
+    if (jingleWanted && musicOn && !paused) {
+      setMusicStyle(musicStyle);
+      startJingle();
+    } else stopJingle();
+  }, [jingleWanted, musicOn, paused, musicStyle]);
+  useEffect(() => { setMusicStyle(musicStyle); }, [musicStyle]);
 
   // Rowing music: from the warm-up to the end of each objective, on the beat of the target rate.
   const beatPhase = ['warmup', 'sleigh', 'intro', 'countdown', 'live'].includes(game.phase);

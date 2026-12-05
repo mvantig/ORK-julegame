@@ -11,9 +11,21 @@ import final from '../assets/sfx/transition-final.ogg';
 import cheer from '../assets/sfx/cheer.ogg';
 import cheerBig from '../assets/sfx/cheer-big.ogg';
 import cheerCup from '../assets/sfx/cheer-cup.ogg';
+import beep from '../assets/sfx/beep.ogg';
+import go from '../assets/sfx/go.ogg';
+import chime from '../assets/sfx/chime.ogg';
+import sync from '../assets/sfx/sync.ogg';
+import whistle from '../assets/sfx/whistle.ogg';
+import fanfare from '../assets/sfx/fanfare.ogg';
+import fanfareXmas from '../assets/sfx/fanfare-xmas.ogg';
+import drumroll from '../assets/sfx/drumroll.ogg';
 
-export type SampleName = 'sleigh' | 'snow' | 'gift' | 'stripes' | 'final' | 'cheer' | 'cheerBig' | 'cheerCup';
-const URLS: Record<SampleName, string> = { sleigh, snow, gift, stripes, final, cheer, cheerBig, cheerCup };
+export type SampleName = 'sleigh' | 'snow' | 'gift' | 'stripes' | 'final' | 'cheer' | 'cheerBig' | 'cheerCup'
+  | 'beep' | 'go' | 'chime' | 'sync' | 'whistle' | 'fanfare' | 'fanfareXmas' | 'drumroll';
+const URLS: Record<SampleName, string> = {
+  sleigh, snow, gift, stripes, final, cheer, cheerBig, cheerCup,
+  beep, go, chime, sync, whistle, fanfare, fanfareXmas, drumroll,
+};
 
 const buffers = new Map<SampleName, AudioBuffer>();
 let loading = false;
