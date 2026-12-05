@@ -919,3 +919,8 @@ button.avatar:hover { transform: scale(1.08) rotate(-4deg); }
 .builder-save { display: flex; gap: calc(1.2 * var(--u)); align-items: center; margin-top: calc(1.4 * var(--u)); flex-wrap: wrap; }
 .builder-save input.name { font: inherit; font-size: calc(2.6 * var(--u)); padding: calc(1 * var(--u)) calc(1.4 * var(--u)); border-radius: calc(1.2 * var(--u)); border: none; flex: 1; min-width: calc(24 * var(--u)); }
 @keyframes order-in { from { transform: translateX(calc(3 * var(--u))); opacity: 0; } to { transform: none; opacity: 1; } }
+.pf-row > span:last-child { display: flex; gap: 1vh; flex-wrap: wrap; justify-content: flex-end; }
+.preflight-box:focus { outline: none; }
+.dropped-tag { color: var(--gold); font-weight: 700; }
+.settings-screen .left-out { font-size: calc(2.6 * var(--u)); font-weight: 800; color: var(--gold); background: rgba(0, 0, 0, 0.35); border: 0.3vh solid var(--gold); border-radius: calc(1.2 * var(--u)); padding: calc(0.8 * var(--u)) calc(2 * var(--u)); text-align: center; }
+.press:disabled { opacity: 0.4; animation: none; cursor: not-allowed; }

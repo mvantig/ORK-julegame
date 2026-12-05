@@ -1,6 +1,6 @@
 // Single player: personal bests per objective and per game, and the "beat your best" line.
 import { describe, expect, it } from 'vitest';
-import { checkBest, nightBestKey, objectiveBestKey } from '../src/game/bests';
+import { checkBest, gameBestId, nightBestKey, objectiveBestKey } from '../src/game/bests';
 import { hypeFor } from '../src/game/hype';
 import { simulateGame } from '../src/game/simulate';
 
@@ -18,7 +18,9 @@ describe('personal bests', () => {
   it('names match without case or extra spaces; length and difficulty keep scores apart', () => {
     expect(objectiveBestKey(' Kari ', 'x', 'normal', 'easy')).toBe(objectiveBestKey('kari', 'x', 'normal', 'easy'));
     expect(objectiveBestKey('Kari', 'x', 'short', 'easy')).not.toBe(objectiveBestKey('Kari', 'x', 'normal', 'easy'));
-    expect(nightBestKey('Kari', 10, 'hard')).not.toBe(nightBestKey('Kari', 20, 'hard'));
+    const a = gameBestId([{ id: 'hitTheRate', length: 'normal' }, { id: 'freeze', length: 'normal' }], true);
+    expect(nightBestKey('Kari', 'hard', a)).toBe(nightBestKey(' kari', 'hard', a));
+    expect(nightBestKey('Kari', 'hard', a)).not.toBe(nightBestKey('Kari', 'easy', a));
   });
 
   it('rowing alone with a best on this objective: the card says "beat it"', () => {

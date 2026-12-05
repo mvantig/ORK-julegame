@@ -31,6 +31,11 @@ export interface StrokeEvent {
   driveTimeS: number;
   recoveryTimeS: number;
   powerW: number;
+  /**
+   * The split for this stroke, and the one split events score. On a real PM5 it is the split the monitor
+   * shows when the stroke is reported (its status packet), so it matches the rower's own screen; only
+   * without a status packet is it worked out from the stroke's power. The lanes show this same value.
+   */
   paceS500: number;
   instRate: number;
   /** The monitor's own averaged rate at the time of the stroke (lags 2-3 strokes). Real PM5 only. */

@@ -172,6 +172,10 @@ export function App() {
         if (ev.key === 'Escape' || ev.key === 'Enter') el.blur();
         if ((el as HTMLInputElement).type !== 'range' && (el as HTMLInputElement).type !== 'checkbox') return;
       }
+      // A button, link or tile the coach moved to with Tab handles its own SPACE
+      // and Enter: SPACE adds the event under the ring instead of starting the game. After a mouse click
+      // there is no ring, so SPACE still means "next" as usual.
+      if ((ev.key === ' ' || ev.key === 'Enter') && el && el === tabFocused && el.closest?.('button, a[href], [role="button"]')) return;
       const k = ev.key;
       const manualAt = SLOTS.find((s) => ergs.manual(s));
       const manual = manualAt ? ergs.manual(manualAt) : null;
@@ -236,9 +240,21 @@ export function App() {
         }
       }
     };
+    // Which element got its focus from the keyboard (Tab), not from a mouse click or touch.
+    let tabFocused: Element | null = null;
+    let byKeyboard = false;
+    const onPointer = () => { byKeyboard = false; tabFocused = null; };
+    const onTabKey = (ev: KeyboardEvent) => { if (ev.key === 'Tab') byKeyboard = true; };
+    const onFocus = (ev: FocusEvent) => { tabFocused = byKeyboard ? (ev.target as Element) : null; };
+    window.addEventListener('pointerdown', onPointer, true);
+    window.addEventListener('keydown', onTabKey, true);
+    window.addEventListener('focusin', onFocus, true);
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', onUp);
     return () => {
+      window.removeEventListener('pointerdown', onPointer, true);
+      window.removeEventListener('keydown', onTabKey, true);
+      window.removeEventListener('focusin', onFocus, true);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onUp);
     };

@@ -76,6 +76,8 @@ export function Result({ game }: { game: GameMachine }) {
               {/* For a pair: the person who rowed this objective earned these points. */}
               <span className="nm">{h.rowers?.[slot] ?? p.names}</span>
               <span className="info">
+                {/* The erg lost its connection during this event: say so, so nobody wonders about a low score. */}
+                {h.dropped?.includes(slot) && <><span className="dropped-tag">📡 {t.result.dropped}</span><br /></>}
                 {r.note ? <>{r.note}<br /></> : null}
                 {r.reactionS !== null && h.roundId !== 'freeze'
                   ? <>{r.reactionS.toFixed(1)} s {t.result.reaction} · {Math.round(r.hitShare * 100)}% {t.result.hold}</>

@@ -16,6 +16,7 @@ export function simulateGame(opts: {
 }) {
   const rng = seededRng(opts.seed);
   const game = new GameMachine({ rng, fast: opts.fast, settings: opts.settings });
+  game.recordTestRowers = true; // the simulator's bots stand in for real rowers
   if (opts.bests) game.bests = opts.bests;
   if (opts.knownBaselines) game.knownBaselines = opts.knownBaselines;
   const ergs = new ErgManager(game, rng);
@@ -39,6 +40,7 @@ export function simulateGame(opts: {
   game.press('space'); // title -> lobby
   run(15000);          // bots row their 3 join strokes
   game.press('space'); // lobby -> settings
+  const startedAtMs = now;
   game.press('space'); // settings -> game
   const limit = (opts.maxMinutes ?? 60) * 60000;
   let waited = 0;
@@ -47,5 +49,5 @@ export function simulateGame(opts: {
     waited += 1000;
   }
   run(10000); // podium reveal
-  return { game, effects, elapsedMs: waited };
+  return { game, effects, elapsedMs: waited, startedAtMs };
 }
