@@ -1,8 +1,10 @@
-// The everyday sound effects are synthesised with the Web Audio API; transitions and cheers are
-// recordings (samples.ts) with a synthesised fallback.
+// Sound effects: recordings (samples.ts) for the countdown, GO, chimes, whistle, fanfare, drum roll,
+// transitions and cheers, each with a synthesised fallback if it has not loaded. The small everyday
+// ones (tick, pop, bells, whoosh) are synthesised with the Web Audio API.
 import type { SfxName } from '../game/types';
 import { audio } from './mixer';
 import { loadSamples, playSample } from './samples';
+import { lobbyLoopName, loadLoop, musicStyle } from './music';
 
 type A = NonNullable<ReturnType<typeof audio>>;
 
@@ -213,6 +215,7 @@ export function playSfx(name: SfxName) {
   const t = a.ctx.currentTime + 0.01;
   switch (name) {
     case 'chime':
+      if (playSample('chime', 'sfx')) break;
       // "Locked on!": two quick bright notes, clearly different from the countdown beeps.
       rich(a, 1318, t, 0.28, 'triangle', 0.3, { click: true });
       rich(a, 1976, t + 0.08, 0.4, 'triangle', 0.26);
@@ -224,6 +227,7 @@ export function playSfx(name: SfxName) {
       bell(a, t + 0.05, 3000, 0.14);
       break;
     case 'beep':
+      if (playSample('beep', 'sfx')) break;
       // Countdown 3-2-1: a solid, slightly buzzy note with a click on the front.
       rich(a, 660, t, 0.24, 'square', 0.22, { click: true, cutoff: 3200 });
       break;
@@ -233,6 +237,7 @@ export function playSfx(name: SfxName) {
       noise(a, t, 0.05, 0.4, 2200, 4);
       break;
     case 'go':
+      if (playSample('go', 'sfx')) break;
       // A bright, wide horn chord with a kick under it.
       thump(a, t, 0.8);
       for (const f of [523, 659, 784]) rich(a, f, t, 0.7, 'sawtooth', 0.13, { cutoff: 3800 });
@@ -245,9 +250,11 @@ export function playSfx(name: SfxName) {
       noise(a, t, 0.35, 0.5, 400, 0.8, 3000);
       break;
     case 'drumroll':
+      if (playSample('drumroll', 'sfx')) break;
       for (let i = 0; i < 40; i++) noise(a, t + i * 0.05, 0.08, 0.3 + i * 0.008, 180, 0.7);
       break;
     case 'fanfare': {
+      if (playSample(musicStyle() === 'christmas' ? 'fanfareXmas' : 'fanfare', 'sfx')) break;
       const notes = [523, 659, 784, 1046, 784, 1046];
       const times = [0, 0.15, 0.3, 0.45, 0.75, 0.9];
       notes.forEach((n, i) => rich(a, n, t + times[i], i === 5 ? 0.9 : 0.28, 'sawtooth', 0.15, { cutoff: 4000 }));
@@ -255,6 +262,7 @@ export function playSfx(name: SfxName) {
       break;
     }
     case 'whistle': {
+      if (playSample('whistle', 'sfx')) break;
       // A referee's whistle: a high tone with a fast trill, twice ("time's up!").
       for (const [start, dur] of [[0, 0.18], [0.24, 0.55]] as const) {
         const o = a.ctx.createOscillator();
@@ -279,6 +287,7 @@ export function playSfx(name: SfxName) {
       break;
     }
     case 'sync':
+      if (playSample('sync', 'sfx')) break;
       // Everyone on target: a quick rising sparkle.
       [784, 988, 1175, 1568].forEach((f, i) => rich(a, f, t + i * 0.07, 0.35, 'triangle', 0.2, { click: i === 0 }));
       bell(a, t + 0.3, 3000, 0.16);
@@ -296,10 +305,13 @@ export function playSfx(name: SfxName) {
   }
 }
 
-// ---- Lobby jingle: a short, original bell pattern that loops quietly ----
+// ---- Lobby music: the recorded lobby loop (music.ts); the little synthesised bell pattern plays
+// until it has loaded, or if it cannot load.
 let jingleTimer: number | null = null;
+let lobbyWanted = false;
+let lobby: { src: AudioBufferSourceNode; gain: GainNode; name: string } | null = null;
 
-export function startJingle() {
+function startSynthJingle() {
   const a = audio();
   if (!a || jingleTimer !== null) return;
   // Original 8-step pattern (not a known tune), plus a little bell shake on the off-beats.
@@ -316,7 +328,53 @@ export function startJingle() {
   jingleTimer = window.setInterval(playBar, melody.length * step * 1000);
 }
 
-export function stopJingle() {
+function stopSynthJingle() {
   if (jingleTimer !== null) window.clearInterval(jingleTimer);
   jingleTimer = null;
+}
+
+function stopLobbyLoop() {
+  const a = audio();
+  if (!a || !lobby) return;
+  const t = a.ctx.currentTime;
+  lobby.gain.gain.setTargetAtTime(0, t, 0.15);
+  lobby.src.stop(t + 1);
+  lobby = null;
+}
+
+/** The lobby loop is a full band, so it sits lower than the old bell jingle on the same bus. */
+const LOBBY_GAIN = 0.3;
+
+export function startJingle() {
+  const a = audio();
+  if (!a) return;
+  lobbyWanted = true;
+  const name = lobbyLoopName();
+  if (lobby?.name === name) return;
+  stopLobbyLoop();
+  void loadLoop(name).then((buf) => {
+    if (!buf || !lobbyWanted || lobbyLoopName() !== name || lobby) {
+      if (!buf && lobbyWanted) startSynthJingle();
+      return;
+    }
+    stopSynthJingle();
+    const src = a.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const gain = a.ctx.createGain();
+    const t = a.ctx.currentTime + 0.05;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(LOBBY_GAIN, t + 0.6);
+    src.connect(gain).connect(a.music);
+    src.start(t);
+    lobby = { src, gain, name };
+  });
+  // Bells until the recording is ready (it usually is within a moment).
+  if (!lobby) window.setTimeout(() => { if (lobbyWanted && !lobby) startSynthJingle(); }, 400);
+}
+
+export function stopJingle() {
+  lobbyWanted = false;
+  stopSynthJingle();
+  stopLobbyLoop();
 }

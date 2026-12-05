@@ -117,3 +117,11 @@ Changes to Gregor Quendel's recordings: cut, faded, mixed with the applause abov
 loudness-normalised (-14 LUFS, cheer-cup -13 LUFS).
 
 Mixed with ffmpeg (each layer placed, panned and faded, then summed and limited to -1 dB).
+
+## Countdown, GO, chimes, whistle, fanfare, drum roll (added 5 Dec 2026)
+
+`beep.ogg`, `go.ogg`, `chime.ogg`, `sync.ogg`, `whistle.ogg`, `fanfare.ogg`, `fanfare-xmas.ogg`,
+`drumroll.ogg` were made for Erg Party: the beeps and referee whistle are our own synthesis; the GO hit,
+chimes, fanfares and drum roll are original notes played with the **MuseScore General** sound library
+(MIT licence; some samples CC0 / public domain). Free to ship, no credit required.
+How they were made: `tools/audio/`.

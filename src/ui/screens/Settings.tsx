@@ -7,6 +7,7 @@ import { hasEvent, parseItem, READY_SESSIONS } from '../../game/session';
 import { SessionBuilder } from './SessionBuilder';
 import { t } from '../../i18n';
 import { listVoices } from '../../audio/voice';
+import { playSfx } from '../../audio/sfx';
 
 interface Props {
   game: GameMachine;
@@ -231,6 +232,26 @@ export function Settings({ game, onChange }: Props) {
           <div className="opts">
             <Opt k="musicOn" v={true} label={t.settings.on} />
             <Opt k="musicOn" v={false} label={t.settings.off} />
+            <input type="range" min={0} max={100} step={5} value={s.musicVolume} disabled={!s.musicOn}
+              aria-label={`${t.settings.music} ${t.settings.volume}`}
+              onChange={(e) => set({ musicVolume: Number(e.target.value) })} />
+            <span>{s.musicVolume}%</span>
+          </div>
+
+          <div className="label">{t.settings.musicStyle}</div>
+          <div className="opts">
+            {(['christmas', 'normal'] as const).map((v) => <Opt key={v} k="musicStyle" v={v} label={t.settings.musicStyles[v]} />)}
+          </div>
+
+          <div className="label">{t.settings.effects}</div>
+          <div className="opts">
+            <Opt k="sfxOn" v={true} label={t.settings.on} />
+            <Opt k="sfxOn" v={false} label={t.settings.off} />
+            <input type="range" min={0} max={100} step={5} value={s.sfxVolume} disabled={!s.sfxOn}
+              aria-label={`${t.settings.effects} ${t.settings.volume}`}
+              onChange={(e) => set({ sfxVolume: Number(e.target.value) })}
+              onPointerUp={() => playSfx('chime')} onKeyUp={() => playSfx('chime')} />
+            <span>{s.sfxVolume}%</span>
           </div>
 
           <div className="label">{t.settings.room}</div>

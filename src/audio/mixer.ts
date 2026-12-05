@@ -46,6 +46,14 @@ let low: BiquadFilterNode;
 let presence: BiquadFilterNode;
 let comp: DynamicsCompressorNode;
 let makeup: GainNode;
+// The player's own mix from Settings: music and effects each on/off with a volume (0..1).
+// Every effect (beeps, cheers, transitions) passes effectsUser; all music passes musicUser.
+let musicUser: GainNode;
+let effectsUser: GainNode;
+export interface UserMix { musicOn: boolean; musicVolume: number; sfxOn: boolean; sfxVolume: number }
+let userMix: UserMix = { musicOn: true, musicVolume: 0.8, sfxOn: true, sfxVolume: 0.8 };
+/** Slider position (0..1) to gain: a curve, so the slider's middle sounds like half as loud. */
+export const sliderGain = (v: number) => Math.pow(Math.max(0, Math.min(1, v)), 2) * 1.5625;  // 0.8 -> 1.0
 
 const dbToGain = (db: number) => Math.pow(10, db / 20);
 
@@ -90,19 +98,37 @@ export function audio(): { ctx: AudioContext; sfx: GainNode; music: GainNode; st
     out.gain.value = 0.95;
     master.connect(low).connect(presence).connect(comp).connect(makeup).connect(limiter).connect(out).connect(ctx.destination);
 
+    musicUser = ctx.createGain();
+    musicUser.connect(master);
+    effectsUser = ctx.createGain();
+    effectsUser.connect(master);
     sfx = ctx.createGain();
     sfx.gain.value = volumes.sfx;
-    sfx.connect(master);
+    sfx.connect(effectsUser);
     music = ctx.createGain();
     music.gain.value = volumes.jingle;
-    music.connect(master);
+    music.connect(musicUser);
     stinger = ctx.createGain();
     stinger.gain.value = volumes.stinger;
-    stinger.connect(master);
+    stinger.connect(effectsUser);
     applyRoom();
+    applyUserMix();
   }
   if (ctx.state === 'suspended') void ctx.resume();
   return { ctx, sfx, music, stinger };
+}
+
+function applyUserMix() {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  musicUser.gain.setTargetAtTime(userMix.musicOn ? sliderGain(userMix.musicVolume) : 0, t, 0.05);
+  effectsUser.gain.setTargetAtTime(userMix.sfxOn ? sliderGain(userMix.sfxVolume) : 0, t, 0.05);
+}
+
+/** Music and effects on/off and volume, from Settings. Safe to call before sound has started. */
+export function setUserMix(m: UserMix) {
+  userMix = { ...m };
+  applyUserMix();
 }
 
 /** Living room (gentle) or boathouse (loud and punchy). Safe to call before sound has started. */
