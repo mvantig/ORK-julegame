@@ -3,10 +3,9 @@
 // show up as their own big cards under "What kind of night?".
 
 import { useState } from 'react';
-import { config } from '../../config';
 import type { GameMachine, Settings as S } from '../../game/machine';
 import { createRound, objective, OBJECTIVES, type ObjectiveEntry } from '../../game/rounds';
-import { itemKey, parseItem, planSeconds, warmupS } from '../../game/session';
+import { hasEvent, itemKey, parseItem } from '../../game/session';
 import type { ObjectiveLength } from '../../game/types';
 import { t } from '../../i18n';
 import { ObjectiveIcon } from '../components/ObjectiveIcon';
@@ -52,9 +51,7 @@ export function SessionBuilder({ game, onChange, onClose }: Props) {
   const players = Math.max(1, game.activeSlots.length);
 
   const plan = game.preparePlan();
-  const secs = items.length
-    ? (planSeconds(plan, s.objectiveLength, game.gameMinutes) - (s.warmup ? 0 : warmupS(game.gameMinutes))) / (game.fast ? config.fastFactor : 1)
-    : 0;
+  const secs = hasEvent(items) ? game.planDurationS(plan) : 0;
   const events = items.filter((x) => x !== 'sleigh').length;
 
   // The plan has the same objectives in the same order (breaks at the start/end or doubled are dropped),
@@ -72,7 +69,7 @@ export function SessionBuilder({ game, onChange, onClose }: Props) {
   const isSaved = !!saved && JSON.stringify(saved.items) === JSON.stringify(items);
   const save = () => {
     const nm = name.trim();
-    if (!nm || !items.length) return;
+    if (!nm || !hasEvent(items)) return;
     // A new name keeps the old session too (save a copy); the same name overwrites it.
     const others = s.mySessions.filter((x) => x.name !== nm);
     set({ mySessions: [...others, { name: nm, items: [...items] }], myName: nm, order: 'mine' });
@@ -96,7 +93,7 @@ export function SessionBuilder({ game, onChange, onClose }: Props) {
       <div className="builder-head">
         <h1 className="heading">✏️ {tb.heading}</h1>
         <div className="builder-total">
-          {items.length > 0 && <span className="builder-time">{tb.time(Math.max(1, Math.round(secs / 60)))}</span>}
+          {hasEvent(items) && <span className="builder-time">{tb.time(Math.max(1, Math.round(secs / 60)))}</span>}
           <span className="builder-count">{tb.count(events)}</span>
         </div>
         <button className="btn big gold" onClick={onClose}>{tb.done}</button>
@@ -134,6 +131,7 @@ export function SessionBuilder({ game, onChange, onClose }: Props) {
         <div className="builder-order">
           <div className="builder-q">{tb.order}</div>
           {!items.length && <div className="builder-empty">{tb.empty}</div>}
+          {items.length > 0 && !hasEvent(items) && <div className="builder-empty">{tb.breaksOnly}</div>}
           <ol className="order-list">
             {items.map((x, i) => {
               const { id, length } = parseItem(x);
@@ -170,7 +168,7 @@ export function SessionBuilder({ game, onChange, onClose }: Props) {
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') save(); }}
             />
-            <button className={`btn big ${isSaved ? '' : 'gold'}`} disabled={!name.trim() || !items.length || isSaved} onClick={save}>
+            <button className={`btn big ${isSaved ? '' : 'gold'}`} disabled={!name.trim() || !hasEvent(items) || isSaved} onClick={save}>
               {isSaved ? tb.saved : tb.save}
             </button>
             <button className="btn" disabled={!items.length} onClick={() => setItems([])}>{tb.clear}</button>

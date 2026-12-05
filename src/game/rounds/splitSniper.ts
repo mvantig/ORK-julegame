@@ -1,7 +1,8 @@
 // Round type 3: Split Sniper.
 // Each player's target is their OWN warm-up split. Points for each stroke within ±1 s/500 m
 // (±2 s on Easy, ±0.5 s on Hard), plus a bonus for every 5 in a row ("sniper streak").
-// Scoring uses each stroke's own split; the lane shows the monitor's smoothed split (see Live.tsx).
+// Scoring and the lane both use each stroke's split (the PM5's split when that stroke is reported), so the
+// bar, the colour and the points always agree (see Live.tsx).
 
 import type { Slot, StrokeEvent } from '../../erg/types';
 import { config } from '../../config';

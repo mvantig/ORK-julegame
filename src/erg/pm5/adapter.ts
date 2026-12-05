@@ -24,6 +24,13 @@ export interface RawPacket {
 export const CONNECT_ATTEMPTS = 6;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Thrown when a connection attempt was called off (the tile was switched off or changed meanwhile). */
+function cancelledError(): Error {
+  const err = new Error('connection attempt cancelled');
+  err.name = 'AbortError';
+  return err;
+}
+
 const SUBSCRIBE = [PM5.GENERAL_STATUS, PM5.ADDITIONAL_STATUS_1, PM5.STROKE_DATA, PM5.ADDITIONAL_STROKE_DATA];
 
 export function bluetoothAvailable(): boolean {
@@ -55,6 +62,14 @@ export class Pm5BleAdapter implements ErgAdapter {
   /** The reconnect that is running now, if any: a second request joins it instead of starting another. */
   private inFlight: Promise<void> | null = null;
   private rateChar: BluetoothRemoteGATTCharacteristic | null = null;
+  /**
+   * Goes up on every disconnect(). Each connection attempt remembers the number it started with; if it
+   * has changed when the chooser or Bluetooth answers, the attempt was called off and must not connect.
+   */
+  private generation = 0;
+  private stale(gen: number) {
+    return gen !== this.generation;
+  }
 
   constructor(public slot: Slot, private sampleRate: SampleRateKey = '500ms', waitForStatus = false) {
     this.decoder = new Pm5Decoder(
@@ -82,12 +97,15 @@ export class Pm5BleAdapter implements ErgAdapter {
     if (!navigator.bluetooth) throw new Error('This browser has no Bluetooth. Use Chrome or Edge.');
     this.error = '';
     const before = this.status;
+    const gen = this.generation;
     this.setStatus('connecting');
     try {
       const device = await navigator.bluetooth.requestDevice({
         filters: [{ namePrefix: 'PM5' }, { services: [PM5.DISCOVERY_SERVICE] }],
         optionalServices: [PM5.DEVICE_INFO_SERVICE, PM5.CONTROL_SERVICE, PM5.ROWING_SERVICE],
       });
+      // The tile was switched off (or changed) while the chooser was open: leave this PM5 alone.
+      if (this.stale(gen)) throw cancelledError();
       // Picked a PM5 that another tile already uses: say so instead of stealing its connection.
       const other = this.takenBy(device.id);
       if (other !== null) {
@@ -102,8 +120,9 @@ export class Pm5BleAdapter implements ErgAdapter {
         device.addEventListener('gattserverdisconnected', this.onDisconnected);
       }
       this.label = device.name ?? 'PM5';
-      await this.setup();
+      await this.setup(gen);
     } catch (e) {
+      if (this.stale(gen)) throw e; // called off: this adapter stays switched off, no error to show
       this.error = (e as Error).message ?? String(e);
       // Cancel in the chooser, or a PM5 that is already on another tile: nothing changed here.
       const name = (e as Error)?.name;
@@ -129,10 +148,12 @@ export class Pm5BleAdapter implements ErgAdapter {
 
   private async reconnectOnce(): Promise<void> {
     this.error = '';
+    const gen = this.generation;
     this.setStatus('connecting');
     try {
-      await this.setup();
+      await this.setup(gen);
     } catch (e) {
+      if (this.stale(gen)) throw e;
       this.error = (e as Error).message ?? String(e);
       this.setStatus('lost');
       throw e;
@@ -144,13 +165,14 @@ export class Pm5BleAdapter implements ErgAdapter {
    * especially right after the chooser. So we try several times, with a growing pause,
    * for about 20 seconds in total before giving up.
    */
-  private async setup() {
+  private async setup(gen: number) {
     const started = performance.now();
     let lastError: unknown;
     for (this.attempt = 1; this.attempt <= CONNECT_ATTEMPTS; this.attempt++) {
+      if (this.stale(gen)) break;
       this.onStatusChange(); // show "attempt 2 of 6" on screen
       try {
-        await this.setupOnce();
+        await this.setupOnce(gen);
         this.connectMs = performance.now() - started;
         this.attempt = 0;
         this.setStatus('connected');
@@ -167,11 +189,17 @@ export class Pm5BleAdapter implements ErgAdapter {
       }
     }
     this.attempt = 0;
+    if (this.stale(gen)) throw cancelledError();
     throw lastError;
   }
 
-  private async setupOnce() {
+  private async setupOnce(gen: number) {
     const server = await this.device!.gatt!.connect();
+    if (this.stale(gen)) {
+      // Switched off while Bluetooth was connecting: close the link we just opened, and stop.
+      this.retire();
+      throw cancelledError();
+    }
     const rowing = await server.getPrimaryService(PM5.ROWING_SERVICE);
 
     // Sample rate: how often the status packets (0x0031/0x0032) arrive. Strokes always come per stroke.
@@ -204,8 +232,24 @@ export class Pm5BleAdapter implements ErgAdapter {
         }
       };
       ch.addEventListener('characteristicvaluechanged', fn);
-      await ch.startNotifications();
       this.chars.push({ ch, fn });
+      await ch.startNotifications();
+    }
+    if (this.stale(gen)) {
+      this.retire();
+      throw cancelledError();
+    }
+  }
+
+  /** Stop listening and close the Bluetooth link, but remember the PM5 (for a later Connect). */
+  private retire() {
+    for (const { ch, fn } of this.chars) ch.removeEventListener('characteristicvaluechanged', fn);
+    this.chars = [];
+    this.rateChar = null;
+    try {
+      this.device?.gatt?.disconnect();
+    } catch {
+      /* already gone */
     }
   }
 
@@ -267,14 +311,12 @@ export class Pm5BleAdapter implements ErgAdapter {
   }
 
   disconnect(): void {
+    this.generation++; // calls off any connection attempt still waiting for the chooser or Bluetooth
     this.status = 'disconnected';
+    this.attempt = 0;
     if (this.retryTimer !== null) window.clearTimeout(this.retryTimer);
     this.retryTimer = null;
-    try {
-      this.device?.gatt?.disconnect();
-    } catch {
-      /* already gone */
-    }
+    this.retire();
     this.onStatusChange();
   }
 }

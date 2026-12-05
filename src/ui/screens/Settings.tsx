@@ -3,7 +3,7 @@ import { config } from '../../config';
 import type { GameMachine, Settings as S } from '../../game/machine';
 import { createRound, MODE_ICON, objective, OBJECTIVES } from '../../game/rounds';
 import { ObjectiveIcon } from '../components/ObjectiveIcon';
-import { parseItem, planFixed, planSeconds, READY_SESSIONS, warmupS } from '../../game/session';
+import { hasEvent, parseItem, READY_SESSIONS } from '../../game/session';
 import { SessionBuilder } from './SessionBuilder';
 import { t } from '../../i18n';
 import { listVoices } from '../../audio/voice';
@@ -53,7 +53,7 @@ export function Settings({ game, onChange }: Props) {
   }, []);
   const voices = listVoices();
   const plan = game.preparePlan();
-  const secs = (planSeconds(plan, s.objectiveLength, game.gameMinutes) - (s.warmup ? 0 : warmupS(game.gameMinutes))) / (game.fast ? config.fastFactor : 1);
+  const secs = game.planDurationS(plan);
   const objectives = plan.filter((i) => i.kind === 'objective').length;
   const players = Math.max(1, game.activeSlots.length);
   const togglePool = (id: string) =>
@@ -62,8 +62,8 @@ export function Settings({ game, onChange }: Props) {
   if (building) return <SessionBuilder game={game} onChange={onChange} onClose={() => setBuilding(false)} />;
 
   // Saved sessions: their own big cards, with the events count and rough length.
-  const savedLen = (items: string[]) =>
-    Math.round(planSeconds(planFixed(items, { players: [1], minutes: 10, rng: () => 0 }), s.objectiveLength, 10) / 60);
+  // Timed exactly as the game would play it: with the players who have joined, warm-up and leaderboards included.
+  const savedLen = (items: string[]) => Math.round(game.planDurationS(items) / 60);
   const openBuilder = () => {
     // Start a new session unless one of your own is already picked.
     if (s.order !== 'mine') set({ order: 'mine', myItems: [], myName: '' });
@@ -277,12 +277,16 @@ export function Settings({ game, onChange }: Props) {
               ),
             )}
           </ol>
-          {s.order === 'mine' && !s.myItems.length && <div className="note">{t.settings.mineEmpty}</div>}
+          {s.order === 'mine' && !hasEvent(s.myItems) && <div className="note">{t.settings.mineEmpty}</div>}
           {s.order === 'mine' && <button className="btn" onClick={() => setBuilding(true)}>✏️ {t.settings.quick.edit}</button>}
           {READY_SESSIONS[s.order] && <div className="note">{t.settings.readyNote}</div>}
         </div>
       </div>
-      <button className="press" onClick={() => { game.press('space'); onChange(); }}>{t.settings.start}</button>
+      {/* Who plays is fixed at Start: say clearly if a joined erg is offline right now. */}
+      {game.leftOut.length > 0 && (
+        <div className="left-out">{game.readySlots.length ? t.settings.leftOut(game.leftOut) : t.settings.noneReady}</div>
+      )}
+      <button className="press" disabled={!game.readySlots.length} onClick={() => { game.press('space'); onChange(); }}>{t.settings.start}</button>
     </div>
   );
 }

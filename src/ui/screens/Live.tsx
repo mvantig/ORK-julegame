@@ -8,7 +8,7 @@ import { callStyle, colourVar } from '../theme';
 import type { ErgManager } from '../../erg/manager';
 import { ConnectionWarning } from '../components/SourceBadge';
 import { LanePoints, PointsMeter, PointsPop } from '../components/PointsMeter';
-import { Tuner, tunerHint } from '../components/Tuner';
+import { Tuner } from '../components/Tuner';
 import { RoundVisualView } from '../components/RoundVisual';
 import { isQuickVisual } from '../components/QuickField';
 import { Avatar } from '../components/Avatar';
@@ -68,20 +68,17 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
           const prev = game.lastStroke[slot];
           // The rate shown is the rate scored (setting "Stroke rate": the PM5's own rate by default).
           const shownRate = v.rate ?? (prev && rateOf(prev));
-          // Split and watts: copy the monitor's own current pace (updated every 0.5 s) so the lane
-          // matches what the rower sees on the PM5. Watts follow from that pace, like on the PM5.
-          // Falls back to the last stroke's values (bots, or no recent status packet).
+          // Split events: the big split, the target bar and the lane colour all show the split being
+          // scored (the PM5's split as each stroke is reported), so HOLD / FASTER / SLOWER always agrees
+          // with the points. It changes once per stroke, like the scoring.
+          // The watts glow may follow the monitor's newer pace: it is only a glow, not a score.
           const mon = game.latest[slot];
           const monFresh = mon?.paceS500 && game.now - mon.t < 3000 ? mon.paceS500 : undefined;
-          const pace = monFresh ?? v.paceS500 ?? prev?.paceS500;
+          const pace = v.paceS500 ?? prev?.paceS500;
           const power = monFresh ? Math.round(wattsFromSplit(monFresh)) : v.powerW ?? prev?.powerW;
-          // Split objectives: show and steer with the monitor's smoothed split (scoring uses each stroke's own).
-          const gauge = v.gauge?.kind === 'split' && v.big?.kind === 'split' && monFresh && v.gauge.value !== undefined
-            ? { ...v.gauge, value: monFresh } : v.gauge;
+          const gauge = v.gauge;
           const group = game.groupName(slot);
-          // The lane colour must agree with the bar inside it: when the bar uses the monitor's split,
-          // so does the colour.
-          const status = gauge !== v.gauge && gauge ? (tunerHint(gauge).cls as typeof v.status) : v.status;
+          const status = v.status;
           return (
             <div
               key={slot}
@@ -124,7 +121,7 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
                 </div>
               ) : v.big?.kind === 'split' ? (
                 <div className="lane-main">
-                  <span className="lane-rate lane-split">{formatSplit(v.big.value !== undefined ? monFresh ?? v.big.value : undefined)}</span>
+                  <span className="lane-rate lane-split">{formatSplit(v.big.value)}</span>
                   <span className="lane-unit">/500</span>
                 </div>
               ) : (

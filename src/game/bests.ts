@@ -18,9 +18,19 @@ export function objectiveBestKey(name: string, objectiveId: string, length: stri
   return `obj:${clean(name)}:${objectiveId}:${length}:${difficulty}`;
 }
 
-/** A whole game: same names on the slot, same game length and same difficulty. */
-export function nightBestKey(names: string, minutes: number, difficulty: string): string {
-  return `night:${clean(names)}:${minutes}:${difficulty}`;
+/**
+ * A whole game only compares with the very same game: same names on the slot, same difficulty, and the
+ * same events in the same order with the same lengths and the same double-points rule (see gameBestId).
+ * Older records used a looser key ("night:names:minutes:difficulty"); they stay in storage untouched,
+ * they just no longer count as the bar for a different game.
+ */
+export function nightBestKey(names: string, difficulty: string, gameId: string): string {
+  return `game:${clean(names)}:${difficulty}:${gameId}`;
+}
+
+/** The fingerprint of a played game: its events with their lengths, in order, and x2 if the last counted double. */
+export function gameBestId(events: { id: string; length: string }[], double: boolean): string {
+  return `${events.map((e) => `${e.id}/${e.length}`).join(',')}${double ? '|x2' : ''}`;
 }
 
 const clean = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');

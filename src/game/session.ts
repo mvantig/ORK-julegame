@@ -132,7 +132,10 @@ export function assignGroups(items: PlanItem[], slots: Slot[], rng: () => number
   });
 }
 
-/** Short games show the full leaderboard only after every second objective. */
+/**
+ * Short games show the full leaderboard only after every second objective. The last objective is
+ * always followed by the leaderboard (the game shows it before the podium), so the time estimate counts it.
+ */
 function setLeaderboards(items: PlanItem[], minutes: number): PlanItem[] {
   const total = items.filter((i) => i.kind === 'objective').length;
   let n = 0;
@@ -140,7 +143,7 @@ function setLeaderboards(items: PlanItem[], minutes: number): PlanItem[] {
     if (it.kind !== 'objective') return it;
     n++;
     const last = n === total;
-    const show = isShortGame(minutes) ? n % 2 === 0 && !last : true;
+    const show = last || !isShortGame(minutes) || n % 2 === 0;
     return { ...it, leaderboard: show };
   });
 }
@@ -157,6 +160,11 @@ export function planFixed(list: string[], opts: { players: Slot[]; minutes: numb
     // No break at the very start or end, and never two in a row.
     .filter((it, i, a) => it.kind === 'objective' || (i > 0 && i < a.length - 1 && a[i - 1].kind !== 'sleigh'));
   return assignGroups(setLeaderboards(items, opts.minutes), opts.players, opts.rng);
+}
+
+/** Does a built list hold at least one event (not only Sleigh breaks)? A game needs one to start. */
+export function hasEvent(list: string[]): boolean {
+  return list.some((entry) => parseItem(entry).id !== 'sleigh');
 }
 
 export interface RandomOptions {

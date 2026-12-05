@@ -11,7 +11,7 @@ import { StrokeSync } from './strokeSync';
 import { config } from '../config';
 import type { ErgSample, Intent, Slot, StrokeEvent } from '../erg/types';
 import { MAX_ERGS, SLOTS } from '../erg/types';
-import { checkBest, nightBestKey, objectiveBestKey, type BestCheck, type Bests } from './bests';
+import { checkBest, gameBestId, nightBestKey, objectiveBestKey, type BestCheck, type Bests } from './bests';
 import { t } from '../i18n';
 import { createRound } from './rounds';
 import { setRateSource, type RateSource } from './rounds/common';
@@ -21,7 +21,7 @@ import type { Baseline, Effect, ObjectiveLength, RoundResult, RoundType, ScoreMo
 import { assignTitles } from './podium';
 import { baselineName, computeBaseline, DEFAULT_BASELINE, personKey, personNames } from './baseline';
 import { hypeFor, transitionFor, type Hype, type TransitionKind } from './hype';
-import { leaderboardS, planFixed, planRandom, planSeconds, READY_SESSIONS, warmupS, type PlanItem } from './session';
+import { hasEvent, leaderboardS, planFixed, planRandom, planSeconds, READY_SESSIONS, warmupS, type PlanItem } from './session';
 import { OBJECTIVES } from './rounds';
 
 
@@ -118,6 +118,12 @@ export interface RoundRecord {
   awards?: Award[];
   /** The bonus round: points counted double. */
   double?: boolean;
+  /** The length this event was played at. */
+  length?: ObjectiveLength;
+  /** The coach ended it early with S: its scores don't count as personal records. */
+  skipped?: boolean;
+  /** Ergs that lost their connection during this event (their scores don't count as personal records). */
+  dropped?: Slot[];
 }
 
 export interface GameOptions {
@@ -223,9 +229,36 @@ export class GameMachine {
 
   // ---------- helpers ----------
 
+  /**
+   * The players in the game. Before the game: everyone who has joined. From Start to the podium: the
+   * list fixed at Start (see startGame), so a lane that drops out or a tile changed in the lobby can't
+   * add or remove a player halfway through.
+   */
   get activeSlots(): Slot[] {
+    if (this.roster && this.phase !== 'title' && this.phase !== 'lobby' && this.phase !== 'settings') return this.roster;
     return this.slots.filter((s) => s.joined).map((s) => s.slot);
   }
+  /** The players fixed at Start (null before the first game). */
+  private roster: Slot[] | null = null;
+  /** Joined and connected now: the players a game started now would have. */
+  get readySlots(): Slot[] {
+    return this.slots.filter((s) => s.joined && this.online[s.slot]).map((s) => s.slot);
+  }
+  /** Joined, but their erg has lost its connection: a game started now would leave them out. */
+  get leftOut(): Slot[] {
+    return this.slots.filter((s) => s.joined && !this.online[s.slot]).map((s) => s.slot);
+  }
+  /**
+   * Test rowers (bots and the keyboard rower) don't set personal records, so a test run never becomes
+   * the bar for a real rower with the same name. The simulator turns this on for its own tests.
+   */
+  recordTestRowers = false;
+  private countsForRecords(slot: Slot): boolean {
+    const mode = this.slotInfo(slot).mode;
+    return this.recordTestRowers || (mode !== 'bot' && mode !== 'manual');
+  }
+  /** Ergs that were offline at some moment of the current event. */
+  private droppedNow = new Set<Slot>();
   slotInfo(slot: Slot): PlayerSlot {
     return this.slots[slot - 1];
   }
@@ -476,6 +509,7 @@ export class GameMachine {
         if (this.activeSlots.length > 0) this.go('settings');
         return;
       case 'settings':
+        if (this.readySlots.length === 0) return; // nobody connected: nothing to start
         return this.startGame();
       case 'warmup':
         // SPACE or S ends the warm-up early; whoever has too few strokes gets default numbers.
@@ -488,7 +522,7 @@ export class GameMachine {
         if (skip) this.go('live');
         return;
       case 'live':
-        if (skip) this.endRound();
+        if (skip) this.endRound(true);
         return;
       case 'result':
         return this.afterResult();
@@ -510,9 +544,10 @@ export class GameMachine {
   /** The playlist the settings would give right now (also used by the settings screen for its time). */
   plan(): PlanItem[] {
     const s = this.settings;
-    const players = this.activeSlots.length ? this.activeSlots : ([1] as Slot[]);
+    const players = this.planPlayers;
     const minutes = this.gameMinutes;
-    if (s.order === 'mine' && s.myItems.length) return planFixed(s.myItems, { players, minutes, rng: this.rng });
+    // A built list with no event (empty, or only Sleigh breaks) plays a surprise mix, like an empty one.
+    if (s.order === 'mine' && hasEvent(s.myItems)) return planFixed(s.myItems, { players, minutes, rng: this.rng });
     if (READY_SESSIONS[s.order]) return planFixed(READY_SESSIONS[s.order], { players, minutes, rng: this.rng });
     return planRandom({
       minutes, length: s.objectiveLength, pool: s.pool, players, sleighEvery: s.sleighEvery, rng: this.rng,
@@ -526,14 +561,47 @@ export class GameMachine {
   get gameMinutes(): number {
     const s = this.settings;
     if (READY_SESSIONS[s.order]) return 10;
-    if (s.order === 'mine' && s.myItems.length) {
-      const full = planSeconds(planFixed(s.myItems, { players: [1], minutes: 30, rng: () => 0 }), s.objectiveLength, 30);
-      return full / 60 <= 11 ? 10 : 20;
-    }
+    if (s.order === 'mine' && hasEvent(s.myItems)) return this.listMinutes(s.myItems);
     return s.gameMinutes;
   }
 
+  /** Who the plan is made for: the players who have joined (one rower if nobody has yet). */
+  get planPlayers(): Slot[] {
+    return this.activeSlots.length ? this.activeSlots : ([1] as Slot[]);
+  }
+
+  /** A built list counts as a 10- or 20-minute game (warm-up and leaderboard rules), from its own length. */
+  private listMinutes(items: string[]): number {
+    const full = planSeconds(planFixed(items, { players: this.planPlayers, minutes: 30, rng: () => 0 }), this.settings.objectiveLength, 30);
+    return full / 60 <= 11 ? 10 : 20;
+  }
+
+  /**
+   * Seconds a plan takes, from the warm-up (if on) to the end of the podium. Pass a built list (a saved
+   * session card) to time it the same way the game would play it with the players here now.
+   */
+  planDurationS(plan: PlanItem[] | string[] = this.preparePlan()): number {
+    let minutes = this.gameMinutes;
+    let items = plan as PlanItem[];
+    if (plan.length && typeof plan[0] === 'string') {
+      const list = plan as string[];
+      if (!hasEvent(list)) return 0;
+      minutes = this.listMinutes(list);
+      items = planFixed(list, { players: this.planPlayers, minutes, rng: () => 0 });
+    }
+    const s = planSeconds(items, this.settings.objectiveLength, minutes) - (this.settings.warmup ? 0 : warmupS(minutes));
+    return s / (this.fast ? config.fastFactor : 1);
+  }
+
   startGame() {
+    // Fix the players now: everyone who has joined and is connected at this moment.
+    const joined = this.slots.filter((s) => s.joined).map((s) => s.slot);
+    const ready = this.readySlots;
+    this.roster = null;
+    // A lane dropped out after the plan was drawn: plan again for the players who are really here.
+    if (ready.length !== joined.length) this.preparedPlan = null;
+    this.roster = ready;
+    this.phase = 'warmup'; // so activeSlots (and the plan) use the fixed list from here on
     this.playlist = this.preparedPlan ?? this.plan();
     this.preparedPlan = null;
     this.roundIndex = -1;
@@ -648,16 +716,19 @@ export class GameMachine {
     return this.round.mode === 'team' ? t.groups.crew : t.groups.pair(i);
   }
 
-  private endRound() {
+  private endRound(skipped = false) {
     if (!this.round) return;
     const result = this.round.result();
     this.applyGroups(result);
     const ranksBefore = this.ranks();
+    const dropped = this.activeSlots.filter((s) => this.droppedNow.has(s));
     // Personal bests (the objective's own points, without the streak bonus or double points).
+    // Only full, fair runs count: not an event ended early with S, not an erg that lost its
+    // connection during it, and not a bot or the keyboard rower.
     const bests: Record<number, BestCheck> = {};
     for (const s of this.activeSlots) {
       const r = result.perSlot[s];
-      if (!r) continue;
+      if (!r || skipped || dropped.includes(s) || !this.countsForRecords(s)) continue;
       const key = objectiveBestKey(this.rowerName(s), this.round.id, this.roundLength, this.settings.difficulty);
       bests[s] = checkBest(this.bests, key, r.points);
     }
@@ -678,7 +749,8 @@ export class GameMachine {
     this.history.push({
       index: this.objectiveNumber - 1, roundId: this.round.id, roundName: this.round.name, mode: this.round.mode, result,
       rowers, streakBonus: bonus, bests, totalsAfter: { ...this.totals }, ranksBefore, ranksAfter, awards,
-      double: factor > 1,
+      double: factor > 1, length: this.roundLength,
+      ...(skipped ? { skipped } : {}), ...(dropped.length ? { dropped } : {}),
     });
     this.inSync = false;
     // The whistle: time's up.
@@ -802,6 +874,7 @@ export class GameMachine {
         return;
       case 'live':
         this.livePausedMs = 0;
+        this.droppedNow.clear();
         this.locked.clear();
         this.lockedCall = '';
         this.lastTickSecond = 0;
@@ -829,9 +902,15 @@ export class GameMachine {
         this.podiumStep = 0;
         this.titles = assignTitles(this.activeSlots, this.history, this.strokesTotal);
         this.nightBests = {};
-        if (this.history.length) {
+        // The best game: only a full game (no event ended early) compares, and only with the same game.
+        if (this.history.length && !this.history.some((h) => h.skipped)) {
+          const id = gameBestId(
+            this.history.map((h) => ({ id: h.roundId, length: h.length ?? this.settings.objectiveLength })),
+            this.history.some((h) => h.double),
+          );
           for (const s of this.activeSlots) {
-            const key = nightBestKey(this.slotInfo(s).names, this.gameMinutes, this.settings.difficulty);
+            if (!this.countsForRecords(s) || this.history.some((h) => h.dropped?.includes(s))) continue;
+            const key = nightBestKey(this.slotInfo(s).names, this.settings.difficulty, id);
             this.nightBests[s] = checkBest(this.bests, key, this.totals[s] ?? 0);
           }
         }
@@ -886,6 +965,7 @@ export class GameMachine {
         break;
       }
       case 'live':
+        for (const s of this.activeSlots) if (!this.online[s]) this.droppedNow.add(s);
         this.round?.onTick(nowMs - this.livePausedMs);
         this.liveSounds();
         this.cupTick();

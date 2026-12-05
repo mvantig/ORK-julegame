@@ -59,7 +59,7 @@ export function Lobby({ game, ergs, onChange }: Props) {
       const pm = ergs.pm5(slot);
       const never = !pm || (pm.status === 'disconnected' && !pm.deviceId);
       if (err?.name === 'TakenError') showError(slot, t.lobby.takenBy(err.slot ?? 0));
-      else if (err?.name !== 'NotFoundError') showError(slot, t.lobby.connectFailed(err?.message ?? String(err)));
+      else if (err?.name !== 'NotFoundError' && err?.name !== 'AbortError') showError(slot, t.lobby.connectFailed(err?.message ?? String(err)));
       if (never && (err?.name === 'NotFoundError' || err?.name === 'TakenError')) {
         if (addedTile && slot === game.ergCount) game.removeErg();
         else if (before.mode !== 'pm5') game.setSlot(slot, { mode: before.mode, botKind: before.botKind });
