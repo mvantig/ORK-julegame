@@ -45,7 +45,6 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
           <div className="rainbow-pulse" key={game.strokeSync.pulseAt} />
         </div>
       )}
-      {game.rowingInSync && <div className="rainbow-tag" key={`tag-${game.strokeSync.count}`}>🌈 {t.sync.rowing(game.strokeSync.count)}</div>}
       {/* The last 5 seconds: a huge number in the middle, one per second. */}
       {left > 0 && left <= 5 && <div className="final-count" key={Math.ceil(left)}>{Math.ceil(left)}</div>}
       {/* How far into the game we are, and the double-points finale. */}
@@ -59,8 +58,14 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
       <div className="live-body">
       <div className={`lanes ${lanes.className}`} style={lanes.style}>
         {/* Everyone on target at once: the whole screen celebrates, with a banner between the lanes. */}
-        {cupFull ? <div className="sync-banner cup-banner">🏆 {t.cup.full}</div>
-          : game.inSync && <div className="sync-banner">{r.mode === 'team' ? t.sync.crew : t.sync.all}</div>}
+        {/* One pill between the lanes: rowing in sync (the bigger feat) shows its rainbow pill in place of the gold one. */}
+        {(cupFull || game.inSync || game.rowingInSync) && (
+          <div className="lane-banners">
+            {cupFull ? <div className="sync-banner cup-banner">🏆 {t.cup.full}</div>
+              : game.rowingInSync ? <div className="rainbow-tag" key={`tag-${game.strokeSync.count}`}>🌈 {t.sync.rowing(game.strokeSync.count)}</div>
+              : <div className="sync-banner">{r.mode === 'team' ? t.sync.crew : t.sync.all}</div>}
+          </div>
+        )}
         {game.activeSlots.map((slot) => {
           const p = game.slotInfo(slot);
           const v = r.liveView(slot);
