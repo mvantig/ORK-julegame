@@ -520,12 +520,17 @@ button, select, input { font: inherit; }
 
 /* Everyone on target: the background warms to gold and a banner pops up between the lanes. */
 .screen.live.in-sync { background: radial-gradient(ellipse at 50% 30%, rgba(232, 185, 35, 0.28), transparent 70%); }
+/* The middle of the lanes: the gold banner and the rainbow pill, stacked. */
+.lane-banners {
+  position: absolute; top: 50%; left: 50%; z-index: 4; transform: translate(-50%, -50%); pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 1vh;
+}
 .sync-banner {
-  position: absolute; top: 50%; left: 50%; z-index: 4; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+  white-space: nowrap;
   font-size: 4.5vh; font-weight: 900; color: var(--ork-night); background: var(--gold); padding: 0.2vh 3vh; border-radius: 99vh;
   box-shadow: 0 0 5vh rgba(232, 185, 35, 0.8); animation: syncPop 500ms cubic-bezier(.3, 1.8, .5, 1);
 }
-@keyframes syncPop { from { transform: translate(-50%, -50%) scale(0.4); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+@keyframes syncPop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 /* The last 5 seconds: a huge number in the middle that pops in and fades, so the lanes stay readable. */
 .final-count {
@@ -795,13 +800,13 @@ button.avatar:hover { transform: scale(1.08) rotate(-4deg); }
   opacity: 0; animation: rainbow-pulse 900ms ease-out;
 }
 .rainbow-tag {
-  position: fixed; left: 50%; bottom: 1.2vh; transform: translateX(-50%); animation: tag-pop 300ms ease-out;
-  font-size: 3.6vh; font-weight: 900; letter-spacing: 0.05em; padding: 0.4vh 2.4vh; border-radius: 99vh;
+  white-space: nowrap; animation: tag-pop 300ms ease-out;
+  font-size: 4.5vh; font-weight: 900; letter-spacing: 0.05em; padding: 0.2vh 3vh; border-radius: 99vh;
   color: var(--ork-night); background: linear-gradient(90deg, #ff9f1c, #ffe14d, #3ddc84, #3ab0ff, #ff4fd8);
-  box-shadow: 0 0 3vh rgba(255, 255, 255, 0.4); z-index: 5;
+  box-shadow: 0 0 3vh rgba(255, 255, 255, 0.4);
 }
 .screen.live.rowing-sync .lane { box-shadow: 0 0 2.5vh rgba(255, 255, 255, 0.35); }
-@keyframes tag-pop { 0% { transform: translateX(-50%) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
+@keyframes tag-pop { 0% { transform: scale(1.25); } 100% { transform: scale(1); } }
 @keyframes rainbow-spin { to { transform: rotate(360deg); } }
 @keyframes rainbow-pulse { 0% { opacity: 0.45; } 100% { opacity: 0; } }
 @keyframes rainbow-in { from { opacity: 0; } to { opacity: 1; } }
