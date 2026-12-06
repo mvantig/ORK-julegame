@@ -1,4 +1,4 @@
-// Recorded sounds that ship with the game (no internet needed): one ready-mixed file per objective
+// Recorded sounds that ship with the game (no internet needed): one ready-mixed file per event
 // transition, timed to its animation, plus three real crowd cheers (small, big and Team cup). See
 // src/assets/sfx/CREDITS.md for every source and its licence. They load once, as soon as sound is
 // allowed (the first key press), and if one is not ready the synthesised version plays instead.

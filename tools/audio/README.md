@@ -12,3 +12,6 @@ Paths inside the scripts point at a scratch folder (`/tmp/work`): change them to
 - `sfx.py`: beeps, GO hit, chimes, referee whistle.
 - `build_game_assets.py music|sfx`: renders the game files. Race loops are 8 bars, one per even
   rate 16 to 38, folded so they loop without a gap, and loudness-matched.
+- `transitions.py`: the five transition sounds (`src/assets/sfx/transition-*.ogg`), each built
+  from orchestral parts and our own whooshes and hits, timed to its animation. This one runs as is:
+  `python3 tools/audio/transitions.py` (it writes straight into `src/assets/sfx`).
