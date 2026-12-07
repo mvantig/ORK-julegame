@@ -86,7 +86,9 @@ export interface Settings {
   musicStyle: 'christmas' | 'normal';
   /** How the sound is mixed: 'home' = gentle, 'boathouse' = loud and punchy for a big, noisy room. */
   room: 'home' | 'boathouse';
-  voiceName: string;     // '' = automatic
+  /** Who calls the game: recorded Santa, a recorded all-year announcer, or the computer's own voice. */
+  voicePack: VoicePack;
+  voiceName: string;     // computer voice ('' = automatic): for 'computer', and for players' names
   latencyMs: number;     // Bluetooth speaker delay; GO sound starts this much early
   /** With 3 or 4 ergs: a 2 x 2 grid or all in a row. Other numbers have one fixed layout. */
   layout: 'grid' | 'row';
@@ -97,11 +99,13 @@ export interface Settings {
   rateSource: RateSource;
 }
 
+export type VoicePack = 'santa' | 'announcer' | 'computer';
+
 export const DEFAULT_SETTINGS: Settings = {
   gameMinutes: config.gameMinutes.default, objectiveLength: 'normal', order: 'random', sleighEvery: config.sleighEvery,
   pool: OBJECTIVES.map((o) => o.id), myItems: [], mySessions: [], myName: '', warmup: true, teamCup: true, finalDouble: true,
   difficulty: 'normal', voiceOn: true, musicOn: true, sfxOn: true, musicVolume: 80, sfxVolume: 80, musicStyle: 'christmas', room: 'boathouse',
-  voiceName: '', latencyMs: 200, layout: 'grid', ergCount: 1, pm5SampleRate: '500ms', rateSource: 'pm5',
+  voicePack: 'santa', voiceName: '', latencyMs: 200, layout: 'grid', ergCount: 1, pm5SampleRate: '500ms', rateSource: 'pm5',
 };
 
 export const AVATARS = ['reindeer', 'snowman', 'elf', 'gingerbread', 'penguin', 'santa', 'star', 'tree'];
