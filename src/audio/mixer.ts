@@ -8,8 +8,9 @@
 //   boathouse - punchy and loud: less bass (it only muddies a big room and eats speaker power), more
 //               "presence" around 2.5 kHz so beeps and cheers cut through talking and ergs, and
 //               everything squeezed to one strong level.
-// The browser's voice (speechSynthesis) cannot be routed through Web Audio, so it is not affected;
-// it stays at its own maximum and the effects duck under it.
+// The recorded announcer (Santa or the all-year voice) goes through it too. The computer's own voice
+// (speechSynthesis) cannot be routed through Web Audio, so it is not affected; it stays at its own
+// maximum and the effects duck under it.
 export type Room = 'home' | 'boathouse';
 
 export const volumes = {
@@ -17,6 +18,7 @@ export const volumes = {
   sfx: 0.7,
   duckedSfx: 0.3,   // sfx level while the voice is speaking
   voice: 1.0,       // speechSynthesis volume (0..1)
+  recordedVoice: 1.0, // recorded announcer (Santa / announcer) through the room chain
   jingle: 0.25,     // lobby jingle loop
   stinger: 0.8,     // recorded transition sounds (not lowered while the voice speaks)
 };
@@ -42,6 +44,7 @@ let master: GainNode;
 let sfx: GainNode;
 let music: GainNode;
 let stinger: GainNode;
+let voice: GainNode;
 let low: BiquadFilterNode;
 let presence: BiquadFilterNode;
 let comp: DynamicsCompressorNode;
@@ -70,7 +73,7 @@ function applyRoom() {
 }
 
 /** The AudioContext can only start after a key press or click (browser rule), so create it lazily. */
-export function audio(): { ctx: AudioContext; sfx: GainNode; music: GainNode; stinger: GainNode } | null {
+export function audio(): { ctx: AudioContext; sfx: GainNode; music: GainNode; stinger: GainNode; voice: GainNode } | null {
   if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
   if (!ctx) {
     ctx = new AudioContext({ latencyHint: 'interactive' });
@@ -111,11 +114,16 @@ export function audio(): { ctx: AudioContext; sfx: GainNode; music: GainNode; st
     stinger = ctx.createGain();
     stinger.gain.value = volumes.stinger;
     stinger.connect(effectsUser);
+    // The recorded announcer: its own bus (Voice calls on/off is separate from effects), through the
+    // room chain so it gets the same boathouse punch as everything else.
+    voice = ctx.createGain();
+    voice.gain.value = volumes.recordedVoice;
+    voice.connect(master);
     applyRoom();
     applyUserMix();
   }
   if (ctx.state === 'suspended') void ctx.resume();
-  return { ctx, sfx, music, stinger };
+  return { ctx, sfx, music, stinger, voice };
 }
 
 function applyUserMix() {

@@ -144,7 +144,10 @@ export const en = {
     rooms: { home: 'Living room', boathouse: 'Boathouse (loud)' } as Record<string, string>,
     musicHint: 'Lobby music, and race music that follows the target rate. Turn it off to play your own playlist instead.',
     voicePick: 'Voice',
-    voiceDefault: 'Automatic (English)',
+    voicePacks: { santa: '🎅 Santa', announcer: '📣 Announcer', computer: '💻 Computer' } as Record<string, string>,
+    voiceComputer: 'Computer voice',
+    voiceNamesHint: 'The computer voice says players\' names',
+    voiceDefault: 'Computer voice: automatic',
     latency: 'Speaker delay (Bluetooth)',
     rateSource: 'Stroke rate',
     rateSources: { pm5: 'Same as the PM5 screen', instant: 'Instant (reacts 2-3 strokes sooner)' } as Record<string, string>,
@@ -568,6 +571,7 @@ export const en = {
     voiceOff: 'Voice calls are off (press V to turn them on)',
     voiceTestText: 'Rate twenty! Ready to row.',
     voices: (n: number, using?: string) => (n ? `${n} voices found${using ? ` · using ${using}` : ''}` : 'No voices found: voice calls will be silent'),
+    recorded: (who: string, n: number) => `${who} (recorded, works offline)${n ? '' : ' · no computer voice for names'}`,
     fullscreen: 'Full screen',
     fullscreenOn: 'On',
     fullscreenOff: 'Off: press F or click',
@@ -683,7 +687,7 @@ export const en = {
     newBest: 'New personal best!',
     leaderboard: 'Here is the leaderboard.',
     podium: 'And the winners are...',
-    winner: (name: string) => `${name} wins! Merry Christmas!`,
+    winner: (name: string) => `${name}! You win! Merry Christmas!`,
   },
 };
 

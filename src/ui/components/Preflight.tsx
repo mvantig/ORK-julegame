@@ -3,7 +3,7 @@
 // and who has joined. Each line gets a green ✓ or an amber ! with what to do.
 import { useEffect, useRef, useState } from 'react';
 import { playSfx } from '../../audio/sfx';
-import { bestVoice, listVoices, say } from '../../audio/voice';
+import { bestVoice, listVoices, recordedVoiceReady, say } from '../../audio/voice';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
 import { wakeLockActive } from '../wakeLock';
@@ -72,6 +72,7 @@ export function Preflight({ game, onClose }: { game: GameMachine; onClose: () =>
   }, [onClose]);
 
   const voices = listVoices().length;
+  const recorded = recordedVoiceReady(game.settings.voicePack);
   const full = !!document.fullscreenElement;
   // Green only when the lock is really held (the browser can refuse it, e.g. on battery saver).
   const awake = wakeLockActive();
@@ -87,7 +88,10 @@ export function Preflight({ game, onClose }: { game: GameMachine; onClose: () =>
             <button className="btn" onClick={() => { playSfx('sync'); setTested(true); }}>{t.preflight.soundTest}</button>
             {tested && !heard && <button className="btn gold" onClick={() => { soundHeard = true; setHeard(true); }}>{t.preflight.soundYes}</button>}
           </>} />
-        <Row ok={voices > 0 && game.settings.voiceOn} label={t.preflight.voice} detail={game.settings.voiceOn ? t.preflight.voices(voices, game.settings.voiceName || bestVoice(listVoices())?.name) : t.preflight.voiceOff}
+        <Row ok={(recorded || voices > 0) && game.settings.voiceOn} label={t.preflight.voice}
+          detail={!game.settings.voiceOn ? t.preflight.voiceOff
+            : recorded ? t.preflight.recorded(t.settings.voicePacks[game.settings.voicePack], voices)
+            : t.preflight.voices(voices, game.settings.voiceName || bestVoice(listVoices())?.name)}
           action={<button className="btn" onClick={() => say(t.preflight.voiceTestText, true)}>{t.preflight.voiceTest}</button>} />
         <Row ok={full} label={t.preflight.fullscreen} detail={full ? t.preflight.fullscreenOn : t.preflight.fullscreenOff}
           action={!full && <button className="btn" onClick={() => void document.documentElement.requestFullscreen?.()}>{t.preflight.fullscreenGo}</button>} />

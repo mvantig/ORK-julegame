@@ -11,7 +11,7 @@ import { setMusicStyle } from '../audio/music';
 import { playSfx, startJingle, stopJingle } from '../audio/sfx';
 import { loadSamples } from '../audio/samples';
 import { startBeat, stopBeat } from '../audio/beat';
-import { say, setVoice, stopVoice } from '../audio/voice';
+import { preloadVoice, say, setVoice, setVoicePack, stopVoice } from '../audio/voice';
 import { t } from '../i18n';
 import { DebugOverlay } from './components/DebugOverlay';
 import { ManualPanel } from './components/ManualPanel';
@@ -60,6 +60,8 @@ export function App() {
     ergs.sync();
     save(game);
     setVoice(game.settings.voiceName);
+    setVoicePack(game.settings.voicePack);
+    preloadVoice();
     setRoom(game.settings.room);
     redraw();
   };
@@ -158,6 +160,7 @@ export function App() {
   // ---- The game loop: 10 times a second ----
   useEffect(() => {
     setVoice(game.settings.voiceName);
+    setVoicePack(game.settings.voicePack);
     setRoom(game.settings.room);
     const id = window.setInterval(() => {
       const now = performance.now();
@@ -175,6 +178,7 @@ export function App() {
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       loadSamples(); // sound is allowed after a key press: get the transition sounds ready
+      preloadVoice(); // and the announcer's recorded lines
       const el = ev.target as HTMLElement;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) {
         if (ev.key === 'Escape' || ev.key === 'Enter') el.blur();
