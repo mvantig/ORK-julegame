@@ -20,6 +20,7 @@ export const en = {
     how2b: 'Get your number into the green zone fast, then hold it there.',
     how3: 'Score points, win the podium',
     how3b: 'Being accurate beats being strong. Beginners can win!',
+    creditsCheers: 'Crowd cheers by Gregor Quendel (edited),',
   },
   lobby: {
     heading: 'Row to join!',

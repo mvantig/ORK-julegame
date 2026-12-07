@@ -58,6 +58,8 @@ button, select, input { font: inherit; }
 .title-name { font-size: 13vh; font-weight: 900; letter-spacing: -0.02em; margin: 0; line-height: 1; text-shadow: 0 0.6vh 0 var(--red); }
 .title-edition { font-size: 5vh; font-weight: 800; color: var(--gold); margin: 0.5vh 0 0; letter-spacing: 0.04em; }
 .title-tag { font-size: 3.5vh; color: var(--gold); margin: 0; }
+.title-credits { position: fixed; top: 0.8vh; right: 1.5vw; margin: 0; font-size: 1.5vh; color: var(--muted); opacity: 0.75; }
+.title-credits a { color: inherit; }
 .press { font: inherit; font-weight: 800; color: var(--snow); border: none; cursor: pointer; font-size: 4.5vh; padding: 1.5vh 4vh; border-radius: 99vh; background: var(--red); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.06); box-shadow: 0 0 4vh rgba(200, 16, 46, 0.7); } }
 
@@ -406,11 +408,15 @@ button, select, input { font: inherit; }
   padding: 0.8vh 1.4vh; border-radius: 1.2vh; color: #fff; font-weight: 800;
   transition: opacity var(--fast), transform var(--fast);
 }
-.quiz-a0 { background: #d63a4a; }
-.quiz-a1 { background: #2d6fd6; }
-.quiz-a2 { background: #c99312; }
-.quiz-a3 { background: #23985a; }
-.quiz-shape { font-size: 3vh; opacity: 0.9; }
+/* Erg Party's own answer colours (orange, teal, magenta, indigo), each with a big round letter badge. */
+.quiz-a0 { background: #c85a16; }
+.quiz-a1 { background: #0f7f78; }
+.quiz-a2 { background: #a8326f; }
+.quiz-a3 { background: #4453b8; }
+.quiz-letter {
+  display: grid; place-items: center; width: 5vh; height: 5vh; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92); color: #0b1633; font-size: 3.2vh; font-weight: 900;
+}
 .quiz-text { font-size: 3.2vh; line-height: 1.1; }
 .quiz-rate { font-size: 4.2vh; font-variant-numeric: tabular-nums; }
 .quiz-a.wrong { opacity: 0.25; }
