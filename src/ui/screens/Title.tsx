@@ -100,6 +100,11 @@ export function Title({ onStart }: { onStart: () => void }) {
         {AVATARS.map((a, i) => <span key={a} className="attract-hop" style={{ animationDelay: `${i * 0.18}s` }}><Avatar id={a} /></span>)}
       </div>
       <button className="press" onClick={onStart}>{t.title.pressSpace}</button>
+      {/* Required by the CC BY 4.0 licence of the crowd cheers (src/assets/sfx/CREDITS.md). */}
+      <p className="title-credits">
+        {t.title.creditsCheers}{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
+      </p>
     </div>
   );
 }

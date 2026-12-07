@@ -29,7 +29,7 @@ export function RoundVisualView({ visual, avatars = {} }: { visual?: RoundVisual
         <div className="quiz-answers">
           {visual.answers.map((a, i) => (
             <div key={i} className={`quiz-a quiz-a${i} ${visual.reveal === null ? '' : visual.reveal === i ? 'right' : 'wrong'}`}>
-              <span className="quiz-shape">{QUIZ_SHAPES[i]} {String.fromCharCode(65 + i)}</span>
+              <span className="quiz-letter">{QUIZ_LETTERS[i]}</span>
               <span className="quiz-text">{a.text}</span>
               <span className="quiz-rate">{a.rate}</span>
             </div>
@@ -85,5 +85,5 @@ export function RoundVisualView({ visual, avatars = {} }: { visual?: RoundVisual
   return visual.kind === 'freeze' && visual.frozen ? <div className="freeze-flake">❄️</div> : null;
 }
 
-/** Kahoot-style shapes, so the answers are easy to tell apart from across the room. */
-const QUIZ_SHAPES = ['▲', '◆', '●', '■'];
+/** Big letters in a badge, one colour per answer, so the answers are easy to tell apart from across the room. */
+const QUIZ_LETTERS = ['A', 'B', 'C', 'D'];
