@@ -220,7 +220,14 @@ export function Settings({ game, onChange }: Props) {
           <div className="opts">
             <Opt k="voiceOn" v={true} label={t.settings.on} />
             <Opt k="voiceOn" v={false} label={t.settings.off} />
-            <select value={s.voiceName} onChange={(e) => set({ voiceName: e.target.value })}>
+          </div>
+
+          <div className="label">{t.settings.voicePick}</div>
+          <div className="opts">
+            {(['santa', 'announcer', 'computer'] as const).map((v) => <Opt key={v} k="voicePack" v={v} label={t.settings.voicePacks[v]} />)}
+            {/* The computer voice says everything for "Computer", and players' names for the others. */}
+            <select value={s.voiceName} onChange={(e) => set({ voiceName: e.target.value })}
+              title={s.voicePack === 'computer' ? undefined : t.settings.voiceNamesHint} aria-label={t.settings.voiceComputer}>
               <option value="">{t.settings.voiceDefault}</option>
               {voices.map((v) => (
                 <option key={v.name} value={v.name}>{v.name} ({v.lang})</option>
