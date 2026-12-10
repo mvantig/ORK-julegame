@@ -1,4 +1,8 @@
-# Hosting Erg Party on Cloudflare Pages
+# Hosting Erg Party on Cloudflare
+
+The live game runs as a Cloudflare Worker named `erg-party` (static files only), at `erg-party.<account>.workers.dev`.
+Cloudflare's dashboard set it up through Workers Builds, which runs `npm run build` and then `npx wrangler deploy`.
+`wrangler.jsonc` holds the Worker settings so each deploy uses the same ones. The Pages notes below also still apply.
 
 Erg Party is a static site (no server), so Cloudflare Pages can host it for free over HTTPS.
 HTTPS is what lets Chrome and Edge connect to the PM5s with Web Bluetooth.

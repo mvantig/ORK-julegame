@@ -1,0 +1,11 @@
+// Cloudflare Workers settings for the hosted game (static files only, no server code).
+// Cloudflare's deploy step runs `npx wrangler deploy`, which reads this file.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "erg-party",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
