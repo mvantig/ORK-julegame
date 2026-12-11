@@ -50,7 +50,10 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
       {/* How far into the game we are, and the double-points finale. */}
       <div className="round-count">{t.round.count(game.objectiveNumber, game.roundCount)}</div>
       {game.isBonusRound && <div className="bonus-flag">{t.bonus.short}</div>}
-      <h1 className="call" key={r.call()} style={callStyle(r.call(), 70)}>{r.call()}</h1>
+      {/* A small team cup in the top-right corner, so the lanes get the full width of the screen. */}
+      {game.settings.teamCup && <div className="live-corner"><TeamCup game={game} /></div>}
+      {/* The call stays clear of the corner badges (a little narrower when the double-points flag shows). */}
+      <h1 className="call" key={r.call()} style={callStyle(r.call(), game.isBonusRound ? 62 : 70, 15)}>{r.call()}</h1>
       <div className={`timebar ${left < 5 ? 'low' : ''}`}>
         <div style={{ width: `${pct}%` }} />
       </div>
@@ -147,7 +150,6 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
           );
         })}
       </div>
-      {game.settings.teamCup && <TeamCup game={game} />}
       </div>
     </div>
   );
