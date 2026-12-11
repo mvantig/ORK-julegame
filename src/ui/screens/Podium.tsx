@@ -1,3 +1,4 @@
+import { CrewSummary } from './Leaderboard';
 import { resultsCsv } from '../../game/csv';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
@@ -20,13 +21,10 @@ export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => vo
   const step = game.podiumStep;
   const soloBest = order.length === 1 ? game.nightBests[order[0]] : undefined;
   // Visual order on the podium: 2nd, 1st, 3rd. Reveal 3rd first (step 1), then 2nd, then 1st.
-  const places = [
-    { place: 2, slot: order[1], show: step >= 2, height: '24vh' },
-    { place: 1, slot: order[0], show: step >= 3, height: '32vh' },
-    { place: 3, slot: order[2], show: step >= 1, height: '17vh' },
-   ].filter((p) => p.slot !== undefined).map(p => {
-    const place = ranks[p.slot];
-    return {slot:p.slot, place, show:step >= 4-place, height:['','30vh','23vh','16vh'][place]};
+  if (step === 0) return <CrewSummary game={game} />;
+  const places = [order[1],order[0],order[2]].filter(slot => slot !== undefined).map(slot => {
+    const place = ranks[slot];
+    return {slot, place, show:step >= 4-place, height:['','30vh','23vh','16vh'][place]};
   });
   return (
     <div className="screen podium-screen">

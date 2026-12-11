@@ -16,7 +16,7 @@ or [eight simulated ergs](http://127.0.0.1:5173/?sim=8). Wait for the bots to jo
 - **P** during an event opens coach controls. Replay restarts the event with fresh calls, Void discards its points, and Finish keeps the partial score. Either early finish excludes the event and session from personal records. **S** during play immediately voids that event.
 - In this browser, the last completed event is a recovery point. After an interruption, rejoin the same slot numbers, input types and player names in the lobby, then select **Resume**. Check that each real PM5 is on the correct lane. Resume begins after the saved event. It does not restore live Bluetooth connections or a partially played event. A new event result replaces the checkpoint. Finishing the game clears its checkpoint.
 - A PM5 that sends no packets for over five seconds gets a warning. Pause and check the monitor before deciding whether to replay.
-- The last leaderboard shows crew highlights. The podium reveals the standings, with equal scores sharing a place. **Crew picture** saves a local 1920×1080 PNG for everyone, in lane order.
+- The podium opens with crew highlights. The podium reveals the standings, with equal scores sharing a place. **Crew picture** saves a local 1920×1080 PNG for everyone, in lane order.
 
 The winter scoring changes affect historical comparisons. Use a separate browser profile for rehearsals.
 **Before club night**, check the actual projector, speech timing and speaker delay, then record a PM5 run and exercise disconnect and recovery with the planned number of ergs.

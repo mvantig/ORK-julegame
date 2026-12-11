@@ -17,17 +17,6 @@ export function Leaderboard({ game }: { game: GameMachine }) {
   }, []);
   if (!h) return null;
   const last = game.isLastObjective;
-  if (last) return <div className="screen crew-summary">
-    <div className="intro-round">Oslo Roklubb · Crew highlights</div>
-    <h1 className="heading">Together on the fjord</h1>
-    <div className="crew-faces">{game.activeSlots.map(s => <Avatar key={s} id={game.slotInfo(s).avatar} />)}</div>
-    <div className="crew-stats">
-      <span><b>{Object.values(game.strokesTotal).reduce((a,b) => a+b,0)}</b> strokes</span>
-      <span><b>{game.bestSync}</b> in sync</span>
-      {game.settings.teamCup && <span><b>{game.cupsFilled}</b> team cups</span>}
-    </div>
-    <div className="hint">{t.leaderboard.final}</div>
-  </div>;
   const before = h.ranksBefore;
   const after = h.ranksAfter;
   const positions = [...game.activeSlots].sort((a,b) => (moved ? after : before)[a] - (moved ? after : before)[b]);
@@ -59,4 +48,18 @@ export function Leaderboard({ game }: { game: GameMachine }) {
       <div className="hint">{last ? t.leaderboard.final : t.leaderboard.next}</div>
     </div>
   );
+}
+
+export function CrewSummary({game}: {game: GameMachine}) {
+  return <div className="screen crew-summary">
+    <div className="intro-round">Oslo Roklubb · Crew highlights</div>
+    <h1 className="heading">Together on the fjord</h1>
+    <div className="crew-faces">{game.activeSlots.map(s => <Avatar key={s} id={game.slotInfo(s).avatar} />)}</div>
+    <div className="crew-stats">
+      <span><b>{Object.values(game.strokesTotal).reduce((a,b) => a+b,0)}</b> strokes</span>
+      <span><b>{game.bestSync}</b> in sync</span>
+      {game.settings.teamCup && <span><b>{game.cupsFilled}</b> team cups</span>}
+    </div>
+    <div className="hint">The podium is next</div>
+  </div>;
 }

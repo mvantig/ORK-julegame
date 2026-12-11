@@ -38,9 +38,7 @@ export function createSteadySleigh(opts: Partial<RoundOptions> = {}): RoundType 
   const last: Record<number, StrokeEvent | undefined> = {};
 
   const steadyPts = (share: number | null) => (share === null ? 0 : Math.round(cfg.steadyMax * Math.max(0, 1 - share / cfg.zeroAtShare)));
-  const coverage = (slot: Slot) => Math.min(1, 4 * splits[slot].length / (ctx.durationS - cfg.settleS * ctx.timeScale));
-  const places = (final = false) => steadyPlaces(Object.fromEntries(ctx.slots.map((s) =>
-    [s, final && coverage(s) < 0.75 ? null : spreadShare(splits[s])])));
+  const places = () => steadyPlaces(Object.fromEntries(ctx.slots.map((s) => [s, spreadShare(splits[s])])));
   const mean = (slot: Slot) => {
     const xs = splits[slot] ?? [];
     return xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : undefined;
@@ -94,22 +92,22 @@ export function createSteadySleigh(opts: Partial<RoundOptions> = {}): RoundType 
         status: pace === undefined ? 'idle' : gauge ? tunerHint(gauge).cls : 'close',
         big: { kind: 'split', value: pace },
         badge: place !== null && share !== null ? t.steadySleigh.place(place) : undefined,
-        points: Math.round(steadyPts(share) * Math.min(coverage(slot), progressOf(ctx, nowMs))),
+        points: Math.round(steadyPts(share) * progressOf(ctx, nowMs)),
         gauge,
       };
     },
 
     result(): RoundResult {
       const perSlot: RoundResult['perSlot'] = {};
-      const pl = places(true);
+      const pl = places();
       for (const slot of ctx.slots) {
         const share = spreadShare(splits[slot]);
         const place = pl[slot];
         const placePts = place !== null ? cfg.placePoints[place - 1] ?? 0 : 0;
         const avg = mean(slot);
         perSlot[slot] = {
-          points: withParticipation(Math.round(steadyPts(share) * coverage(slot)) + placePts, splits[slot].length),
-          hit: place !== null && (place === 1 || (share !== null && share <= cfg.zeroAtShare / 2)),
+          points: withParticipation(steadyPts(share) + placePts, splits[slot].length),
+          hit: place === 1 || (share !== null && share <= cfg.zeroAtShare / 2),
           reactionS: null,
           hitShare: share === null ? 0 : Math.max(0, 1 - share / cfg.zeroAtShare),
           strokes: splits[slot].length,

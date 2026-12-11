@@ -62,7 +62,11 @@ export function objectiveBlockS(id: string, length: ObjectiveLength, showLeaderb
 /** Total seconds of a playlist, from the warm-up to the end of the podium. */
 export function planSeconds(items: PlanItem[], length: ObjectiveLength, minutes: number): number {
   let s = warmupS(minutes) + config.timing.podiumS;
-  for (const it of items) s += it.kind === 'sleigh' ? config.timing.sleighS : objectiveBlockS(it.id, it.length ?? length, it.leaderboard, minutes);
+  // After the last event the game goes straight to the podium (no leaderboard: keeps the winner a surprise).
+  const lastEvent = items.map((it) => it.kind).lastIndexOf('objective');
+  items.forEach((it, i) => {
+    s += it.kind === 'sleigh' ? config.timing.sleighS : objectiveBlockS(it.id, it.length ?? length, it.leaderboard && i !== lastEvent, minutes);
+  });
   return s;
 }
 

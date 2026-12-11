@@ -4,7 +4,8 @@ export const config = {
   /** Screen timings in seconds. */
   timing: {
     introS: 8,           // the objective card: about 2.5 s of transition, then time to read the rule
-    introVoiceS: 1.4,    // the voice reads the card after the transition's big moment (sound effects are loud then)
+    introVoiceS: 1.4,
+    introVoiceWaitS: 7,  // Maximum extra seconds for delayed speech.
     countdownS: 3,
     resultS: 7,
     leaderboardS: 10,    // auto-advance if the coach does not press SPACE

@@ -11,7 +11,7 @@ import { setMusicStyle } from '../audio/music';
 import { playSfx, startJingle, stopJingle } from '../audio/sfx';
 import { loadSamples } from '../audio/samples';
 import { startBeat, stopBeat } from '../audio/beat';
-import { primeVoice, preloadVoice, say, setVoice, setVoicePack, stopVoice } from '../audio/voice';
+import { primeVoice, preloadVoice, say, setVoice, setVoicePack, stopVoice, voiceBusy } from '../audio/voice';
 import { t } from '../i18n';
 import { DebugOverlay } from './components/DebugOverlay';
 import { ManualPanel } from './components/ManualPanel';
@@ -36,6 +36,7 @@ export function App() {
   const ergsRef = useRef<ErgManager>(null as unknown as ErgManager);
   if (!gameRef.current) {
     const g = new GameMachine({ fast: flags.fast });
+    g.voiceBusy = voiceBusy;
     load(g);
     g.bests = loadBests();
     g.knownBaselines = loadBaselines();

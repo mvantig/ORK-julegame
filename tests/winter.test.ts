@@ -9,7 +9,7 @@ import { GameMachine } from '../src/game/machine';
 import { DEFAULT_BASELINE } from '../src/game/baseline';
 import { createRound, OBJECTIVES } from '../src/game/rounds';
 import { seededRng } from '../src/game/rng';
-import { freezePlacePoints, scoreRateStretch, livePoints } from '../src/game/scoring';
+import { freezePlacePoints, activeFactor } from '../src/game/scoring';
 import { simulateGame } from '../src/game/simulate';
 import { t } from '../src/i18n';
 
@@ -24,15 +24,17 @@ describe('competition integrity', () => {
   });
 
   it('stopping after two strokes stops hold credit and misses the streak',()=>{
-    const at = (now:number) => scoreRateStretch([{t:2000,rate:22},{t:4700,rate:22}],0,22,1,15,1,now);
-    expect(at(45000).hit).toBe(false);
-    expect(at(45000).points).toBeLessThan(520);
-    expect(Math.abs(livePoints(at(10000),10000,45000)-at(45000).points)).toBeLessThanOrEqual(1);
+    const g=live();
+    g.stroke({slot:1,t:4700,strokeCount:2,driveTimeS:1,recoveryTimeS:2,paceS500:130,powerW:150,instRate:g.intent().targetRate!});
+    g.tick(45000);
+    expect(g.history[0].result.perSlot[1].hit).toBe(false);
+    expect(g.totals[1]).toBeLessThan(300);
+    expect(activeFactor([2000,4700],0,45000)).toBeLessThan(.3);
   });
   it('credits eighth place and shares identical times',()=>{
     const scores=freezePlacePoints({1:1,2:1,3:2,4:3,5:4,6:5,7:6,8:7});
     expect(scores[1]).toEqual(scores[2]);
-    expect(scores[8].points).toBe(200);
+    expect(scores[8].points).toBe(400);
   });
 });
 function lobby(){

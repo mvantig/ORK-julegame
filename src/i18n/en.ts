@@ -199,6 +199,7 @@ export const en = {
     hitIn: (s: number) => `Hit in ${s.toFixed(1)} s`,
     inARow: (n: number) => `🎯 ${n} in a row`,
     goodShare: (share: number) => `${Math.round(share * 100)}% good strokes`,
+    keptRowing: (pct: number) => `Kept rowing ${pct}% of the time`,
   },
   hitTheRate: {
     name: 'Hit the Rate',
@@ -530,6 +531,7 @@ export const en = {
     newBest: '🏆 New best!',
     best: (n: number) => `Best: ${n}`,
     dropped: 'Connection dropped during this event (no record counted)',
+    skipped: 'Skipped: no points for this event',
   },
   awards: {
     fastest: 'Fastest off the mark',

@@ -64,7 +64,7 @@ export function createHitTheRate(opts: Partial<RoundOptions> & { target?: number
       const last = s?.last;
       const fresh = isFresh(last, nowMs);
       const rate = fresh ? rateOf(last) : undefined;
-      const score = s ? scoreRateStretch(s.strokes, ctx.startMs, target, ctx.tolerance, cfg.reactionZeroS, 1, Math.min(nowMs, ctx.startMs + ctx.durationS * 1000)) : null;
+      const score = s ? scoreRateStretch(s.strokes, ctx.startMs, target, ctx.tolerance, cfg.reactionZeroS) : null;
       return {
         rate,
         status: rate !== undefined ? rateStatus(rate, target, ctx.tolerance, ctx.closeBand) : 'idle',
@@ -78,7 +78,7 @@ export function createHitTheRate(opts: Partial<RoundOptions> & { target?: number
       const perSlot: RoundResult['perSlot'] = {};
       for (const slot of ctx.slots) {
         const s = state[slot];
-        const sc = scoreRateStretch(s.strokes, ctx.startMs, target, ctx.tolerance, cfg.reactionZeroS, 1, ctx.startMs + ctx.durationS * 1000);
+        const sc = scoreRateStretch(s.strokes, ctx.startMs, target, ctx.tolerance, cfg.reactionZeroS);
         perSlot[slot] = {
           points: withParticipation(sc.points, sc.strokes),
           hit: sc.hit,

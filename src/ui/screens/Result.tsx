@@ -40,7 +40,7 @@ export function Result({ game }: { game: GameMachine }) {
   if (!h) return null;
   if (h.voided) return <div className="screen"><h1 className="heading">Event voided</h1><p>Scores and streaks unchanged</p></div>;
   const gain = (s: Slot) => h.result.perSlot[s].points + (h.streakBonus[s] ?? 0);
-  const scale = Math.max(1, ...game.activeSlots.map(gain));
+  const scale = Math.max(1000, ...game.activeSlots.map(gain));
   const order = [...game.activeSlots].sort((a, b) => gain(b) - gain(a));
   return (
     <div className="screen results-screen">

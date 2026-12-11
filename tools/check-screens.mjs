@@ -31,7 +31,7 @@ try {
     await page.evaluate(()=>{
       const g=window.__game;
       for(const s of g.slots) if(s.mode==='bot') s.joined=true;
-      g.slots[0].names='Martijn van Tiggelen';
+      g.slots[0].names='Long Example Name';
       g.updateSettings({order:'mine',myItems:['hitTheRate','reindeerDerby','cookieDash','snowballThrow','tugOfWar','microMayhem','pairRate'],warmup:false,voiceOn:false,musicOn:false});
     });
     await capture('lobby');
@@ -65,6 +65,7 @@ try {
       }
     }
     await page.waitForFunction(()=>window.__game.phase==='podium');
+    await capture('crew-highlights');
     await page.keyboard.press('Space');
     await capture('podium');
     if(n===8){
