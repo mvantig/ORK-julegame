@@ -79,6 +79,7 @@ export const en = {
       kind: 'What kind of night?',
       kinds: {
         random: { icon: '🎲', name: 'Surprise mix', line: 'A fresh mix every time' },
+        beginner: { icon: '🌟', name: 'Beginner', line: 'First time? Start here' },
         christmasMix: { icon: '🎄', name: 'Christmas Mix', line: 'A bit of everything' },
         crewNight: { icon: '🚣', name: 'Crew Night', line: 'Row together as a crew' },
         headToHead: { icon: '⚔️', name: 'Head to Head', line: 'Tug of War and friends' },
@@ -111,7 +112,7 @@ export const en = {
     objectiveLengths: { short: 'Short', normal: 'Normal', long: 'Long' } as Record<string, string>,
     order: 'Session',
     orders: {
-      random: '🎲 Random', mine: '✏️ My session',
+      random: '🎲 Random', mine: '✏️ My session', beginner: '🌟 Beginner',
       christmasMix: '🎄 Christmas Mix', crewNight: '🚣 Crew Night', techniqueToolbox: '🧰 Technique Toolbox',
       coxCalls: '📣 Cox Calls', headToHead: '⚔️ Head to Head', arcadeNight: '🕹️ Arcade Night',
     } as Record<string, string>,

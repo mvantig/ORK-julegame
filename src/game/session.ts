@@ -21,6 +21,8 @@ export type PlanItem =
 
 /** Ready-made 10-minute sessions (7 objectives and one Sleigh break each). */
 export const READY_SESSIONS: Record<string, string[]> = {
+  // First-timers: one clear target per event, a team event so nobody is singled out, Freeze! to finish.
+  beginner: ['hitTheRate', 'snowballThrow', 'ghostCrew', 'sleigh', 'sleighGlide', 'pairRate', 'freeze'],
   christmasMix: ['hitTheRate', 'freeze', 'ghostRhythm', 'sleigh', 'rateLadder', 'pairRate', 'splitSniper', 'ghostCrew'],
   crewNight: ['ghostCrew', 'pairRate', 'hitTheRate', 'sleigh', 'pairLadder', 'freeze', 'ghostCrew'],
   techniqueToolbox: ['hitTheRate', 'splitSniper', 'chunkClub', 'sleigh', 'rateLadder', 'ghostRhythm', 'splitSniper'],
