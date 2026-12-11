@@ -102,6 +102,11 @@ let speaking = false;
 let current: AudioBufferSourceNode | null = null;
 let generation = 0;   // goes up on every interrupt, so a late-loading clip from before is dropped
 
+/** Is the voice still talking (or has more lines waiting)? */
+export function voiceBusy(): boolean {
+  return speaking || queue.length > 0;
+}
+
 /** Say something. interrupt = drop anything still waiting and say this now. */
 export function say(text: string, interrupt = false) {
   if (interrupt) cut();

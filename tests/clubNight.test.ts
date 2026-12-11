@@ -176,7 +176,7 @@ describe('session plans', () => {
     expect(g.plan().some((i) => i.kind === 'objective')).toBe(true);
   });
 
-  it('the time estimate includes the leaderboard the game always shows after the last event', () => {
+  it('the time estimate matches the game: after the last event it goes straight to the podium', () => {
     const plan = planFixed(['hitTheRate'], { players: [1], minutes: 10, rng: () => 0 });
     expect(plan[0]).toMatchObject({ leaderboard: true });
     const run = simulateGame({ seed: 3, bots: ['steady'], settings: { order: 'mine', myItems: ['hitTheRate'], warmup: true } });

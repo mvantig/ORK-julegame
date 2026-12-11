@@ -11,7 +11,7 @@ import { setMusicStyle } from '../audio/music';
 import { playSfx, startJingle, stopJingle } from '../audio/sfx';
 import { loadSamples } from '../audio/samples';
 import { startBeat, stopBeat } from '../audio/beat';
-import { preloadVoice, say, setVoice, setVoicePack, stopVoice } from '../audio/voice';
+import { preloadVoice, say, setVoice, setVoicePack, stopVoice, voiceBusy } from '../audio/voice';
 import { t } from '../i18n';
 import { DebugOverlay } from './components/DebugOverlay';
 import { ManualPanel } from './components/ManualPanel';
@@ -36,6 +36,7 @@ export function App() {
   if (!gameRef.current) {
     const g = new GameMachine({ fast: flags.fast });
     load(g);
+    g.voiceBusy = voiceBusy; // the intro card waits for the voice to finish reading it
     g.bests = loadBests();
     g.knownBaselines = loadBaselines();
     for (const s of flags.simSlots) g.setSlot(s as Slot, { mode: 'bot' });
@@ -195,9 +196,12 @@ export function App() {
       switch (k.toLowerCase()) {
         case ' ':
           ev.preventDefault();
+          // A held key repeats: SPACE, S and P only act on a real press, so holding one never skips ahead.
+          if (ev.repeat) break;
           game.press('space');
           break;
         case 'p':
+          if (ev.repeat) break;
           game.press('pause');
           // Paused: silence the voice and music so the coach can talk to the room.
           if (game.paused) {
@@ -207,7 +211,7 @@ export function App() {
             setMusicLevel(volumes.jingle);
           }
           break;
-        case 's': game.press('skip'); break;
+        case 's': if (!ev.repeat) game.press('skip'); break;
         case 'escape':
           // A held key repeats: ignore repeats so ending a game always takes two real presses.
           if (ev.repeat) break;

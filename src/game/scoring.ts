@@ -49,9 +49,9 @@ export function streakBonus(streak: number): number {
   return Math.min(STREAK_MAX, STREAK_STEP * (streak - 1));
 }
 
-/** Everybody who rowed at least one stroke gets a minimum score. */
+/** Everybody who rowed at least one stroke gets a minimum score. No strokes: no points at all. */
 export function withParticipation(points: number, strokes: number): number {
-  if (strokes <= 0) return Math.max(0, points);
+  if (strokes <= 0) return 0;
   return Math.max(PARTICIPATION_MIN, points);
 }
 
@@ -102,10 +102,41 @@ export function livePoints(sc: RateStretchScore, nowMs: number, endMs: number, z
   return Math.round((reactionPoints(sc.reactionS, zeroAtS) + held * progress) * scale);
 }
 
+// ---------- Keep rowing ----------
+
+/** A stroke covers at most this much time before it: slower than rate 10 counts as stopping. */
+export const ACTIVE_GAP_MS = 6000;
+/** Share of the event you may rest without losing points (a breather, a slow start). */
+export const ACTIVE_GRACE = 0.1;
+
+/**
+ * How much of the event so far this rower kept rowing, 0..1. Each stroke covers the time since the
+ * one before (at most 6 s), so a steady rower scores 1 and someone who stops halfway about 0.55.
+ * Points are multiplied by it: stopping never pays. Strokes are times in ms.
+ */
+export function activeFactor(strokeTimes: number[], startMs: number, nowMs: number): number {
+  const elapsed = nowMs - startMs;
+  if (elapsed <= ACTIVE_GAP_MS) return 1; // the first seconds: nobody can be judged yet
+  let covered = 0;
+  let prev = startMs;
+  for (const t of strokeTimes) {
+    if (t < startMs || t > nowMs) continue;
+    covered += Math.min(ACTIVE_GAP_MS, t - prev);
+    prev = t;
+  }
+  covered += Math.min(ACTIVE_GAP_MS, nowMs - prev); // still within reach of the last stroke
+  return Math.max(0, Math.min(1, covered / (elapsed * (1 - ACTIVE_GRACE))));
+}
+
 // ---------- Freeze! ----------
 
 /** Points for the 1st, 2nd, 3rd and 4th player to freeze (spec: 1000, 800, 600, 400). */
 export const FREEZE_PLACE_POINTS = [1000, 800, 600, 400];
+/** Place points with any number of players: 1000 for 1st down to 400 for last (4 players: as the spec). */
+export function freezePlaceValue(place: number, players: number): number {
+  const n = Math.max(4, players);
+  return Math.round(1000 - (600 * (place - 1)) / (n - 1));
+}
 export const FREEZE_EARLY_PENALTY = 150;
 
 /** Power below this counts as "easy": 30 W or 35% of the rower's own power, whichever is higher. */
@@ -124,7 +155,7 @@ export function freezePlacePoints(reactions: Record<number, number | null>, scal
   const out: Record<number, { place: number | null; points: number }> = {};
   for (const k of Object.keys(reactions)) out[Number(k)] = { place: null, points: 0 };
   froze.forEach(([slot], i) => {
-    out[Number(slot)] = { place: i + 1, points: Math.round((FREEZE_PLACE_POINTS[i] ?? 0) * scale) };
+    out[Number(slot)] = { place: i + 1, points: Math.round(freezePlaceValue(i + 1, Object.keys(reactions).length) * scale) };
   });
   return out;
 }
@@ -201,4 +232,13 @@ export function groupScores(
     }
   }
   return { points, team, groups: out };
+}
+
+// ---------- Places ----------
+
+/** Places (1 = best) from a totals table where equal totals share the place: 1, 1, 3. */
+export function sharedPlaces(totals: Record<number, number>, slots: readonly number[]): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const s of slots) out[s] = 1 + slots.filter((o) => (totals[o] ?? 0) > (totals[s] ?? 0)).length;
+  return out;
 }

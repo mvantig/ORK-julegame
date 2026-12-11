@@ -15,7 +15,7 @@ import { checkBest, gameBestId, nightBestKey, objectiveBestKey, type BestCheck, 
 import { t } from '../i18n';
 import { createRound } from './rounds';
 import { setRateSource, type RateSource } from './rounds/common';
-import { groupScores, streakBonus } from './scoring';
+import { activeFactor, groupScores, sharedPlaces, streakBonus } from './scoring';
 import { roundAwards, type Award } from './awards';
 import type { Baseline, Effect, ObjectiveLength, RoundResult, RoundType, ScoreMode, SfxName } from './types';
 import { assignTitles } from './podium';
@@ -144,6 +144,9 @@ export interface GameOptions {
   settings?: Partial<Settings>;
 }
 
+/** Events where stopping is part of the game: no "keep rowing" factor. */
+const PAUSE_EVENTS = new Set(['freeze', 'microMayhem']);
+
 export class GameMachine {
   phase: Phase = 'title';
   phaseStartMs = 0;
@@ -270,6 +273,11 @@ export class GameMachine {
   }
   /** Ergs that were offline at some moment of the current event. */
   private droppedNow = new Set<Slot>();
+  /** Stroke times (on the round's clock) of each rower during the live event: to see who kept rowing. */
+  private liveStrokes: Record<number, number[]> = {};
+  private liveStartMs = 0;
+  /** Set by the screen: is the voice still talking? The intro card waits for it. */
+  voiceBusy: () => boolean = () => false;
   slotInfo(slot: Slot): PlayerSlot {
     return this.slots[slot - 1];
   }
@@ -399,7 +407,7 @@ export class GameMachine {
     this.onEnter(phase);
   }
 
-  /** Ranks (1 = best) from a totals table. Ties keep slot order. */
+  /** Positions (1 = best) from a totals table, one per rower; ties keep slot order. Shown places: sharedPlaces. */
   ranks(totals: Record<number, number> = this.totals): Record<number, number> {
     const order = [...this.activeSlots].sort((a, b) => (totals[b] ?? 0) - (totals[a] ?? 0) || a - b);
     const r: Record<number, number> = {};
@@ -475,6 +483,7 @@ export class GameMachine {
     if (this.phase === 'live' && this.round && !this.paused) {
       const shift = this.livePausedMs;
       this.round.onStroke(shift ? { ...e, t: e.t - shift, catchT: e.catchT !== undefined ? e.catchT - shift : undefined } : e);
+      (this.liveStrokes[e.slot] ??= []).push(e.t - shift);
       this.strokeSync.stroke(e, this.activeSlots.filter((s) => this.online[s]));
     }
   }
@@ -709,7 +718,9 @@ export class GameMachine {
   /** After the result: the leaderboard, unless this short game skips it this time. */
   private afterResult() {
     const item = this.currentItem;
-    if (this.isLastObjective || (item?.kind === 'objective' && item.leaderboard)) return this.go('leaderboard');
+    // After the last event: straight to the podium, so the drumroll is still a surprise.
+    if (this.isLastObjective) return this.go('podium');
+    if (item?.kind === 'objective' && item.leaderboard) return this.go('leaderboard');
     return this.nextRound();
   }
 
@@ -727,10 +738,49 @@ export class GameMachine {
     return this.round.mode === 'team' ? t.groups.crew : t.groups.pair(i);
   }
 
+  /**
+   * How much of the event so far this rower kept rowing (1 = all of it). Points are multiplied by it,
+   * so stopping never pays. Not in Freeze and Micro Mayhem, where stopping is part of the game, and
+   * not for an erg that lost its connection (not the rower's fault).
+   */
+  participation(slot: Slot): number {
+    if (!this.round || PAUSE_EVENTS.has(this.round.id) || this.droppedNow.has(slot)) return 1;
+    return activeFactor(this.liveStrokes[slot] ?? [], this.liveStartMs, this.now - this.livePausedMs);
+  }
+
+  /** The lane view of the live event, with the points as they will count (see participation). */
+  liveView(slot: Slot) {
+    const v = this.round!.liveView(slot);
+    if (v.points === undefined) return v;
+    return { ...v, points: Math.round(v.points * this.participation(slot)) };
+  }
+
   private endRound(skipped = false) {
     if (!this.round) return;
     const result = this.round.result();
+    for (const s of this.activeSlots) {
+      const r = result.perSlot[s];
+      if (!r) continue;
+      const strokes = this.liveStrokes[s]?.length ?? 0;
+      if (skipped || (strokes === 0 && !this.droppedNow.has(s))) {
+        // Ended with S (void) or never rowed: no points.
+        r.points = 0;
+        r.hit = false;
+        continue;
+      }
+      const f = this.participation(s);
+      if (f < 0.999) {
+        r.points = Math.round(r.points * f);
+        if (f < 0.5) r.hit = false;
+        if (f < 0.9) r.note = t.round.keptRowing(Math.round(f * 100));
+      }
+    }
     this.applyGroups(result);
+    // A rower who never rowed gets nothing from the crew either.
+    for (const s of this.activeSlots) {
+      const r = result.perSlot[s];
+      if (r && !this.droppedNow.has(s) && !(this.liveStrokes[s]?.length)) r.points = 0;
+    }
     const ranksBefore = this.ranks();
     const dropped = this.activeSlots.filter((s) => this.droppedNow.has(s));
     // Personal bests (the objective's own points, without the streak bonus or double points).
@@ -750,7 +800,8 @@ export class GameMachine {
       const r = result.perSlot[s];
       if (!r) continue;
       r.points *= factor;
-      this.streaks[s] = r.hit ? (this.streaks[s] ?? 0) + 1 : 0;
+      // A voided event (S) leaves the streaks as they were.
+      if (!skipped) this.streaks[s] = r.hit ? (this.streaks[s] ?? 0) + 1 : 0;
       bonus[s] = r.hit ? streakBonus(this.streaks[s]) : 0;
       this.totals[s] = (this.totals[s] ?? 0) + r.points + bonus[s];
     }
@@ -885,6 +936,8 @@ export class GameMachine {
         return;
       case 'live':
         this.livePausedMs = 0;
+        this.liveStrokes = {};
+        this.liveStartMs = this.now;
         this.droppedNow.clear();
         this.locked.clear();
         this.lockedCall = '';
@@ -959,7 +1012,8 @@ export class GameMachine {
           this.introVoiceDone = true;
           if (this.round) this.emit({ kind: 'voice', text: `${this.isBonusRound ? t.bonus.voice : ''}${this.round.name}! ${this.round.rule}` });
         }
-        if (el >= tm.introS) this.go('countdown');
+        // Wait for the voice to finish reading the card (a few seconds at most), so the countdown never cuts it off.
+        if (el >= tm.introS && !(this.voiceBusy() && el < tm.introS + config.timing.introVoiceWaitS)) this.go('countdown');
         break;
       case 'countdown': {
         // Beep at 3, 2, 1. The GO sound starts early by the speaker delay so it lands on time.
@@ -995,8 +1049,10 @@ export class GameMachine {
           if (step === 3) {
             this.emit({ kind: 'sfx', name: 'fanfare' });
             this.emit({ kind: 'sfx', name: 'cheerBig' });
-            const winner = this.ranksEntries()[0];
-            if (winner) this.emit({ kind: 'voice', text: t.voice.winner(this.slotInfo(winner).names) });
+            // Equal totals at the top: they win together.
+            const places = sharedPlaces(this.totals, this.activeSlots);
+            const winners = this.ranksEntries().filter((s) => places[s] === 1);
+            if (winners.length) this.emit({ kind: 'voice', text: t.voice.winner(winners.map((s) => this.slotInfo(s).names).join(' and ')) });
           } else {
             this.emit({ kind: 'sfx', name: 'pop' });
           }

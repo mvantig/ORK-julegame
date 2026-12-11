@@ -43,7 +43,7 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
   const grouped = groupBoxes(game.groups, game.activeSlots, game.settings.layout, (i) => (sides ? t.tugOfWar.sides[i] ?? '' : r.mode === 'team' ? t.groups.crew : t.groups.pair(i)));
   const laneView = (slot: Slot) => {
       const p = game.slotInfo(slot);
-      const v = r.liveView(slot);
+      const v = game.liveView(slot);
       // Until the first stroke after GO, show the player's last stroke from before.
       const prev = game.lastStroke[slot];
       // The rate shown is the rate scored (setting "Stroke rate": the PM5's own rate by default).
