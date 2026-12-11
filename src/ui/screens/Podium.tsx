@@ -7,6 +7,7 @@ import { colourVar } from '../theme';
 import { downloadBlob, downloadText } from '../storage';
 import { championCard, championFileName } from '../championCard';
 import { Avatar } from '../components/Avatar';
+import { sharedPlaces } from '../../game/scoring';
 
 export const csvFileName = (game: GameMachine) => `erg-party-${game.gameDate.slice(0, 16).replace(/[:T]/g, '-')}.csv`;
 
@@ -16,14 +17,18 @@ function downloadCsv(game: GameMachine) {
 
 export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => void }) {
   const order = game.ranksEntries();
+  // Equal totals share a place (and are revealed together).
+  const shared = sharedPlaces(game.totals, order);
   const step = game.podiumStep;
   const soloBest = order.length === 1 ? game.nightBests[order[0]] : undefined;
   // Visual order on the podium: 2nd, 1st, 3rd. Reveal 3rd first (step 1), then 2nd, then 1st.
   const places = [
-    { place: 2, slot: order[1], show: step >= 2, height: '24vh' },
-    { place: 1, slot: order[0], show: step >= 3, height: '32vh' },
-    { place: 3, slot: order[2], show: step >= 1, height: '17vh' },
-  ].filter((p) => p.slot !== undefined);
+    { slot: order[1], height: '24vh' },
+    { slot: order[0], height: '32vh' },
+    { slot: order[2], height: '17vh' },
+  ]
+    .filter((p) => p.slot !== undefined)
+    .map((p) => ({ ...p, place: shared[p.slot], show: step >= 4 - Math.min(3, shared[p.slot]) }));
   return (
     <div className="screen">
       {step >= 3 && <Confetti />}
@@ -56,7 +61,7 @@ export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => vo
         <div className={`others ${order.length > 5 ? 'many' : ''} ${step >= 3 ? 'show' : ''}`}>
           {order.slice(3).map((slot, i) => (
             <span key={slot}>
-              {i + 4}. <Avatar id={game.slotInfo(slot).avatar} className="inline" /> {game.slotInfo(slot).names} · {game.totals[slot]} {t.podium.pts} ·{' '}
+              {shared[slot] ?? i + 4}. <Avatar id={game.slotInfo(slot).avatar} className="inline" /> {game.slotInfo(slot).names} · {game.totals[slot]} {t.podium.pts} ·{' '}
               <span className="ttl">{t.titles[game.titles[slot]]}</span>
             </span>
           ))}

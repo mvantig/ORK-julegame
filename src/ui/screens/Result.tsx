@@ -39,11 +39,14 @@ export function Result({ game }: { game: GameMachine }) {
   }, []);
   if (!h) return null;
   const order = [...game.activeSlots].sort((a, b) => (h.result.perSlot[b]?.points ?? 0) - (h.result.perSlot[a]?.points ?? 0));
+  // Bars against the best score this time (at least 1000), so a double-points final never fills them all.
+  const top = Math.max(1000, ...order.map((s) => (h.result.perSlot[s]?.points ?? 0) + (h.streakBonus[s] ?? 0)));
   return (
     <div className="screen">
       <div className="intro-round">{t.round.roundOf(h.index + 1, game.roundCount)}</div>
       <h1 className="heading">{t.result.heading}</h1>
       {h.double && <div className="bonus-badge small">{t.bonus.result}</div>}
+      {h.skipped && <div className="bonus-badge small">{t.result.skipped}</div>}
       {h.result.groups && (
         <div className="result-groups">
           {h.result.groups.map((g) => (
@@ -88,7 +91,7 @@ export function Result({ game }: { game: GameMachine }) {
                 {order.length === 1 && h.bests?.[slot]?.prev !== undefined && !h.bests[slot].isNew && <><br />{t.result.best(h.bests[slot].prev!)}</>}
               </span>
               {h.bests?.[slot]?.isNew && <span className="best-tag">{t.result.newBest}</span>}
-              <div className="bar"><div style={{ width: grow ? `${Math.min(100, ((r.points + bonus) / 1300) * 100)}%` : 0 }} /></div>
+              <div className="bar"><div style={{ width: grow ? `${Math.min(100, ((r.points + bonus) / top) * 100)}%` : 0 }} /></div>
               <Gain value={r.points + bonus} start={grow} />
             </div>
           );

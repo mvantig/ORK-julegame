@@ -63,7 +63,7 @@ export function Intro({ game }: { game: GameMachine }) {
         </div>
       )}
       <div className="timebar" style={{ maxWidth: '60vw' }}>
-        <div style={{ width: `${100 - (game.phaseElapsedS / config.timing.introS) * 100}%` }} />
+        <div style={{ width: `${Math.max(0, 100 - (game.phaseElapsedS / config.timing.introS) * 100)}%` }} />
       </div>
     </div>
   );
