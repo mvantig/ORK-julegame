@@ -214,7 +214,7 @@ button, select, input { font: inherit; }
 @keyframes countIn { 0% { transform: scale(1.8); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 100% { transform: scale(0.85); opacity: 0.7; } }
 
 /* ---------- Live round ---------- */
-.screen.live { justify-content: flex-start; gap: 1.5vh; }
+.screen.live { justify-content: flex-start; gap: 1.5vh; padding: 1.5vh 1.5vw 2vh; }
 .call { white-space: nowrap; font-size: 19vh; font-weight: 900; line-height: 1; margin: 0; letter-spacing: -0.02em; text-shadow: 0 0.8vh 0 var(--red); animation: pop 350ms cubic-bezier(.3, 1.8, .5, 1); }
 .timebar { width: 100%; height: 2.2vh; border-radius: 99vh; background: rgba(255, 255, 255, 0.12); overflow: hidden; flex: none; }
 .timebar > div { height: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); transition: width 120ms linear; }
@@ -446,6 +446,15 @@ button, select, input { font: inherit; }
 .lanes.count-1 .lane-text { font-size: 14vh; }
 .lanes.count-1 .lane-split { font-size: 18vh; }
 .lanes.count-1 .tuner-bar { height: 6vh; }
+/* 3-4 ergs in a 2 x 2 grid: the lanes have room for bigger numbers now the cup sits in the corner. */
+.live:not(.with-field) .lanes.layout-big:not(.count-1):not(.count-2) .lane-rate { font-size: 15vh; }
+.live:not(.with-field) .lanes.layout-big:not(.count-1):not(.count-2) .lane-split { font-size: min(13vh, 6.5vw); }
+.live:not(.with-field) .lanes.layout-big:not(.count-1):not(.count-2) .lane-text { font-size: min(10vh, 5vw); }
+/* Two ergs side by side: tall lanes, so the numbers can be nearly as big as one erg alone. */
+.live:not(.with-field) .lanes.count-2 .lane-rate { font-size: 18vh; }
+.live:not(.with-field) .lanes.count-2 .lane-text { font-size: 11vh; }
+.live:not(.with-field) .lanes.count-2 .lane-split { font-size: 13vh; }
+.live:not(.with-field) .lanes.count-2 .tuner-bar { height: 6vh; }
 .lanes.layout-compact { gap: 1.4vh; }
 .lanes.layout-compact .lane { padding: 1vh 1.4vh; border-width: 0.5vh; }
 .lanes.layout-compact .lane.on { border-width: 0.8vh; }
@@ -454,8 +463,8 @@ button, select, input { font: inherit; }
 .lanes.layout-compact .lane-head { font-size: 3.2vh; gap: 0.8vh; }
 .lanes.layout-compact .lane-head .avatar { font-size: 3.8vh; }
 .lanes.layout-compact .lane-head .lane-num { width: 3.6vh; height: 3.6vh; font-size: 2.4vh; }
-.lanes.layout-compact .lane-rate { font-size: 9vh; }
-.lanes.layout-compact .lane-split { font-size: 6.5vh; }
+.lanes.layout-compact .lane-rate { font-size: min(11vh, 5.5vw); }
+.lanes.layout-compact .lane-split { font-size: min(7.5vh, 3.4vw); }
 .lanes.layout-compact .lane-text { font-size: 5.5vh; }
 .lanes.layout-compact .lane-unit { font-size: 3vh; }
 .lanes.layout-compact .lane-badge { top: 5.5vh; left: 1.4vh; right: 1.4vh; text-align: center; font-size: 2.8vh; }
@@ -650,13 +659,15 @@ button.avatar:hover { transform: scale(1.08) rotate(-4deg); }
 /* The drawn characters fill less of their box than emoji did: give them a little more room in lanes and rows. */
 .lane-head .avatar-svg, .row .avatar-svg, .pod .avatar-svg { width: 1.3em; height: 1.3em; }
 
-/* Team cup: a tall trophy beside the lanes that fills with gold while rowers are on target. */
+/* Team cup: a trophy that fills with gold while rowers are on target. */
 .live-body { display: flex; gap: 2vh; width: 100%; flex: 1; min-height: 0; }
 .live-body > .lanes { flex: 1; }
-.team-cup { position: relative; flex: none; width: 21vh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1vh; }
-.team-cup svg { width: 100%; max-height: 100%; overflow: visible; filter: drop-shadow(0 0.6vh 0.5vh rgba(0, 0, 0, 0.35)); }
+/* The cup sits small in the top-right corner (beside the call), so it takes no room from the lanes. */
+.live-corner { position: absolute; top: 1.2vh; right: 1.5vh; z-index: 3; display: flex; align-items: center; gap: 1.5vh; pointer-events: none; }
+.team-cup { position: relative; flex: none; height: 13vh; display: flex; flex-direction: row; align-items: center; gap: 0.6vh; }
+.team-cup svg { height: 100%; width: auto; aspect-ratio: 116 / 160; overflow: visible; filter: drop-shadow(0 0.6vh 0.5vh rgba(0, 0, 0, 0.35)); }
 .team-cup.full svg { animation: cup-full 600ms ease-in-out 3; filter: drop-shadow(0 0 3vh rgba(243, 212, 61, 0.9)); }
-.team-cup-count { font-size: 6vh; line-height: 1; font-weight: 900; color: var(--gold); text-shadow: 0 0.4vh 0 rgba(0, 0, 0, 0.4); }
+.team-cup-count { font-size: 5vh; line-height: 1; font-weight: 900; color: var(--gold); text-shadow: 0 0.4vh 0 rgba(0, 0, 0, 0.4); }
 .cup-banner { font-size: 5vh; }
 .quick-note { align-self: center; font-size: calc(2.2 * var(--u)); color: var(--muted); }
 @keyframes cup-full { 0%, 100% { transform: scale(1) rotate(0); } 30% { transform: scale(1.12) rotate(-6deg); } 60% { transform: scale(1.12) rotate(6deg); } }
@@ -666,13 +677,13 @@ button.avatar:hover { transform: scale(1.08) rotate(-4deg); }
 .kind-name, .kind-line { overflow-wrap: break-word; }
 .settings-screen .press { font-size: calc(4.5 * var(--u)); padding: calc(1.5 * var(--u)) calc(4 * var(--u)); }
 
-/* "3 of 7" in the top corner of every objective, and the double-points flag in the other corner. */
+/* "3 of 7" in the top-left corner of every event, with the double-points flag under it (the team cup has the right corner). */
 .round-count, .bonus-flag {
   position: absolute; top: 2vh; z-index: 3; font-size: 3.4vh; font-weight: 900; letter-spacing: 0.04em;
   padding: 0.4vh 1.8vh; border-radius: 99vh; background: rgba(11, 22, 51, 0.7); color: var(--gold);
 }
 .round-count { left: 2vh; }
-.bonus-flag { right: 2vh; background: var(--gold); color: var(--ork-night); box-shadow: 0 0 3vh rgba(232, 185, 35, 0.7); animation: pulse 1.2s ease-in-out infinite; }
+.bonus-flag { left: 2vh; top: 7.6vh; background: var(--gold); color: var(--ork-night); box-shadow: 0 0 3vh rgba(232, 185, 35, 0.7); animation: pulse 1.2s ease-in-out infinite; }
 .bonus-badge {
   font-size: 4.2vh; font-weight: 900; color: var(--ork-night); background: var(--gold); padding: 0.6vh 3vh; border-radius: 99vh;
   box-shadow: 0 0 4vh rgba(232, 185, 35, 0.8); animation: pulse 1.2s ease-in-out infinite;
