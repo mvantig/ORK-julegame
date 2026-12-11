@@ -6,6 +6,7 @@ import { playSfx } from '../../audio/sfx';
 import { bestVoice, listVoices, recordedVoiceReady, say } from '../../audio/voice';
 import type { GameMachine } from '../../game/machine';
 import { t } from '../../i18n';
+import { offlineState } from '../offline';
 import { wakeLockActive } from '../wakeLock';
 
 function Row({ ok, label, detail, action }: { ok: boolean; label: string; detail: string; action?: React.ReactNode }) {
@@ -76,6 +77,7 @@ export function Preflight({ game, onClose }: { game: GameMachine; onClose: () =>
   const full = !!document.fullscreenElement;
   // Green only when the lock is really held (the browser can refuse it, e.g. on battery saver).
   const awake = wakeLockActive();
+  const offline = offlineState();
   const joined = game.activeSlots.filter((s) => game.slotInfo(s).joined).length;
   return (
     <div className="preflight" onClick={onClose}>
@@ -96,6 +98,8 @@ export function Preflight({ game, onClose }: { game: GameMachine; onClose: () =>
         <Row ok={full} label={t.preflight.fullscreen} detail={full ? t.preflight.fullscreenOn : t.preflight.fullscreenOff}
           action={!full && <button className="btn" onClick={() => void document.documentElement.requestFullscreen?.()}>{t.preflight.fullscreenGo}</button>} />
         <Row ok={awake} label={t.preflight.awake} detail={awake ? t.preflight.awakeOk : 'wakeLock' in navigator ? t.preflight.awakeRefused : t.preflight.awakeNo} />
+        <Row ok={offline === 'local' || offline === 'ready'} label={t.preflight.offline}
+          detail={{ local: t.preflight.offlineLocal, ready: t.preflight.offlineReady, saving: t.preflight.offlineSaving, off: t.preflight.offlineOff }[offline]} />
         <Row ok={joined > 0} label={t.preflight.ergs} detail={t.preflight.ergsN(joined)} />
         <button className="btn big gold" style={{ alignSelf: 'center' }} onClick={onClose}>{t.preflight.close}</button>
       </div>

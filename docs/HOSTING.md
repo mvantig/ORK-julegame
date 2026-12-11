@@ -33,3 +33,13 @@ HTTPS is what lets Chrome and Edge connect to the PM5s with Web Bluetooth.
 - Bots for a test without ergs: add `?sim=all` to the address.
 - Web Bluetooth: on a work laptop, open `chrome://bluetooth-internals` (or `edge://bluetooth-internals`).
   If the page says Bluetooth is blocked by policy, company IT has turned it off and the PM5s cannot connect there.
+
+## Offline mode
+
+The build writes `dist/sw.js` (from `tools/offline/`), a service worker that saves every file of the game
+in the browser after one visit (about 20 MB, mostly music). After that the game opens and plays with no
+internet. With internet, the page is still fetched first (up to 4 seconds), so a new deploy shows up on the
+next load; the new files are saved in the background and the previous version is kept until the one after.
+`public/_headers` makes browsers check `sw.js` on every load. The Pre-flight check in the lobby shows
+"Works without internet" once the save is done. Edge and Chrome can also install the game as an app
+(`manifest.webmanifest`, icons in `public/`).
