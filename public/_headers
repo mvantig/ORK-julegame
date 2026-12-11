@@ -3,3 +3,7 @@
 # index.html is not listed, so Cloudflare always checks for a fresh copy and new versions show up at once.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The offline helper must always be checked for a new version.
+/sw.js
+  Cache-Control: no-cache
