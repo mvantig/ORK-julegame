@@ -54,7 +54,7 @@ export function Warmup({ game }: { game: GameMachine }) {
   return (
     <div className="screen live">
       <div className="intro-round">{t.warmup.heading} · {t.warmup.hint}</div>
-      <h1 className="call" style={callStyle(t.warmup.call)}>{t.warmup.call}</h1>
+      <h1 className="call" style={callStyle(t.warmup.call, 92, 15)}>{t.warmup.call}</h1>
       <div className="timebar"><div style={{ width: `${(left / game.warmupDurationS) * 100}%` }} /></div>
       <Lanes game={game} target={20} showTuner />
       <div className="hint">{t.warmup.skip}</div>
@@ -67,7 +67,7 @@ export function Sleigh({ game }: { game: GameMachine }) {
   return (
     <div className="screen live">
       <div className="intro-round">{t.sleigh.heading}</div>
-      <h1 className="call">{game.anyPairs ? `${t.sleigh.swap} 🔄` : t.sleigh.call}</h1>
+      <h1 className="call" style={{ fontSize: '15vh' }}>{game.anyPairs ? `${t.sleigh.swap} 🔄` : t.sleigh.call}</h1>
       <div className="timebar"><div style={{ width: `${(left / game.sleighDurationS) * 100}%` }} /></div>
       <div className="sleigh-pic"><ObjectiveIcon id="sleigh" /><Avatar id="reindeer" /><Avatar id="reindeer" /></div>
       <Lanes game={game} target={18} showTuner={false} />

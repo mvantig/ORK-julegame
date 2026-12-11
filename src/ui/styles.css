@@ -447,14 +447,14 @@ button, select, input { font: inherit; }
 .lanes.count-1 .lane-split { font-size: 18vh; }
 .lanes.count-1 .tuner-bar { height: 6vh; }
 /* 3-4 ergs in a 2 x 2 grid: the lanes have room for bigger numbers now the cup sits in the corner. */
-.live:not(.with-field) .lanes.layout-big:not(.count-1):not(.count-2) .lane-rate { font-size: 15vh; }
-.live:not(.with-field) .lanes.layout-big:not(.count-1):not(.count-2) .lane-split { font-size: min(13vh, 6.5vw); }
-.live:not(.with-field) .lanes.layout-big:not(.count-1):not(.count-2) .lane-text { font-size: min(10vh, 5vw); }
+.game-live:not(.with-field) .lanes.layout-big:not(.count-1):not(.count-2) .lane-rate { font-size: 15vh; }
+.game-live:not(.with-field) .lanes.layout-big:not(.count-1):not(.count-2) .lane-split { font-size: min(13vh, 6.5vw); }
+.game-live:not(.with-field) .lanes.layout-big:not(.count-1):not(.count-2) .lane-text { font-size: min(10vh, 5vw); }
 /* Two ergs side by side: tall lanes, so the numbers can be nearly as big as one erg alone. */
-.live:not(.with-field) .lanes.count-2 .lane-rate { font-size: 18vh; }
-.live:not(.with-field) .lanes.count-2 .lane-text { font-size: 11vh; }
-.live:not(.with-field) .lanes.count-2 .lane-split { font-size: 13vh; }
-.live:not(.with-field) .lanes.count-2 .tuner-bar { height: 6vh; }
+.game-live:not(.with-field) .lanes.count-2 .lane-rate { font-size: 18vh; }
+.game-live:not(.with-field) .lanes.count-2 .lane-text { font-size: 11vh; }
+.game-live:not(.with-field) .lanes.count-2 .lane-split { font-size: 13vh; }
+.game-live:not(.with-field) .lanes.count-2 .tuner-bar { height: 6vh; }
 .lanes.layout-compact { gap: 1.4vh; }
 .lanes.layout-compact .lane { padding: 1vh 1.4vh; border-width: 0.5vh; }
 .lanes.layout-compact .lane.on { border-width: 0.8vh; }
@@ -946,3 +946,20 @@ button.avatar:hover { transform: scale(1.08) rotate(-4deg); }
 .dropped-tag { color: var(--gold); font-weight: 700; }
 .settings-screen .left-out { font-size: calc(2.6 * var(--u)); font-weight: 800; color: var(--gold); background: rgba(0, 0, 0, 0.35); border: 0.3vh solid var(--gold); border-radius: calc(1.2 * var(--u)); padding: calc(0.8 * var(--u)) calc(2 * var(--u)); text-align: center; }
 .press:disabled { opacity: 0.4; animation: none; cursor: not-allowed; }
+
+/* Pairs and sides: partners share one coloured box with its name on the top edge (Pair A, Elves...). */
+.lanes.grouped { display: flex; gap: 2.4vh; }
+.lane-group {
+  --gc: #f3d43d;
+  position: relative; display: grid; gap: 1.2vh; flex-basis: 0; min-width: 0; min-height: 0;
+  padding: 2.2vh 1vh 1vh; border: 0.5vh solid var(--gc); border-radius: calc(var(--radius) + 1vh);
+  background: color-mix(in srgb, var(--gc) 10%, transparent);
+}
+.lane-group.g1 { --gc: #7cc6ff; }
+.lane-group.g2 { --gc: #ff8fc8; }
+.lane-group.g3 { --gc: #8be28b; }
+.lane-group-tag {
+  position: absolute; top: -2.1vh; left: 50%; transform: translateX(-50%); z-index: 3; white-space: nowrap;
+  font-size: 3.2vh; font-weight: 900; line-height: 1; padding: 0.4vh 1.8vh; border-radius: 99vh;
+  background: var(--gc); color: var(--ork-night); box-shadow: 0 0.4vh 1vh rgba(0, 0, 0, 0.35);
+}
