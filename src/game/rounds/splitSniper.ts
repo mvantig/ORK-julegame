@@ -15,6 +15,7 @@ import { isFresh, lengthS } from './common';
 export function createSplitSniper(opts: Partial<RoundOptions> = {}): RoundType {
   const cfg = config.rounds.splitSniper;
   let ctx: RoundContext;
+  const scoringSeconds = () => ctx.durationS - cfg.settleS * ctx.timeScale;
   let nowMs = 0;
   const on: Record<number, boolean[]> = {};
   const last: Record<number, StrokeEvent | undefined> = {};
@@ -65,9 +66,11 @@ export function createSplitSniper(opts: Partial<RoundOptions> = {}): RoundType {
     liveView(slot: Slot): LaneView {
       const e = last[slot];
       const pace = isFresh(e, nowMs) ? e.paceS500 : undefined;
-      const sc = sniperPoints(on[slot] ?? []);
+      const elapsed = Math.min(ctx.durationS, (nowMs - ctx.startMs) / 1000);
+      const active = Math.max(0, elapsed - (ctx.durationS - scoringSeconds()));
+      const sc = sniperPoints(on[slot] ?? [], active);
       // Points grow over the round in proportion to time, and equal the final score at the end.
-      const progress = Math.min(1, (nowMs - ctx.startMs) / (ctx.durationS * 1000));
+      const progress = active / scoringSeconds();
       let run = 0;
       for (const x of on[slot] ?? []) run = x ? run + 1 : 0;
       return {
@@ -83,7 +86,7 @@ export function createSplitSniper(opts: Partial<RoundOptions> = {}): RoundType {
     result(): RoundResult {
       const perSlot: RoundResult['perSlot'] = {};
       for (const slot of ctx.slots) {
-        const sc = sniperPoints(on[slot]);
+        const sc = sniperPoints(on[slot], scoringSeconds());
         perSlot[slot] = {
           points: withParticipation(sc.points, on[slot].length),
           hit: sc.share >= 0.5,

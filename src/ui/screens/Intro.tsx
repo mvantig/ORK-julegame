@@ -28,8 +28,8 @@ export function Intro({ game }: { game: GameMachine }) {
   return (
     // The speaker delay holds back the transition's moving parts (to match the late sound), so the
     // curtain's fade and the card's parts wait the same amount (--tr-delay in styles.css).
-    <div className="screen intro-after" key={`intro-${game.roundIndex}`} style={{ ['--tr-delay' as string]: `${game.settings.latencyMs}ms` }}>
-      <TransitionOverlay kind={game.transition} delayMs={game.settings.latencyMs} />
+    <div className={game.settings.training ? 'screen' : 'screen intro-after'} key={`intro-${game.roundIndex}`} style={{ ['--tr-delay' as string]: `${game.settings.latencyMs}ms` }}>
+      {!game.settings.training && <TransitionOverlay kind={game.transition} delayMs={game.settings.latencyMs} />}
       <div className="intro-round">{t.round.roundOf(game.objectiveNumber, game.roundCount)}</div>
       {game.isBonusRound && <div className="bonus-badge">{t.bonus.badge}</div>}
       <div className="intro-icon"><ObjectiveIcon id={r.id} fallback={r.icon} /></div>
@@ -63,7 +63,7 @@ export function Intro({ game }: { game: GameMachine }) {
         </div>
       )}
       <div className="timebar" style={{ maxWidth: '60vw' }}>
-        <div style={{ width: `${100 - (game.phaseElapsedS / config.timing.introS) * 100}%` }} />
+        <div style={{ width: `${100 - (game.phaseElapsedS / game.introSeconds) * 100}%` }} />
       </div>
     </div>
   );

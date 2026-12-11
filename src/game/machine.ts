@@ -73,6 +73,7 @@ export interface Settings {
   /** Team cup: one shared cup on screen that fills while rowers are on target. */
   teamCup: boolean;
   /** The last objective is a bonus round: its points count double. */
+  training?: boolean;
   finalDouble: boolean;
   difficulty: 'easy' | 'normal' | 'hard';
   voiceOn: boolean;
@@ -133,6 +134,7 @@ export interface RoundRecord {
   length?: ObjectiveLength;
   /** The coach ended it early with S: its scores don't count as personal records. */
   skipped?: boolean;
+  voided?: boolean;
   /** Ergs that lost their connection during this event (their scores don't count as personal records). */
   dropped?: Slot[];
 }
@@ -399,11 +401,11 @@ export class GameMachine {
     this.onEnter(phase);
   }
 
-  /** Ranks (1 = best) from a totals table. Ties keep slot order. */
+  /** Ranks (1 = best) from a totals table. Equal scores share a place. */
   ranks(totals: Record<number, number> = this.totals): Record<number, number> {
     const order = [...this.activeSlots].sort((a, b) => (totals[b] ?? 0) - (totals[a] ?? 0) || a - b);
     const r: Record<number, number> = {};
-    order.forEach((s, i) => (r[s] = i + 1));
+    order.forEach((s, i) => { r[s] = i && totals[s] === totals[order[i - 1]] ? r[order[i - 1]] : i + 1; });
     return r;
   }
 
@@ -469,14 +471,43 @@ export class GameMachine {
       }
       return;
     }
-    if (!info.joined) return;
+    if (!info.joined || this.paused || !['warmup','sleigh','live'].includes(this.phase) || !this.activeSlots.includes(e.slot)) return;
     this.strokesTotal[e.slot] = (this.strokesTotal[e.slot] ?? 0) + 1;
     if (this.phase === 'warmup' && !this.paused) this.warmupStroke(e);
     if (this.phase === 'live' && this.round && !this.paused) {
       const shift = this.livePausedMs;
       this.round.onStroke(shift ? { ...e, t: e.t - shift, catchT: e.catchT !== undefined ? e.catchT - shift : undefined } : e);
+      // Only continuous targets have a meaningful consecutive-hit counter.
+      if (['hitTheRate','rateLadder','pairRate','pairLadder','splitSniper','ghostRhythm','ghostCrew'].includes(this.round.id)) {
+        const on = this.round.liveView(e.slot).status === 'on';
+        const n = this.runs[e.slot] = on ? (this.runs[e.slot] ?? 0) + 1 : 0;
+        if ((n === 3 || n === 5 || n === 10) && this.now - this.lastRunSound >= 800) {
+          this.emit({kind:'sfx', name:n === 3 ? 'run3' : n === 5 ? 'run5' : 'run10'});
+          this.lastRunSound = this.now;
+        }
+      }
       this.strokeSync.stroke(e, this.activeSlots.filter((s) => this.online[s]));
     }
+  }
+
+  private cupBefore = { cup: 0, cupsFilled: 0 };
+  bestSync = 0;
+  runs: Record<number, number> = {};
+  private lastRunSound = -Infinity;
+  private syncBefore = 0;
+
+  /** Coach decisions are available only from a paused live round. */
+  decide(action: 'replay' | 'bank' | 'void') {
+    if (!this.paused || this.phase !== 'live') return;
+    this.togglePause();
+    if (action === 'replay') {
+      Object.assign(this, this.cupBefore);
+      this.bestSync = this.syncBefore;
+      this.cupFullUntil = 0;
+      this.inSync = false;
+      this.roundIndex--;
+      this.nextRound();
+    } else this.endRound(true, action === 'void');
   }
 
   press(key: 'space' | 'pause' | 'skip' | 'escape') {
@@ -533,7 +564,7 @@ export class GameMachine {
         if (skip) this.go('live');
         return;
       case 'live':
-        if (skip) this.endRound(true);
+        if (skip) this.endRound(true, true);
         return;
       case 'result':
         return this.afterResult();
@@ -600,8 +631,53 @@ export class GameMachine {
       minutes = this.listMinutes(list);
       items = planFixed(list, { players: this.planPlayers, minutes, rng: () => 0 });
     }
-    const s = planSeconds(items, this.settings.objectiveLength, minutes) - (this.settings.warmup ? 0 : warmupS(minutes));
+    let s = planSeconds(items, this.settings.objectiveLength, minutes) - (this.settings.warmup ? 0 : warmupS(minutes));
+    if (this.settings.training) for (const item of items) {
+      if (item.kind === 'objective') s -= config.timing.introS + config.timing.resultS - 6 + (item.leaderboard ? leaderboardS(minutes) - 3 : 0);
+    }
     return s / (this.fast ? config.fastFactor : 1);
+  }
+
+  get introSeconds() { return this.settings.training ? 3 : config.timing.introS; }
+  get resultSeconds() { return this.settings.training ? 3 : config.timing.resultS; }
+  get boardSeconds() { return this.settings.training ? 3 : leaderboardS(this.gameMinutes); }
+
+  // Save at a completed event boundary. No timers, devices or in-flight events.
+  checkpoint() {
+    return {
+      gameDate: this.gameDate, settings: this.settings, playlist: this.playlist, roundIndex: this.roundIndex,
+      history: this.history, totals: this.totals, streaks: this.streaks, strokesTotal: this.strokesTotal,
+      baselines: this.baselines, bestSync: this.bestSync, cup: this.cup, cupsFilled: this.cupsFilled,
+      players: this.activeSlots.map(slot => ({...this.slotInfo(slot)})),
+    };
+  }
+
+  canResume(c: ReturnType<GameMachine['checkpoint']>) {
+    return this.phase === 'lobby' && c.players.length === this.activeSlots.length &&
+      c.players.every(p => this.readySlots.includes(p.slot) && this.slotInfo(p.slot).names === p.names &&
+        this.slotInfo(p.slot).mode === p.mode);
+  }
+
+  resume(c: ReturnType<GameMachine['checkpoint']>) {
+    if (!this.canResume(c)) return;
+    this.updateSettings(c.settings);
+    this.roster = c.players.map(p => p.slot);
+    for (const p of c.players) this.slotInfo(p.slot).rower = p.rower;
+    this.playlist = c.playlist;
+    this.history = c.history;
+    this.roundIndex = c.roundIndex;
+    this.totals = c.totals;
+    this.streaks = c.streaks;
+    this.strokesTotal = c.strokesTotal;
+    this.baselines = c.baselines;
+    this.bestSync = c.bestSync;
+    this.gameDate = c.gameDate;
+    this.cup = c.cup;
+    this.cupsFilled = c.cupsFilled;
+    this.cupFullUntil = 0;
+    this.inSync = false;
+    this.phase = 'result';
+    this.nextRound();
   }
 
   startGame() {
@@ -621,6 +697,7 @@ export class GameMachine {
     this.streaks = {};
     this.strokesTotal = {};
     this.titles = {};
+    this.bestSync = 0;
     this.gameDate = new Date().toISOString();
     this.baselines = {};
     this.warmStrokes = {};
@@ -727,10 +804,18 @@ export class GameMachine {
     return this.round.mode === 'team' ? t.groups.crew : t.groups.pair(i);
   }
 
-  private endRound(skipped = false) {
+  private endRound(skipped = false, voided = false) {
     if (!this.round) return;
     const result = this.round.result();
-    this.applyGroups(result);
+    if (voided) {
+      Object.assign(this, this.cupBefore);
+      this.bestSync = this.syncBefore;
+      this.cupFullUntil = 0;
+      result.groups = undefined;
+    } else this.applyGroups(result);
+    for (const r of Object.values(result.perSlot)) {
+      if (voided || !r.strokes) Object.assign(r, { points: 0, hit: false, teamPoints: undefined, hitShare: 0, reactionS: null });
+    }
     const ranksBefore = this.ranks();
     const dropped = this.activeSlots.filter((s) => this.droppedNow.has(s));
     // Personal bests (the objective's own points, without the streak bonus or double points).
@@ -748,7 +833,7 @@ export class GameMachine {
     const bonus: Record<number, number> = {};
     for (const s of this.activeSlots) {
       const r = result.perSlot[s];
-      if (!r) continue;
+      if (!r || voided) continue;
       r.points *= factor;
       this.streaks[s] = r.hit ? (this.streaks[s] ?? 0) + 1 : 0;
       bonus[s] = r.hit ? streakBonus(this.streaks[s]) : 0;
@@ -756,12 +841,12 @@ export class GameMachine {
     }
     const rowers = Object.fromEntries(this.activeSlots.map((s) => [s, this.rowerName(s)]));
     const ranksAfter = this.ranks();
-    const awards = roundAwards({ roundId: this.round.id, result, rowers, ranksBefore, ranksAfter, slots: [...this.activeSlots] });
+    const awards = voided ? [] : roundAwards({ roundId: this.round.id, result, rowers, ranksBefore, ranksAfter, slots: [...this.activeSlots] });
     this.history.push({
       index: this.objectiveNumber - 1, roundId: this.round.id, roundName: this.round.name, mode: this.round.mode, result,
       rowers, streakBonus: bonus, bests, totalsAfter: { ...this.totals }, ranksBefore, ranksAfter, awards,
       double: factor > 1, length: this.roundLength,
-      ...(skipped ? { skipped } : {}), ...(dropped.length ? { dropped } : {}),
+      ...(voided ? { voided } : {}), ...(skipped ? { skipped } : {}), ...(dropped.length ? { dropped } : {}),
     });
     this.inSync = false;
     // The whistle: time's up.
@@ -781,12 +866,14 @@ export class GameMachine {
   private liveSounds() {
     if (!this.round) return;
     this.strokeSync.tick(this.now);
+    this.bestSync = Math.max(this.bestSync, this.strokeSync.count);
     const call = this.round.call();
     if (call !== this.lockedCall) {
       this.lockedCall = call;
       this.locked.clear();
     }
     for (const s of this.activeSlots) {
+      if (this.round.liveView(s).status === 'idle') this.runs[s] = 0;
       if (this.locked.has(s)) continue;
       if (this.round.liveView(s).status === 'on') {
         this.locked.add(s);
@@ -885,6 +972,9 @@ export class GameMachine {
         return;
       case 'live':
         this.livePausedMs = 0;
+        this.runs = {};
+        this.cupBefore = { cup: this.cup, cupsFilled: this.cupsFilled };
+        this.syncBefore = this.bestSync;
         this.droppedNow.clear();
         this.locked.clear();
         this.lockedCall = '';
@@ -911,7 +1001,7 @@ export class GameMachine {
       case 'podium':
         this.round = null;
         this.podiumStep = 0;
-        this.titles = assignTitles(this.activeSlots, this.history, this.strokesTotal);
+        this.titles = assignTitles(this.activeSlots, this.history.filter(h => !h.voided), this.strokesTotal);
         this.nightBests = {};
         // The best game: only a full game (no event ended early) compares, and only with the same game.
         if (this.history.length && !this.history.some((h) => h.skipped)) {
@@ -955,11 +1045,12 @@ export class GameMachine {
         if (el >= this.sleighDurationS) this.nextRound();
         break;
       case 'intro':
-        if (!this.introVoiceDone && el >= config.timing.introVoiceS) {
+        if (!this.settings.training && !this.introVoiceDone && el >= config.timing.introVoiceS) {
           this.introVoiceDone = true;
-          if (this.round) this.emit({ kind: 'voice', text: `${this.isBonusRound ? t.bonus.voice : ''}${this.round.name}! ${this.round.rule}` });
+          if (this.round) this.emit({ kind: 'voice', interrupt: true, text: this.isBonusRound ? t.bonus.voice :
+            this.settings.voicePack === 'computer' ? this.round.name : `${this.round.name}! ${this.round.rule}` });
         }
-        if (el >= tm.introS) this.go('countdown');
+        if (el >= this.introSeconds) this.go('countdown');
         break;
       case 'countdown': {
         // Beep at 3, 2, 1. The GO sound starts early by the speaker delay so it lands on time.
@@ -983,10 +1074,10 @@ export class GameMachine {
         if (el >= this.roundDurationS || this.round?.done?.()) this.endRound();
         break;
       case 'result':
-        if (el >= tm.resultS) this.afterResult();
+        if (el >= this.resultSeconds) this.afterResult();
         break;
       case 'leaderboard':
-        if (el >= leaderboardS(this.gameMinutes)) this.nextRound();
+        if (el >= this.boardSeconds) this.nextRound();
         break;
       case 'podium': {
         const step = Math.min(3, Math.floor(el / tm.podiumStepS));
@@ -996,7 +1087,7 @@ export class GameMachine {
             this.emit({ kind: 'sfx', name: 'fanfare' });
             this.emit({ kind: 'sfx', name: 'cheerBig' });
             const winner = this.ranksEntries()[0];
-            if (winner) this.emit({ kind: 'voice', text: t.voice.winner(this.slotInfo(winner).names) });
+            if (winner && this.activeSlots.filter(s => this.totals[s] === this.totals[winner]).length === 1) this.emit({ kind: 'voice', text: t.voice.winner(this.slotInfo(winner).names) });
           } else {
             this.emit({ kind: 'sfx', name: 'pop' });
           }

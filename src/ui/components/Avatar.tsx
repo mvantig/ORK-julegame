@@ -10,10 +10,12 @@ const S = { stroke: INK, strokeWidth: 3, strokeLinejoin: 'round' as const, strok
 function Face({ x = 50, y = 50, gap = 9, smile = true }: { x?: number; y?: number; gap?: number; smile?: boolean }) {
   return (
     <g>
+      <g className="eyes">
       <circle cx={x - gap} cy={y} r={3.6} fill={INK} />
       <circle cx={x + gap} cy={y} r={3.6} fill={INK} />
       <circle cx={x - gap + 1.2} cy={y - 1.3} r={1.1} fill="#fff" />
       <circle cx={x + gap + 1.2} cy={y - 1.3} r={1.1} fill="#fff" />
+      </g>
       {smile && <path d={`M${x - 6} ${y + 8} Q${x} ${y + 13} ${x + 6} ${y + 8}`} fill="none" {...S} strokeWidth={2.6} />}
     </g>
   );

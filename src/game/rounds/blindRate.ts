@@ -66,7 +66,7 @@ export function createBlindRate(opts: Partial<RoundOptions> & { target?: number 
       const perSlot: RoundResult['perSlot'] = {};
       for (const slot of ctx.slots) {
         const rs = rates[slot];
-        const sc = sniperPoints(rs.map((r) => isOnTarget(r, target, ctx.tolerance)));
+        const sc = sniperPoints(rs.map((r) => isOnTarget(r, target, ctx.tolerance)), ctx.durationS - cfg.settleS * ctx.timeScale);
         const avg = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
         perSlot[slot] = {
           points: withParticipation(sc.points, rs.length),

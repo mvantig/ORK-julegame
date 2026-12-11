@@ -91,6 +91,7 @@ export function Title({ onStart }: { onStart: () => void }) {
 
   return (
     <div className="screen">
+      <span className="club-sign">OSLO ROKLUBB</span>
       <Star className="title-star" />
       {logoOk && <img className="title-logo" src="ork-logo.jpg" alt={t.club} onError={() => setLogoOk(false)} />}
       <h1 className="title-name">{t.appName}</h1>

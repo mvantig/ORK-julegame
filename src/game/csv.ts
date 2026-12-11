@@ -2,7 +2,7 @@
 import type { GameMachine } from './machine';
 
 export function resultsCsv(g: GameMachine): string {
-  const rows = [['date', 'slot', 'names', 'rower', 'round', 'round_type', 'points', 'streak_bonus', 'reaction_s', 'hit_pct']];
+  const rows = [['date', 'slot', 'names', 'rower', 'round', 'round_type', 'points', 'streak_bonus', 'reaction_s', 'hit_pct', 'status']];
   for (const h of g.history) {
     for (const slot of g.activeSlots) {
       const r = h.result.perSlot[slot];
@@ -11,7 +11,7 @@ export function resultsCsv(g: GameMachine): string {
         g.gameDate.slice(0, 10), String(slot), g.slotInfo(slot).names, h.rowers?.[slot] ?? g.slotInfo(slot).names,
         String(h.index + 1), h.roundName,
         String(r.points), String(h.streakBonus[slot] ?? 0),
-        r.reactionS === null ? '' : r.reactionS.toFixed(2), String(Math.round(r.hitShare * 100)),
+        r.reactionS === null ? '' : r.reactionS.toFixed(2), String(Math.round(r.hitShare * 100)), h.voided ? 'void' : h.skipped ? 'early' : 'complete',
       ]);
     }
   }

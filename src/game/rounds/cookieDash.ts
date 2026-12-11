@@ -120,6 +120,7 @@ export function createCookieDash(opts: Partial<RoundOptions> = {}): RoundType {
       while (next < items.length && items[next].atMs <= now) {
         const it = items[next++];
         for (const s of ctx.slots) {
+          if (!strokes[s] || !isFresh(last[s], now)) continue;
           if (height[s] === it.cookie) {
             eaten[s]++;
             munch[s] = { kind: 'cookie', t: now };

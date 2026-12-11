@@ -24,6 +24,11 @@ export class ErgManager {
   sampleRate: SampleRateKey = '500ms';
   /** Showing the PM5's own rate: strokes wait for the status packet that carries it. */
   pm5Rate = true;
+  private packetsAt: Partial<Record<Slot, number>> = {};
+  stale(slot: Slot, now: number) {
+    return this.pm5(slot)?.status === 'connected' && now - (this.packetsAt[slot] ?? now) > 5000;
+  }
+
   private lastSecond = 0;
 
   constructor(private game: GameMachine, private rng: () => number = Math.random) {}
@@ -37,6 +42,7 @@ export class ErgManager {
       const have =
         a instanceof SimulatedErgAdapter ? (a.mode === 'manual' ? 'manual' : `bot:${a.mode}`) : a instanceof Pm5BleAdapter ? 'pm5' : 'off';
       if (want === have) continue;
+      delete this.packetsAt[slot];
       a?.disconnect();
       this.adapters[slot] = null;
       if (info.mode === 'bot' || info.mode === 'manual') {
@@ -48,6 +54,7 @@ export class ErgManager {
         const pm = new Pm5BleAdapter(slot, this.sampleRate, this.pm5Rate);
         pm.takenBy = (id) => SLOTS.find((o) => o !== slot && this.pm5(o)?.deviceId === id && this.pm5(o)?.status !== 'disconnected') ?? null;
         pm.rawListeners.push((p) => {
+          if (this.adapters[slot] === pm) this.packetsAt[slot] = p.t;
           if (this.recordingSlot === slot) this.recorder.add(p);
         });
         this.attach(slot, pm);
@@ -139,9 +146,11 @@ export class ErgManager {
         a.step(nowMs);
       } else if (a instanceof Pm5BleAdapter) {
         a.step(nowMs);
+        if (a.status !== 'connected') delete this.packetsAt[slot];
+        else this.packetsAt[slot] ??= nowMs;
       }
       // Let the game know which slots are offline, so their lanes show "lost".
-      this.game.setOnline(slot, !a || a.status === 'connected');
+      this.game.setOnline(slot, !a || (a.status === 'connected' && !this.stale(slot, nowMs)));
     }
     if (nowMs - this.lastSecond >= 1000) {
       for (const slot of SLOTS) {

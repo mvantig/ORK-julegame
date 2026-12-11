@@ -29,7 +29,7 @@ export function createRateLadder(opts: Partial<RoundOptions> & { steps?: number[
     const from = stepStart(i);
     const to = from + stepMs();
     const ss = (strokes[slot] ?? []).filter((s) => s.t >= from && s.t < to);
-    return scoreRateStretch(ss, from, steps[i], ctx.tolerance, Math.min(cfg.reactionZeroS, stepMs() / 1000), scale);
+    return scoreRateStretch(ss, from, steps[i], ctx.tolerance, Math.min(cfg.reactionZeroS, stepMs() / 1000), scale, Math.min(to, nowMs));
   };
 
   return {

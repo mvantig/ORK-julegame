@@ -10,7 +10,7 @@ export type Effect =
   | { kind: 'music'; level: 'normal' | 'duck' | 'loud' | 'off' };
 
 export type SfxName =
-  | 'pop' | 'beep' | 'go' | 'bells' | 'whoosh' | 'drumroll' | 'fanfare' | 'cheer' | 'cheerBig' | 'cheerCup' | 'tick' | 'chime' | 'whistle' | 'sync'
+  | 'pop' | 'beep' | 'go' | 'bells' | 'whoosh' | 'drumroll' | 'fanfare' | 'cheer' | 'cheerBig' | 'cheerCup' | 'run3' | 'run5' | 'run10' | 'tick' | 'chime' | 'whistle' | 'sync'
   // One sound per objective transition, timed to its animation (styles.css, "Transitions").
   | 'trSleigh' | 'trSnow' | 'trGift' | 'trStripes' | 'trFinal';
 
@@ -96,7 +96,7 @@ export type RoundVisual =
   /** Snowball Sleigh: how far the crew's snowball has rolled towards Santa's sleigh (0 to 1). */
   | { kind: 'snowball'; progress: number }
   /** Micro Mayhem: the shouted word's hint and its burning fuse (1 = full time left, 0 = burnt out). */
-  | { kind: 'micro'; word: string; hint: string; fuse: number; n: number; boss: boolean; team: boolean }
+  | { kind: 'micro'; word: string; hint: string; fuse: number; n: number; boss: boolean; team: boolean; lights?: number }
   /** Reindeer Derby: each sleigh's way along the course (0 = start, 1 = flag), and Rudolph's pace sleigh. */
   | { kind: 'derby'; sleighs: { slot: Slot; pos: number; place: number; finished: boolean }[]; rudolph: number; sprint: boolean }
   /** Snowball Throw: the latest snowballs on the target. x, y from -1 to 1 (y > 0 = too hard, < 0 = too soft). */

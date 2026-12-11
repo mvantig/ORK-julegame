@@ -213,7 +213,11 @@ export function createMicroMayhem(opts: Partial<RoundOptions> = {}): RoundType {
       const p = cur();
       if (!p) return { kind: 'micro', word: '', hint: t.microMayhem.readyHint, fuse: 1, n: 0, boss: false, team: false };
       const fuse = live(p) ? Math.max(0, 1 - (nowMs - p.startMs) / p.windowMs) : 0;
-      return { kind: 'micro', word: t.microMayhem.words[p.id], hint: t.microMayhem.hints[p.id], fuse, n: p.n, boss: !!MICROS[p.id].boss, team: p.team };
+      const lights = MICROS[p.id].boss ? ctx.slots.reduce((sum,slot) => {
+        const x = judgeInput(p,slot);
+        return sum + x.strokes.filter((e,i) => MICROS.tree.ok!(e,i,x)).length;
+      },0) : 0;
+      return { kind: 'micro', lights, word: t.microMayhem.words[p.id], hint: t.microMayhem.hints[p.id], fuse, n: p.n, boss: !!MICROS[p.id].boss, team: p.team };
     },
 
     liveView(slot: Slot): LaneView {

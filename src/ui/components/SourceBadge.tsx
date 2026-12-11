@@ -11,6 +11,7 @@ export function slotSource(game: GameMachine, ergs: ErgManager, slot: Slot) {
   const p = game.slotInfo(slot);
   const pm = ergs.pm5(slot);
   if (p.mode === 'pm5') {
+    if (ergs.stale(slot, game.now)) return {icon: '📡', kind: t.source.real, detail: pm?.label, light: 'amber' as Light, status: 'No data'};
     const st = pm?.status ?? 'disconnected';
     const light: Light = st === 'connected' ? 'green' : st === 'connecting' ? 'amber' : 'red';
     return { icon: '🚣', kind: t.source.real, detail: pm && pm.label !== 'PM5' ? pm.label : '', light, status: t.status[st] };

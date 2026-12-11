@@ -12,6 +12,7 @@ export interface BeatState {
   hush?: boolean;
   /** Everyone on target: add a bell sparkle on top. */
   sparkle?: boolean;
+  finale?: boolean;
 }
 
 /** Music tempo for a rate, kept to a range that sounds like music (rate 14-40). */
@@ -182,6 +183,9 @@ export function startBeat(getState: () => BeatState) {
         }
       } else {
         synthBar(a, t, len, !!st.sparkle);
+      }
+      if (st.finale && !hush) {
+        for (let i = 0; i < 4; i++) hat(a, t + (i + 0.5) * len / 4, 0.055 + i * 0.012);
       }
       nextBar += len;
       bar++;

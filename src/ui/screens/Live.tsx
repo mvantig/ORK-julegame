@@ -47,7 +47,7 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
       // Until the first stroke after GO, show the player's last stroke from before.
       const prev = game.lastStroke[slot];
       // The rate shown is the rate scored (setting "Stroke rate": the PM5's own rate by default).
-      const shownRate = v.rate ?? (prev && rateOf(prev));
+      const shownRate = v.rate ?? (prev && game.now - prev.t < 5000 ? rateOf(prev) : undefined);
       // Split events: the big split, the target bar and the lane colour all show the split being
       // scored (the PM5's split as each stroke is reported), so HOLD / FASTER / SLOWER always agrees
       // with the points. It changes once per stroke, like the scoring.
@@ -59,6 +59,8 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
       const gauge = v.gauge;
       const group = game.groupName(slot);
       const status = v.status;
+      const run = game.runs[slot] ?? 0;
+      const badge = run >= 3 ? `★ ${run} in a row` : v.badge;
       return (
         <div
           key={slot}
@@ -75,14 +77,14 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
             <ConnectionWarning game={game} ergs={ergs} slot={slot} />
             <LanePoints points={v.points ?? 0} />
           </div>
-          <PointsPop points={v.points ?? 0} />
+          {!badge && game.activeSlots.length <= 4 && <PointsPop points={v.points ?? 0} />}
           {/* A quick pulse every time a stroke arrives: the erg is connected and counting. */}
           {prev && game.online[slot] && <span className="lane-beat" key={prev.t} />}
           {/* Plain-text badges ("Hit in 2.4 s") get a tick; badges that start with their own symbol do not. */}
-          {v.badge && <div className="lane-badge">{/^[\p{L}\p{N}]/u.test(v.badge) ? `✓ ${v.badge}` : v.badge}</div>}
+          {badge && !(sides && grouped) && <div className={run >= 5 ? "lane-badge hot" : "lane-badge"}>{/^[\p{L}\p{N}]/u.test(badge) ? `✓ ${badge}` : badge}</div>}
           {!game.online[slot] && (
             <div className="lane-lost">
-              📡 {t.lane.lost}
+              📡 {ergs.stale(slot, game.now) ? 'No PM5 data' : t.lane.lost}
               <small>{t.lane.lostHint}</small>
               <button className="btn gold" onClick={() => onReconnect(slot)}>{t.lobby.reconnect}</button>
             </div>
@@ -122,7 +124,7 @@ export function Live({ game, ergs, onReconnect }: { game: GameMachine; ergs: Erg
       );
   };
   return (
-    <div className={`screen live game-live ${game.inSync ? 'in-sync' : ''} ${quick ? 'with-field' : ''} ${game.rowingInSync ? 'rowing-sync' : ''}`}>
+    <div className={`screen live game-live event-${r.id} ${game.inSync ? 'in-sync' : ''} ${quick ? 'with-field' : ''} ${game.rowingInSync ? 'rowing-sync' : ''}`}>
       {/* Everyone catching together, stroke after stroke: a rainbow behind the lanes that pulses on each shared catch. */}
       {game.rowingInSync && (
         <div className="rainbow" aria-hidden>

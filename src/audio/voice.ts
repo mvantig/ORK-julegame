@@ -3,6 +3,7 @@
 // player's name, is said by the computer's own voice (Web Speech API), and the 'computer' choice uses
 // that voice for everything, as before. Calls are queued so they never talk over each other, and
 // sound effects duck while the voice speaks.
+import { clipSeconds } from './intro';
 import { audio, duck, volumes } from './mixer';
 import { planVoice, type VoicePart } from './voicePlan';
 import type { VoicePack } from '../game/machine';
@@ -32,12 +33,22 @@ function load(url: string | undefined): Promise<AudioBuffer | null> {
       .then((r) => r.arrayBuffer())
       .then((d) => a.ctx.decodeAudioData(d))
       .catch(() => null);
+    // A rolling cache keeps long sessions bounded even after switching packs.
+    if (buffers.size >= 48) buffers.delete(buffers.keys().next().value!);
     buffers.set(url, b);
+    void b.then(buf => { if (!buf && buffers.get(url) === b) buffers.delete(url); });
   }
   return b;
 }
 
-/** Load every line of the chosen voice in the background, so the first calls are not late. */
+/** Load the common cues of the chosen voice in the background, so the first calls are not late. */
+export function primeVoice(text: string) {
+  if (pack === 'computer') return;
+  for (const part of planVoice(text, indexOf(pack))) {
+    if (part.kind === 'clip') void load(urlOf(pack, part.file));
+  }
+}
+
 export function preloadVoice() {
   if (pack === 'computer' || preloaded.has(pack) || !audio()) return;
   const index = indexOf(pack);
@@ -45,7 +56,9 @@ export function preloadVoice() {
   preloaded.add(pack);
   const p = pack;
   let i = 0;
-  const files = Object.values(index);
+  const files = Object.entries(index).filter(([key]) =>
+    /^(rate .* go|bonus round|time|and the winners|sleigh warm|here is the leaderboard)/.test(key)
+  ).map(([, file]) => file).slice(0, 16);
   // A few at a time, so it never gets in the way of the game.
   const step = () => {
     for (const end = i + 8; i < end && i < files.length; i++) void load(urlOf(p, files[i]));
@@ -152,7 +165,7 @@ function next() {
     };
     current = src;
     duck(true);
-    src.start(a.ctx.currentTime + 0.01);
+    src.start(a.ctx.currentTime + 0.01, 0, clipSeconds(item.pack, file, buf.duration));
   });
 }
 

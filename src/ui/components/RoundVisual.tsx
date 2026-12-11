@@ -72,6 +72,13 @@ export function RoundVisualView({ visual, avatars = {} }: { visual?: RoundVisual
       <div className={`micro ${visual.boss ? 'boss' : ''}`}>
         <div className="micro-hint">
           {visual.team && <span className="micro-tag">🎁 TEAM</span>}
+          {visual.boss && <span className="tree-lights" aria-label="Accurate crew strokes">
+            <svg viewBox="0 0 80 80" aria-hidden>
+              <path d="M40 3L60 30H53L69 50H59L77 72H3L21 50H11L27 30H20Z" fill="#0b976b" stroke="#9cfff3" strokeWidth="3"/>
+              {[[40,19],[33,34],[48,34],[27,49],[53,49],[20,63],[40,63],[60,63]].map(([x,y],i) =>
+                <circle key={i} cx={x} cy={y} r="5" fill={i < (visual.lights ?? 0) ? '#ffdc65' : '#095452'} />)}
+            </svg>{visual.lights ?? 0} hits
+          </span>}
           {visual.hint}
         </div>
         <div className="micro-fuse">

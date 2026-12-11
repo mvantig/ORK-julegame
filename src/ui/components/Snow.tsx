@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 export function Snow({ count = 120 }: { count?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const c = ref.current!;
     const g = c.getContext('2d')!;
     let w = 0, h = 0, raf = 0;

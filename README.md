@@ -7,7 +7,28 @@ following the calls quickly and accurately, not for being the strongest.
 
 The full plan is in [docs/SPEC.md](docs/SPEC.md).
 
-## Status: step 3 (head-to-head and crew events)
+## Winter edition
+
+Run `npm ci` and `npm run dev`, then open [four simulated ergs](http://127.0.0.1:5173/?sim=all)
+or [eight simulated ergs](http://127.0.0.1:5173/?sim=8). Wait for the bots to join before leaving the lobby.
+
+- Under **More options**, choose **Load ORK night** to load the eight-event club playlist into the builder. Save an unfinished custom list first. **Training** keeps the selected events and shortens introductions, results and boards to three seconds each. The preview shows the revised duration.
+- **P** during an event opens coach controls. Replay restarts the event with fresh calls, Void discards its points, and Finish keeps the partial score. Either early finish excludes the event and session from personal records. **S** during play immediately voids that event.
+- In this browser, the last completed event is a recovery point. After an interruption, rejoin the same slot numbers, input types and player names in the lobby, then select **Resume**. Check that each real PM5 is on the correct lane. Resume begins after the saved event. It does not restore live Bluetooth connections or a partially played event. A new event result replaces the checkpoint. Finishing the game clears its checkpoint.
+- A PM5 that sends no packets for over five seconds gets a warning. Pause and check the monitor before deciding whether to replay.
+- The last leaderboard shows crew highlights. The podium reveals the standings, with equal scores sharing a place. **Crew picture** saves a local 1920×1080 PNG for everyone, in lane order.
+
+The winter scoring changes affect historical comparisons. Use a separate browser profile for rehearsals.
+**Before club night**, check the actual projector, speech timing and speaker delay, then record a PM5 run and exercise disconnect and recovery with the planned number of ergs.
+
+### Automated checks
+
+Run `npm test` and `npm run build`. To check screen layouts, install Chromium with
+`npx playwright install chromium` and run `npm run test:screens`. This drives one to eight simulated lanes
+at 1280×720 using the dev server, checks for clipping and saves sample images in `screen-checks/`.
+The test advances the game clock and injects tied final scores, so these images are layout fixtures.
+
+## Game features
 
 Working now:
 - **Session builder**: pick the game length in minutes (5-30, default 10) and the game fills it with
@@ -97,7 +118,7 @@ Working now:
   timing check for rowing in sync later.
 - Bots (Beginner, Steady, Show-off) now follow pressure calls, slow-slide and pause calls too.
 
-Coming next (each step stops for your OK): Micro Mayhem, and the sync timing test at the club.
+
 
 ## How to start the game (Windows)
 
@@ -133,7 +154,7 @@ Coach keys during play:
 |-----|--------------|
 | SPACE | next / start |
 | P | pause / continue |
-| S | skip (ends the round or screen now) |
+| S | void the live event or skip the current screen |
 | M | music on/off |
 | V | voice on/off |
 | 1-8 | bot on/off for that erg (lobby only) |

@@ -1,0 +1,108 @@
+/* Stage lighting stays subdued when players need to read numbers. */
+:root { --gold:#ffcf54; --glass:#08193be6; --ice:#9cfff3; --lift:0 .7vh 1.8vh #01092455; }
+.stage,.fjord { position:fixed; inset:0; width:100%; height:100%; pointer-events:none }
+.stage { opacity:.12; background:#041330 }
+.stage-live { opacity:.06 }
+.stage-title { opacity:1 }
+.stage-podium,.stage-leaderboard { opacity:.48 }
+.stage-title::after,.stage-podium::after,.stage-leaderboard::after {
+ content:''; position:absolute; inset:0;
+ background:radial-gradient(ellipse at center,#041336af 0%,#05153c77 32%,transparent 60%),linear-gradient(transparent 83%,#020a21e8)
+}
+.aurora { animation:drift 16s ease-in-out alternate infinite }
+.stage:not(.stage-title) .aurora { animation:none;filter:none }
+@keyframes drift { to {transform:translateY(-48px) skewX(-7deg)} }
+.club-sign { color:var(--ice); font-size:2.4vh; letter-spacing:.28em; padding:.7vh 2vh; border-block:1px solid #b4ffff77 }
+.title-star { height:20vh;width:20vh }
+.title-name { font-size:15vh; letter-spacing:-.055em; transform:rotate(-3deg); text-shadow:0 .5vh #eb314a,0 1.1vh #9c1037,0 1.6vh 2vh #030d28; margin-bottom:1.7vh }
+.title-edition { font-size:5.6vh; text-shadow:0 .45vh #6a302c; transform:rotate(-3deg) }
+.title-tag {color:white; font-size:2.9vh;text-shadow:0 .25vh .8vh #01081b}
+.title-cast { gap:1.5vh; padding:1vh 3vh; border-radius:10vh;background:#061839cc;box-shadow:var(--lift) }
+.press,.btn.gold {box-shadow:inset 0 .35vh #ffffff50,0 .55vh #080d2b80,var(--lift)}
+.keys-hint {background:#051535c9; padding:.4vh 1vh;border-radius:1vh}
+.eyes { transform-box:fill-box;transform-origin:center; animation:eyeBlink 5.5s infinite }
+@keyframes eyeBlink { 0%,91%,96%,100% {transform:scaleY(1)} 94% {transform:scaleY(.06)} }
+.lane.on .avatar-svg,.pod.show .avatar-svg {animation:hop .55s cubic-bezier(.2,.8,.3,1.25)}
+.lane.off .avatar-svg { transform:rotate(-10deg) }
+.lane.on .avatar-svg {filter:drop-shadow(0 0 .5vh var(--on))}
+@keyframes hop {30%{transform:translateY(-20%) rotate(-14deg)} 65%{transform:scale(1.13,.87)}}
+.lane-pop {font-size:4.6vh;top:9vh;animation:gain 1.2s ease-out forwards}
+@keyframes gain {0%{transform:scale(.7)} 35%{transform:scale(1.05)} 100%{transform:translateY(-1.5vh);opacity:0}}
+.layout-compact .sparkle,.layout-compact .lane-badge:not(:only-child) ~ .sparkle {display:none}
+.lanes.layout-compact .lane-badge {font-size:2.35vh;top:5.9vh}
+.game-live .lane.idle .tuner-bar {background:#dceaff}
+.coach-actions,.crew-stats,.crew-faces {display:flex;justify-content:center;gap:2vh}
+.crew-faces svg {width:min(10vw,15vh);height:15vh;filter:drop-shadow(0 .8vh .8vh #04132b)}
+.crew-stats span {background:var(--glass);border-radius:2vh;padding:2vh 4vh;text-align:center;font-size:3vh}
+.crew-stats b {display:block;font-size:8vh;color:var(--gold)}
+.crew-summary {gap:4vh}
+.breakdown {width:22vh;text-align:right;font-size:2.2vh;color:var(--ice);white-space:nowrap}
+.results-screen .bar {width:18vh;flex-shrink:1}
+.results-screen .row .info {line-height:1.03}
+.results-screen .row .nm {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.results-screen:has(.many) {gap:.65vh}
+.results-screen:has(.many) .heading {font-size:5.3vh}
+.results-screen:has(.many) .row {height:6.4vh;margin-bottom:.65vh}
+.results-screen:has(.many) .row .info {font-size:2vh}
+.pod .block {background:linear-gradient(135deg,#ffffff55,transparent 62%),var(--c);box-shadow:inset 0 .7vh #ffffff70,var(--lift)}
+.pod.champ .block {background:linear-gradient(130deg,#fff1b1,#ffb531 70%);box-shadow:0 0 6vh #ffbd4359}
+.pod.champ.show .avatar-svg {animation:hop .9s ease-in-out 3;filter:drop-shadow(0 0 2vh var(--gold))}
+.pod .nm {max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.podium-screen {gap:1vh}
+.podium-screen .heading {font-size:6.4vh}
+.podium-screen .pod-star {height:7vh}
+.podium-screen .others {font-size:2.6vh;gap:.6vh 2vh}
+.podium-screen .others>span {max-width:45vw;overflow:hidden;text-overflow:ellipsis}
+.podium-screen .btn.big {font-size:2.65vh}
+.podium-screen .night-best {font-size:2.8vh}
+.podium-screen .lobby-foot {gap:1vh}
+.podium-screen .pod .ttl {font-size:2.7vh}
+.podium-screen .pod .avatar {font-size:8vh}
+.event-microMayhem {background:radial-gradient(ellipse at top,#74277899,transparent 77%)}
+.micro.boss .micro-hint {color:var(--gold)}
+.micro-fuse-cord {transition:width .1s linear}
+.screen.live.with-field .qfield {height:36vh;box-shadow:var(--lift)}
+.screen.live.with-field .qf-derby,.screen.live.with-field .qf-derby.many {height:40vh}
+.qf-derby {background:linear-gradient(125deg,#bbdffb,#fff 48%,#b8dff5)}
+.race-mark {position:absolute;inset-block:0;opacity:.45;font-size:1.8vh;border-left:.2vh dashed;color:#183452;padding:.4vh}
+.qf-runner,.qf-rudolph { transition:left .11s linear }
+.qf-runner:not(.done) .spray { position:absolute;bottom:0;right:80%;width:80%;height:36%;background:radial-gradient(circle,#fff 25%,transparent 33%) 0 0/1.5vh 1vh;animation:powder .4s linear infinite }
+@keyframes powder {to{background-position:-3vh -1vh}}
+.qf-derby.sprint .qf-sleigh {animation:gallop .42s infinite alternate}
+@keyframes gallop {to{transform:translateY(-6%) rotate(-5deg)}}
+.qf-throw .flight {animation:throw .42s ease-out}
+@keyframes throw {from {transform:translate(-285px,65px) scale(.35)} 55%{transform:translate(-130px,-55px) scale(.75)} to{transform:none}}
+.qf-throw .qf-ball circle {animation-delay:.42s}
+.qf-throw .qf-ball .impact {animation:impact .6s .4s both; transform-origin:0 0;transform-box:view-box}
+@keyframes impact {from{opacity:0;transform:scale(.4)} 20%{opacity:1} to{opacity:0;transform:scale(2)}}
+.catch-line {position:absolute;inset-block:0;border-left:.45vh dashed var(--ice);opacity:.65}
+.qf-elf.small {width: min(4.5vw,7.2vh);height:auto;aspect-ratio:1}
+.qf-elf-count {font-size:1.9vh;left:-.65vh}
+.qf-elf.coal {filter:grayscale(.85)}
+@media (prefers-reduced-motion:reduce) {
+ *,*::before,*::after {animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}
+ .lane-pop,.sparkle,.impact,.confetti {display:none}
+}
+.recovery {position:absolute;top:2vh;right:2vw;font-size:2vh;max-width:26vw}
+.results-screen {gap:1vh;padding-block:1vh}
+.results-screen .awards {max-width:96vw;gap:1vh}
+.results-screen .award {max-width:45vw;min-width:0}
+.results-screen .award-who {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0;max-width:28vw}
+.results-screen .rows.result .row {margin-bottom:1vh}
+.results-screen .rows.result.many .row {margin-bottom:.5vh}
+.results-screen:has(.many) .intro-round {font-size:2.5vh}
+.podium-screen .others {background:#071b3fc9;border-radius:1.6vh;padding:.75vh 1vh}
+.game-live.with-field .lanes:not(.count-1):not(.count-2) .lane {padding-block:.45vh}
+.game-live.with-field .lanes.layout-big:not(.count-1):not(.count-2) .lane-text {font-size:4.6vh}
+.game-live.with-field .lane .tuner-hint {font-size:2.75vh}
+.game-live.with-field .lane .lane-head {font-size:3vh}
+.game-live.with-field .lane .lane-head .avatar,.game-live.with-field .lane .lane-points {font-size:3.6vh}
+.game-live.with-field .lane .tuner-bar {height:3.8vh}
+.game-live.with-field .lane .tuner-target {font-size:2.65vh}
+.game-live.with-field .lane-badge {font-size:2.4vh;top:5.5vh}
+.game-live.with-field .lane-pop {display:none}
+.event-tugOfWar .lane-group .lane {padding-block:.55vh}
+.stage-result {opacity:.06}
+.tree-lights {display:inline-flex;align-items:center;vertical-align:middle;margin-right:1.5vh;gap:.5vh;font-size:2.6vh}
+.tree-lights svg {width:6vh;height:6vh;filter:drop-shadow(0 0 .4vh #ffcf54)}
+.lane-badge.hot {background:var(--gold);box-shadow:0 0 1.5vh #f9cd5599}

@@ -149,3 +149,22 @@ export function savePm5Seat(slot: number, label: string) {
     /* storage full or blocked: not important */
   }
 }
+
+const PROGRESS = 'ork-jule-erg:checkpoint-v1';
+type Checkpoint = ReturnType<GameMachine['checkpoint']>;
+export function saveProgress(game: GameMachine) {
+  try {
+    if (game.phase === 'result') localStorage.setItem(PROGRESS, JSON.stringify(game.checkpoint()));
+    if (game.phase === 'podium' && readProgress()?.gameDate === game.gameDate) localStorage.removeItem(PROGRESS);
+  } catch { /* Storage blocked. The current session stays playable. */ }
+}
+
+export function readProgress(): Checkpoint | null {
+  try {
+    const c: Checkpoint = JSON.parse(localStorage.getItem(PROGRESS) ?? 'null');
+    if (!c?.settings || !Array.isArray(c.players) || !c.players.length || !Array.isArray(c.history) ||
+        !c.history.length || !Array.isArray(c.playlist) || !c.playlist[c.roundIndex] ||
+        !c.players.every(p => p.slot >= 1 && p.slot <= MAX_ERGS && Number.isFinite(c.totals[p.slot]))) return null;
+    return c;
+  } catch { return null; }
+}

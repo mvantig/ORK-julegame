@@ -643,7 +643,7 @@ export const en = {
     keys: 'Keys: ↑ ↓ rate, ← → power, E easy, R rowing on/off',
     rowing: 'Rowing',
   },
-  keys: 'SPACE next · P pause · S skip · M music · V voice · 1-8 bot · D debug · F full screen · H keys · ESC lobby',
+  keys: 'SPACE next · P pause · S void/skip · M music · V voice · 1-8 bot · D debug · F full screen · H keys · ESC lobby',
   voice: {
     welcome: 'Welcome to Erg Party!',
     hitTheRateIntro: 'Hit the rate! Get there fast and hold it.',

@@ -68,7 +68,7 @@ export function createReindeerDerby(opts: Partial<RoundOptions> = {}): RoundType
   };
   /** Points so far: distance in full, the place share growing with the time (final at the whistle). */
   const pointsFor = (slot: Slot, place: number, grow: number) =>
-    Math.round(500 * Math.min(1, dist[slot] / course()) + 500 * placeShare(slot, place) * grow);
+    !fast[slot].length ? 0 : Math.round(500 * Math.min(1, dist[slot] / course()) + 500 * placeShare(slot, place) * grow);
   const gaugeFor = (slot: Slot): Gauge => {
     const e = last[slot];
     const base = own.get(slot);
@@ -182,7 +182,7 @@ export function createReindeerDerby(opts: Partial<RoundOptions> = {}): RoundType
         const xs = fast[slot];
         perSlot[slot] = {
           points: withParticipation(pointsFor(slot, pl[slot], 1), xs.length),
-          hit: ctx.slots.length > 1 ? pl[slot] === 1 : placeShare(slot, 1) === 1,
+          hit: xs.length > 0 && (ctx.slots.length > 1 ? pl[slot] === 1 : placeShare(slot, 1) === 1),
           reactionS: null,
           hitShare: xs.length ? xs.filter(Boolean).length / xs.length : 0,
           strokes: xs.length,

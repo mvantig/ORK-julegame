@@ -17,8 +17,20 @@ export function Leaderboard({ game }: { game: GameMachine }) {
   }, []);
   if (!h) return null;
   const last = game.isLastObjective;
+  if (last) return <div className="screen crew-summary">
+    <div className="intro-round">Oslo Roklubb · Crew highlights</div>
+    <h1 className="heading">Together on the fjord</h1>
+    <div className="crew-faces">{game.activeSlots.map(s => <Avatar key={s} id={game.slotInfo(s).avatar} />)}</div>
+    <div className="crew-stats">
+      <span><b>{Object.values(game.strokesTotal).reduce((a,b) => a+b,0)}</b> strokes</span>
+      <span><b>{game.bestSync}</b> in sync</span>
+      {game.settings.teamCup && <span><b>{game.cupsFilled}</b> team cups</span>}
+    </div>
+    <div className="hint">{t.leaderboard.final}</div>
+  </div>;
   const before = h.ranksBefore;
   const after = h.ranksAfter;
+  const positions = [...game.activeSlots].sort((a,b) => (moved ? after : before)[a] - (moved ? after : before)[b]);
   const many = game.activeSlots.length > 4;
   const ROW_VH = rowVh(game.activeSlots.length);
   const prevTotals = game.history.length > 1 ? game.history[game.history.length - 2].totalsAfter : {};
@@ -32,7 +44,7 @@ export function Leaderboard({ game }: { game: GameMachine }) {
           const total = moved ? h.totalsAfter[slot] : prevTotals[slot] ?? 0;
           const streak = game.streaks[slot] ?? 0;
           return (
-            <div key={slot} className="row" style={{ ...colourVar(slot), top: `${(rank - 1) * ROW_VH}vh` }}>
+            <div key={slot} className="row" style={{ ...colourVar(slot), top: `${positions.indexOf(slot) * ROW_VH}vh` }}>
               <span className="rank">{rank}</span>
               {/* Climbed this objective: a green arrow with the number of places. */}
               {moved && (before[slot] ?? rank) > rank && <span className="climb">▲{(before[slot] ?? rank) - rank}</span>}

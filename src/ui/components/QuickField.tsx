@@ -15,13 +15,14 @@ export const isQuickVisual = (v: RoundVisual | undefined): v is Quick =>
 export function QuickField({ visual, avatars }: { visual: Quick; avatars: Record<number, string> }) {
   if (visual.kind === 'derby') return <Derby v={visual} avatars={avatars} />;
   if (visual.kind === 'throw') return <Throw v={visual} />;
-  return <Cookies v={visual} />;
+  return <Cookies v={visual} avatars={avatars} />;
 }
 
 /** A red sleigh with the rower's character sitting in it. */
 function Sleigh({ avatar }: { avatar: string }) {
   return (
     <span className="qf-sleigh">
+      <span className="spray" />
       <span className="qf-rider"><Avatar id={avatar} /></span>
       <svg viewBox="0 0 100 50" className="qf-sleigh-body" aria-hidden>
         <path d="M8 6 Q4 34 16 38 H76 Q88 38 92 22 L80 22 Q78 30 70 30 H30 Q24 30 22 6Z" fill="#e5262f" stroke="#0b1633" strokeWidth={3} strokeLinejoin="round" />
@@ -34,9 +35,10 @@ function Sleigh({ avatar }: { avatar: string }) {
 
 function Derby({ v, avatars }: { v: Extract<Quick, { kind: 'derby' }>; avatars: Record<number, string> }) {
   const rows = v.sleighs.length;
-  const left = (pos: number) => `${5 + pos * 85}%`;
+  const left = (pos: number) => `${8 + pos * 84}%`;
   return (
     <div className={`qfield qf-derby ${v.sprint ? 'sprint' : ''} ${rows > 4 ? 'many' : ''}`} style={{ ['--rows' as string]: rows }}>
+      {[25,50,75].map(p => <span key={p} className="race-mark" style={{left:left(p/100)}}>{p}%</span>)}
       <div className="qf-flag" />
       {/* Rudolph's pace sleigh as a line across every lane: be right of it to beat him. */}
       <div className="qf-rudolph" style={{ left: left(v.rudolph) }}><span><Avatar id="reindeer" /></span></div>
@@ -69,8 +71,10 @@ function Throw({ v }: { v: Extract<Quick, { kind: 'throw' }> }) {
         <text y={(outer * 2) / 3.5 - 8} textAnchor="middle" className="qf-ring-label light">25</text>
         {v.throws.map((b) => (
           <g key={b.id} className="qf-ball" style={{ ...colourVar(b.slot), transform: `translate(${b.x * 100}px, ${-b.y * 100}px)` }}>
+            <g className="flight">
+            {b.ring === 0 && <circle className="impact" r={20} stroke="#ffce51" strokeWidth={4} fill="none" />}
             <circle r={13} fill="var(--c)" stroke="#fff" strokeWidth={3.5} />
-            <text y={5.5} textAnchor="middle" className="qf-ball-num">{b.slot}</text>
+            <text y={5.5} textAnchor="middle" className="qf-ball-num">{b.slot}</text></g>
           </g>
         ))}
       </svg>
@@ -79,15 +83,16 @@ function Throw({ v }: { v: Extract<Quick, { kind: 'throw' }> }) {
   );
 }
 
-function Cookies({ v }: { v: Extract<Quick, { kind: 'cookies' }> }) {
+function Cookies({ v, avatars }: { avatars: Record<number, string>; v: Extract<Quick, { kind: 'cookies' }> }) {
   const n = v.elves.length;
   const bandTop = (h: number) => `${(2 - h) * 33.33 + 16.67}%`;
   // The elves stand side by side on the left (wider apart with more rowers); cookies reach them at `edge`.
-  const spread = n > 1 ? Math.min(28, 3.6 * n) : 0;
-  const edge = 6 + spread;
+  const spread = n > 1 ? (n - 1) * (n > 4 ? 5.65 : 7.5) : 0;
+  const edge = 10 + spread;
   return (
     <div className="qfield qf-cookies">
       {['HIGH', 'MID', 'LOW'].map((l, i) => <div key={l} className={`qf-band b${i}`}><span>{l}</span></div>)}
+      <div className="catch-line" style={{left: edge + "%"}} />
       {v.items.map((it) => (
         <span key={it.id} className={`qf-item ${it.coal ? 'coal' : 'cookie'} ${it.x < 0 ? 'gone' : ''}`} style={{ left: `${edge + it.x * (92 - edge)}%`, top: bandTop(it.h) }}>
           {it.coal ? <Coal /> : <Cookie />}
@@ -99,7 +104,7 @@ function Cookies({ v }: { v: Extract<Quick, { kind: 'cookies' }> }) {
           className={`qf-elf ${e.munch ?? ''} ${n > 4 ? 'small' : ''}`}
           style={{ ...colourVar(e.slot), left: `${5 + (n > 1 ? (i / (n - 1)) * spread : 1)}%`, top: bandTop(e.h), zIndex: 10 + i }}
         >
-          <Avatar id="elf" />
+          <Avatar id={avatars[e.slot] ?? "elf"} />
           <span className="qf-elf-num">{e.slot}</span>
           {/* Each elf carries its cookie count, so it stays visible with 5-8 ergs (small lanes hide badges). */}
           <span className="qf-elf-count">🍪{e.cookies}</span>

@@ -214,6 +214,11 @@ export function playSfx(name: SfxName) {
   loadSamples();
   const t = a.ctx.currentTime + 0.01;
   switch (name) {
+    case 'run3': case 'run5': case 'run10': {
+      const count = name === 'run3' ? 2 : name === 'run5' ? 3 : 4;
+      [659, 784, 988, 1318].slice(0,count).forEach((f,i) => bell(a,t+i*0.075,f,0.09));
+      break;
+    }
     case 'chime':
       if (playSample('chime', 'sfx')) break;
       // "Locked on!": two quick bright notes, clearly different from the countdown beeps.

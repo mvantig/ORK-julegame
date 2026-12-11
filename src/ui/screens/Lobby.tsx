@@ -10,7 +10,7 @@ import { colourVar } from '../theme';
 import { SourceBadge } from '../components/SourceBadge';
 import { CONNECT_ATTEMPTS } from '../../erg/pm5/adapter';
 import { Preflight } from '../components/Preflight';
-import { downloadText, loadLastGame, loadPm5Seats, savePm5Seat } from '../storage';
+import { readProgress, downloadText, loadLastGame, loadPm5Seats, savePm5Seat } from '../storage';
 import { layoutChoiceMatters, layoutProps } from '../layout';
 import { Avatar } from '../components/Avatar';
 
@@ -82,6 +82,7 @@ export function Lobby({ game, ergs, onChange }: Props) {
   };
   const joined = game.activeSlots.length;
   const drag = dragCheck(game);
+  const [resume] = useState(readProgress);
   const lastGame = loadLastGame();
   const count = game.ergCount;
   const tiles = layoutProps(count, game.settings.layout);
@@ -89,6 +90,11 @@ export function Lobby({ game, ergs, onChange }: Props) {
     <div className="screen">
       {preflight && <Preflight game={game} onClose={() => setPreflight(false)} />}
       <h1 className="heading">{t.lobby.heading}</h1>
+      {resume && <button className="btn recovery" disabled={!game.canResume(resume)}
+        title={resume.players.map(s => s.slot + ' · ' + s.names + ' (' + s.mode + ')').join(', ')}
+        onClick={() => { game.resume(resume); onChange(); }}>
+        {game.canResume(resume) ? 'Resume' : 'Rejoin same lanes to resume'} · {resume.history.length} completed
+      </button>}
       <div className={`tiles ${tiles.className}`} style={tiles.style}>
         {game.lobbySlots.map((slot) => {
           const p = game.slotInfo(slot);

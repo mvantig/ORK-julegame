@@ -11,10 +11,11 @@ import { setMusicStyle } from '../audio/music';
 import { playSfx, startJingle, stopJingle } from '../audio/sfx';
 import { loadSamples } from '../audio/samples';
 import { startBeat, stopBeat } from '../audio/beat';
-import { preloadVoice, say, setVoice, setVoicePack, stopVoice } from '../audio/voice';
+import { primeVoice, preloadVoice, say, setVoice, setVoicePack, stopVoice } from '../audio/voice';
 import { t } from '../i18n';
 import { DebugOverlay } from './components/DebugOverlay';
 import { ManualPanel } from './components/ManualPanel';
+import { Fjord } from './components/Fjord';
 import { Snow } from './components/Snow';
 import { Intro, Countdown } from './screens/Intro';
 import { Leaderboard } from './screens/Leaderboard';
@@ -26,7 +27,7 @@ import { Settings } from './screens/Settings';
 import { Sleigh, Warmup } from './screens/Breaks';
 import { Title } from './screens/Title';
 import { setWakeLockActive } from './wakeLock';
-import { load, loadBaselines, loadBests, save, saveBaselines, saveBests, saveLastGame } from './storage';
+import { saveProgress, load, loadBaselines, loadBests, save, saveBaselines, saveBests, saveLastGame } from './storage';
 import { resultsCsv } from '../game/csv';
 
 export function App() {
@@ -102,15 +103,25 @@ export function App() {
       return {
         rate: it.targetRate,
         hush: !!it.pause || (v?.kind === 'freeze' && v.frozen),
-        sparkle: g.inSync,
+        sparkle: g.inSync || g.rowingInSync,
+        finale: g.phase === 'live' && (g.liveRemainingS <= 10 || g.rowingInSync),
       };
     });
     return () => stopBeat();
   }, [beatPhase, musicOn, paused]);
 
+  useEffect(() => {
+    if (game.phase === 'countdown') stopVoice();
+    if (game.phase === 'intro' && game.round && game.settings.voiceOn && !game.settings.training) {
+      const r = game.round;
+      primeVoice(game.isBonusRound ? t.bonus.voice : `${r.name}! ${r.rule}`);
+    }
+  }, [game.phase, game.round]);
+
   // Save the results as soon as the podium starts, in case nobody clicks "Save results".
   const phase = game.phase;
   useEffect(() => {
+    if (phase === 'podium' || phase === 'result') saveProgress(game);
     if (phase === 'podium' && game.history.length) saveLastGame(resultsCsv(game), csvFileName(game));
     // Personal bests change after each objective and at the podium.
     if (phase === 'result' || phase === 'podium') saveBests(game.bests);
@@ -177,6 +188,7 @@ export function App() {
   // ---- Coach keyboard ----
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
+      if (ev.repeat && !ev.key.startsWith('Arrow')) return;
       loadSamples(); // sound is allowed after a key press: get the transition sounds ready
       preloadVoice(); // and the announcer's recorded lines
       const el = ev.target as HTMLElement;
@@ -293,13 +305,19 @@ export function App() {
 
   return (
     <>
-      <Snow />
+      <div className={`stage stage-${phase}`}><Fjord /></div>
+      <Snow count={phase === 'live' ? 20 : 80} />
       <div key={game.phase} style={{ display: 'contents' }}>{screen}</div>
       {game.paused && (
         <div className="pause">
           <div>
             <h1>{t.round.paused}</h1>
             <p>{t.round.pausedHint}</p>
+            {game.phase === 'live' && <div className="coach-actions">
+              {(['replay','void','bank'] as const).map((action, i) => <button key={action} className="btn" onClick={() => {
+                game.decide(action); setMusicLevel(volumes.jingle); redraw();
+              }}>{['Replay event','Void event','Finish & count points'][i]}</button>)}
+            </div>}
           </div>
         </div>
       )}

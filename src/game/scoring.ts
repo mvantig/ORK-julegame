@@ -51,7 +51,7 @@ export function streakBonus(streak: number): number {
 
 /** Everybody who rowed at least one stroke gets a minimum score. */
 export function withParticipation(points: number, strokes: number): number {
-  if (strokes <= 0) return Math.max(0, points);
+  if (strokes <= 0) return 0;
   return Math.max(PARTICIPATION_MIN, points);
 }
 
@@ -77,6 +77,7 @@ export function scoreRateStretch(
   tolerance: number,
   zeroAtS = 15,
   scale = 1,
+  endMs?: number,
 ): RateStretchScore {
   const firstHit = strokes.findIndex((s) => s.t >= goMs && isOnTarget(s.rate, target, tolerance));
   if (firstHit < 0) {
@@ -84,7 +85,19 @@ export function scoreRateStretch(
   }
   const reactionS = Math.max(0, (strokes[firstHit].t - goMs) / 1000);
   const after = strokes.slice(firstHit + 1);
-  const holdShare = after.length ? after.filter((s) => isOnTarget(s.rate, target, tolerance)).length / after.length : 0;
+  // Credit at most one normal stroke cycle (plus a small allowance) per interval.
+  // Missing time, including the tail after a stop, cannot earn accuracy points.
+  const accuracy = after.length ? after.filter((s) => isOnTarget(s.rate, target, tolerance)).length / after.length : 0;
+  const first = strokes[firstHit].t;
+  const grace = Math.max(3500, 75000 / target);
+  let covered = 0;
+  if (endMs !== undefined && after.length) {
+    for (let i = firstHit; i < strokes.length; i++) {
+      const next = Math.min(endMs, strokes[i + 1]?.t ?? endMs);
+      covered += Math.max(0, Math.min(grace, next - strokes[i].t));
+    }
+  }
+  const holdShare = accuracy * (endMs === undefined ? 1 : Math.min(1, covered / Math.max(1, endMs - first)));
   const points = Math.round((reactionPoints(reactionS, zeroAtS) + holdPoints(holdShare)) * scale);
   return { reactionS, firstHitT: strokes[firstHit].t, holdShare, strokes: strokes.length, points, hit: holdShare >= 0.5 };
 }
@@ -123,8 +136,11 @@ export function freezePlacePoints(reactions: Record<number, number | null>, scal
     .sort((a, b) => (a[1] as number) - (b[1] as number) || Number(a[0]) - Number(b[0]));
   const out: Record<number, { place: number | null; points: number }> = {};
   for (const k of Object.keys(reactions)) out[Number(k)] = { place: null, points: 0 };
-  froze.forEach(([slot], i) => {
-    out[Number(slot)] = { place: i + 1, points: Math.round((FREEZE_PLACE_POINTS[i] ?? 0) * scale) };
+  froze.forEach(([slot]) => {
+    const count = Object.keys(reactions).length;
+    const place = froze.findIndex(([, time]) => time === reactions[Number(slot)]) + 1;
+    const value = count <= 4 ? FREEZE_PLACE_POINTS[place - 1] : 1000 - 800 * (place - 1) / (count - 1);
+    out[Number(slot)] = { place, points: Math.round(value * scale) };
   });
   return out;
 }
@@ -137,7 +153,7 @@ export const SNIPER_STREAK_POINTS = 50;
 export const SNIPER_STREAK_MAX = 200;
 
 /** Share of strokes on target (up to 800) + 50 for every 5 in a row ("sniper streak", up to 200). */
-export function sniperPoints(onTarget: boolean[]): { points: number; share: number; streaks: number } {
+export function sniperPoints(onTarget: boolean[], seconds = 0): { points: number; share: number; streaks: number } {
   if (!onTarget.length) return { points: 0, share: 0, streaks: 0 };
   let run = 0;
   let streaks = 0;
@@ -148,7 +164,9 @@ export function sniperPoints(onTarget: boolean[]): { points: number; share: numb
       run = 0;
     }
   }
-  const share = onTarget.filter(Boolean).length / onTarget.length;
+  // A stroke covers at most four seconds. Missing strokes reduce the
+  // accuracy denominator instead of turning a single hit into an 800-point run.
+  const share = onTarget.filter(Boolean).length / Math.max(onTarget.length, seconds / 4);
   const bonus = Math.min(SNIPER_STREAK_MAX, streaks * SNIPER_STREAK_POINTS);
   return { points: Math.round(SNIPER_SHARE_POINTS * share) + bonus, share, streaks };
 }

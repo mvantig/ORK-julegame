@@ -38,9 +38,12 @@ export function Result({ game }: { game: GameMachine }) {
     return () => { clearTimeout(id); clearTimeout(done); };
   }, []);
   if (!h) return null;
-  const order = [...game.activeSlots].sort((a, b) => (h.result.perSlot[b]?.points ?? 0) - (h.result.perSlot[a]?.points ?? 0));
+  if (h.voided) return <div className="screen"><h1 className="heading">Event voided</h1><p>Scores and streaks unchanged</p></div>;
+  const gain = (s: Slot) => h.result.perSlot[s].points + (h.streakBonus[s] ?? 0);
+  const scale = Math.max(1, ...game.activeSlots.map(gain));
+  const order = [...game.activeSlots].sort((a, b) => gain(b) - gain(a));
   return (
-    <div className="screen">
+    <div className="screen results-screen">
       <div className="intro-round">{t.round.roundOf(h.index + 1, game.roundCount)}</div>
       <h1 className="heading">{t.result.heading}</h1>
       {h.double && <div className="bonus-badge small">{t.bonus.result}</div>}
@@ -88,7 +91,8 @@ export function Result({ game }: { game: GameMachine }) {
                 {order.length === 1 && h.bests?.[slot]?.prev !== undefined && !h.bests[slot].isNew && <><br />{t.result.best(h.bests[slot].prev!)}</>}
               </span>
               {h.bests?.[slot]?.isNew && <span className="best-tag">{t.result.newBest}</span>}
-              <div className="bar"><div style={{ width: grow ? `${Math.min(100, ((r.points + bonus) / 1300) * 100)}%` : 0 }} /></div>
+              <div className="bar"><div style={{ width: grow ? `${Math.min(100, ((r.points + bonus) / scale) * 100)}%` : 0 }} /></div>
+              {(bonus > 0 || h.double) && <span className="breakdown">{r.points / (h.double ? 2 : 1)}{h.double && ' ×2'}{bonus > 0 && ' + ' + bonus + ' streak'}</span>}
               <Gain value={r.points + bonus} start={grow} />
             </div>
           );

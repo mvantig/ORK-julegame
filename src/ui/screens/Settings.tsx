@@ -171,6 +171,13 @@ export function Settings({ game, onChange }: Props) {
         </div>
         {more && (
         <div className="settings">
+          <div className="label">Presentation</div>
+          <div className="opts">
+            <button className={`btn ${!s.training ? 'active' : ''}`} onClick={() => set({training:false})}>Party</button>
+            <button className={`btn ${s.training ? 'active' : ''}`} onClick={() => set({training:true})}>Training · 3s cards</button>
+            <button className="btn" onClick={() => {set({order:'mine',myName:'',warmup:true,training:false,finalDouble:true,
+              myItems:['hitTheRate','freeze','pairLadder','snowballThrow','tugOfWar','sleigh','blindRate','reindeerDerby','microMayhem']});setMore(false);}}>Load ORK night</button>
+          </div>
           <div className="label">{t.settings.order}</div>
           <div className="opts">
             {['random', ...Object.keys(READY_SESSIONS)].map((v) => <Opt key={v} k="order" v={v} label={t.settings.orders[v]} />)}

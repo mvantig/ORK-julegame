@@ -22,6 +22,7 @@ export function lockedSplit(setPaces: number[], baselineSplit: number): number {
 export function createHoldTheLine(opts: Partial<RoundOptions> = {}): RoundType {
   const cfg = config.rounds.holdTheLine;
   let ctx: RoundContext;
+  const scoringSeconds = () => ctx.durationS - cfg.setS * ctx.timeScale;
   let nowMs = 0;
   let lockedVoice = false;
   const setPaces: Record<number, number[]> = {};
@@ -96,7 +97,9 @@ export function createHoldTheLine(opts: Partial<RoundOptions> = {}): RoundType {
       const pace = isFresh(e, nowMs) ? e.paceS500 : undefined;
       const setting = nowMs < lockMs();
       const gauge = setting ? undefined : gaugeFor(slot, pace);
-      const sc = sniperPoints(on[slot] ?? []);
+      const elapsed = Math.min(ctx.durationS, (nowMs - ctx.startMs) / 1000);
+      const active = Math.max(0, elapsed - (ctx.durationS - scoringSeconds()));
+      const sc = sniperPoints(on[slot] ?? [], active);
       const holdMs = ctx.startMs + ctx.durationS * 1000 - lockMs();
       const progress = setting ? 0 : Math.min(1, (nowMs - lockMs()) / Math.max(1, holdMs));
       const run = runAtEnd(on[slot] ?? []);
@@ -114,7 +117,7 @@ export function createHoldTheLine(opts: Partial<RoundOptions> = {}): RoundType {
       lockAll();
       const perSlot: RoundResult['perSlot'] = {};
       for (const slot of ctx.slots) {
-        const sc = sniperPoints(on[slot]);
+        const sc = sniperPoints(on[slot], scoringSeconds());
         perSlot[slot] = {
           points: withParticipation(sc.points, on[slot].length + setPaces[slot].length),
           hit: sc.share >= 0.5,

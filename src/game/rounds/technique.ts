@@ -13,7 +13,7 @@ import { numberWords } from '../words';
 import { sniperPoints, withParticipation } from '../scoring';
 import type { Gauge, LaneView, RoundContext, RoundOptions, RoundResult, RoundType } from '../types';
 import { tunerHint } from '../gauge';
-import { difficultyOf, isFresh, lengthS, progressOf, rateOf, runAtEnd, strokeDistance, techniqueBand } from './common';
+import { difficultyOf, isFresh, lengthS, rateOf, runAtEnd, strokeDistance, techniqueBand } from './common';
 
 interface TechniqueSpec {
   id: string;
@@ -39,6 +39,7 @@ interface TechniqueSpec {
 
 function createTechniqueRound(spec: TechniqueSpec): RoundType {
   let ctx: RoundContext;
+  const scoringSeconds = () => ctx.durationS - spec.settleS * ctx.timeScale;
   let nowMs = 0;
   const on: Record<number, boolean[]> = {};
   const last: Record<number, StrokeEvent | undefined> = {};
@@ -94,7 +95,9 @@ function createTechniqueRound(spec: TechniqueSpec): RoundType {
       const gauge: Gauge = rate !== undefined && (rate < lo || rate > hi)
         ? { kind: 'rate', value: rate, target: spec.rate, tolerance: (hi - lo) / 2, closeBand: 1.5, span: 6, label: `${lo}-${hi}` }
         : spec.gauge(value, spec.target(ctx));
-      const sc = sniperPoints(on[slot] ?? []);
+      const elapsed = Math.min(ctx.durationS, (nowMs - ctx.startMs) / 1000);
+      const active = Math.max(0, elapsed - (ctx.durationS - scoringSeconds()));
+      const sc = sniperPoints(on[slot] ?? [], active);
       const run = runAtEnd(on[slot] ?? []);
       const big = spec.big(value);
       return {
@@ -102,7 +105,7 @@ function createTechniqueRound(spec: TechniqueSpec): RoundType {
         status: value === undefined ? 'idle' : tunerHint(gauge).cls,
         big: { kind: 'text', text: big.text, sub: big.sub },
         badge: run >= 3 ? t.round.inARow(run) : undefined,
-        points: Math.round(sc.points * progressOf(ctx, nowMs)),
+        points: Math.round(sc.points * active / scoringSeconds()),
         gauge,
       };
     },
@@ -110,7 +113,7 @@ function createTechniqueRound(spec: TechniqueSpec): RoundType {
     result(): RoundResult {
       const perSlot: RoundResult['perSlot'] = {};
       for (const slot of ctx.slots) {
-        const sc = sniperPoints(on[slot]);
+        const sc = sniperPoints(on[slot], scoringSeconds());
         perSlot[slot] = {
           points: withParticipation(sc.points, on[slot].length),
           hit: sc.share >= 0.5,

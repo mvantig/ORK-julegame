@@ -148,7 +148,7 @@ export function createTugOfWar(opts: Partial<RoundOptions> = {}): RoundType {
         const won = w === -1 ? null : w === sideOf(slot);
         perSlot[slot] = {
           points: withParticipation(pointsFor(slot, true), xs.length),
-          hit: won === true,
+          hit: xs.length > 0 && won === true,
           reactionS: null,
           hitShare: share,
           strokes: xs.length,
