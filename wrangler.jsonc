@@ -1,4 +1,5 @@
-// Cloudflare Workers settings for the hosted game (static files only, no server code).
+// Cloudflare Workers settings for the hosted game: the game's files, plus a small password gate (worker/index.js)
+// that is off until a secret named SITE_PASSWORD is added in the Cloudflare dashboard (see docs/HOSTING.md).
 // Cloudflare's deploy step runs `npx wrangler deploy`, which reads this file.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -6,8 +7,14 @@
   "compatibility_date": "2026-12-08",
   // Keep the free erg-party.<account>.workers.dev address switched on with every deploy.
   "workers_dev": true,
+  "main": "./worker/index.js",
+  // Keep settings typed in the dashboard when a new version deploys.
+  "keep_vars": true,
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    // Every request goes through the password gate first, also for files that exist.
+    "run_worker_first": true,
     "not_found_handling": "single-page-application"
   }
 }

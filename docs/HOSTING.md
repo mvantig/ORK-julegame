@@ -43,3 +43,22 @@ next load; the new files are saved in the background and the previous version is
 `public/_headers` makes browsers check `sw.js` on every load. The Pre-flight check in the lobby shows
 "Works without internet" once the save is done. Edge and Chrome can also install the game as an app
 (`manifest.webmanifest`, icons in `public/`).
+
+## Password
+
+`worker/index.js` is a small password gate in front of the game. It does nothing until the Worker has a
+secret named `SITE_PASSWORD`. With it set, visitors get one page asking for the password; the right one sets
+a cookie for a year, so each laptop types it once. Changing the password logs every laptop out.
+
+To turn it on, change it, or turn it off (Cloudflare dashboard):
+
+1. Workers & Pages, open `erg-party`, then Settings, then Variables and Secrets.
+2. Add: Type **Secret**, Variable name `SITE_PASSWORD`, Value = the password. Deploy.
+   (Not "Build variables" under Build: those are only for the build step.)
+3. To change it: edit the value. To turn the gate off: delete the secret.
+
+The app manifest and icons stay public, because browsers fetch them without cookies.
+Offline mode still works: a laptop that opened the game with the password keeps it and plays with no internet.
+With internet but no valid cookie, the offline helper shows the password page instead of the saved game.
+Bluetooth to the PM5s is unchanged. For a local test, put `SITE_PASSWORD="test"` in `.dev.vars` (ignored by git)
+and run `npm run build` then `npx wrangler dev`.
