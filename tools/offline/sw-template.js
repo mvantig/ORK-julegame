@@ -48,6 +48,8 @@ async function openPage(request) {
     const timeout = new Promise((resolve) => setTimeout(resolve, NETWORK_WAIT_MS, null));
     const res = await Promise.race([net, timeout]);
     if (res && res.ok) return res;
+    // 401 = the site asks for its password (worker/index.js): show that page, not the saved game.
+    if (res && res.status === 401) return res;
     const copy = await saved();
     if (copy) return copy;
     return res || (await net);
