@@ -138,7 +138,8 @@ describe('ErgLab recorder', () => {
     const game = new GameMachine({ rng: lab.rng });
     const ergs = new ErgManager(game);
     lab.attach(game, ergs);
-    const packet = '00010203040506070809101112131415';
+    // As the adapter sends it: bytes separated by spaces (dataViewToHex). Byte 6 (0x96 = 150) is the heart rate.
+    const packet = '00 01 02 03 04 05 96 07 08 09 10 11 12 13 14 15';
     ergs.onRaw!(1, { c: '0032', hex: packet, t: 1 });
     game.sample({ slot: 1, t: 1, elapsedS: 1, distanceM: 1, strokeRate: 20, heartRate: 150 });
     game.updateSettings({ erglabHeartRate: true });
@@ -148,7 +149,7 @@ describe('ErgLab recorder', () => {
     await lab.flush();
     const [s] = await sessionsOf(store);
     const raws = s.entries.filter((e) => e[1] === 'raw').map((e) => (e[2] as { h: string }).h);
-    expect(raws).toEqual(['000102030405ff070809101112131415', packet]);
+    expect(raws).toEqual(['000102030405ff070809101112131415', '00010203040596070809101112131415']);
     const samples = s.entries.filter((e) => e[1] === 'sample').map((e) => (e[2] as { heartRate?: number }).heartRate);
     expect(samples).toEqual([undefined, 151]);
   });
@@ -188,6 +189,23 @@ describe('ErgLab recorder', () => {
       `${(zipped.length / 1e6).toFixed(2)} MB compressed; with real PM5 packets about ${((text.length + rawBytes) / 1e6).toFixed(0)} MB as text`);
     expect(minutes).toBeGreaterThanOrEqual(30);
     expect(zipped.length).toBeLessThan(5e6);
+  });
+});
+
+describe('ErgLab delete during upload', () => {
+  it('a session deleted while its upload is on the way does not come back', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let calls = 0;
+    const uploader: Uploader = async () => { calls++; await gate; return 'failed'; };
+    const { lab, store } = clubNight({ names: ['Kari'], uploader });
+    while (calls === 0) await new Promise((r) => setTimeout(r, 1));
+    const deleting = lab.deleteAll();
+    release();
+    await deleting;
+    await lab.uploadPending();
+    const left = await store.list();
+    expect(left.every((m) => m.status === 'recording')).toBe(true); // only the fresh lobby session
   });
 });
 

@@ -225,9 +225,11 @@ export class ErgLab {
 
   private raw(slot: Slot, c: string, hex: string) {
     if (!this.meta) return;
+    // Stored as plain hex without spaces (the adapter sends "0a 1b ..."); hexToDataView reads both.
+    let h = hex.replace(/[^0-9a-f]/gi, '').toLowerCase();
     // Heart rate sits in byte 6 of packet 0x0032: blank it unless the host switched heart rate on.
-    if (c === '0032' && !this.settings?.erglabHeartRate && hex.length >= 14) hex = hex.slice(0, 12) + 'ff' + hex.slice(14);
-    this.push('raw', { s: slot, c, h: hex });
+    if (c === '0032' && !this.settings?.erglabHeartRate && h.length >= 14) h = h.slice(0, 12) + 'ff' + h.slice(14);
+    this.push('raw', { s: slot, c, h });
   }
 
   private cleanSample(s: Record<string, unknown>) {
@@ -476,6 +478,8 @@ export class ErgLab {
   }
 
   private uploading: Promise<void> | null = null;
+  /** Goes up on "Delete all": uploads that were on their way then must not bring sessions back. */
+  private epoch = 0;
   /** Send every finished session that has not gone yet. Safe to call often: one run at a time. */
   async uploadPending(): Promise<void> {
     while (this.uploading) await this.uploading;
@@ -494,10 +498,17 @@ export class ErgLab {
       const metas = (await this.store.list()).filter((m) => m.status === 'done' && !m.uploaded && m.uploadTries < 20);
       for (const m of metas.sort((a, b) => a.startedAt.localeCompare(b.startedAt))) {
         const bytes = await gzip(sessionText(m.header, await this.store.chunks(m.id)));
+        const epoch = this.epoch;
         const r = await this.uploader(m, bytes).catch(() => 'failed' as const);
         this.summary.upload = r;
-        if (r === 'ok') await this.store.putMeta({ ...m, uploaded: true });
-        else if (r === 'failed') await this.store.putMeta({ ...m, uploadTries: m.uploadTries + 1 });
+        // Write the result only if the session was not deleted while the upload was on its way.
+        if (r === 'ok' || r === 'failed') {
+          await this.enqueue(async () => {
+            if (epoch !== this.epoch || !(await this.store.list()).some((x) => x.id === m.id)) return;
+            await this.store.putMeta(r === 'ok' ? { ...m, uploaded: true } : { ...m, uploadTries: m.uploadTries + 1 });
+          });
+        }
+        if (epoch !== this.epoch) break;
         if (r !== 'ok') break; // no server here, uploads off, or offline: try again later
       }
     } catch (e) {
@@ -541,6 +552,7 @@ export class ErgLab {
     const recording = !!this.meta;
     this.meta = null;
     this.buffer = [];
+    this.epoch++;
     await this.enqueue(async () => {
       for (const m of await this.store.list()) await this.store.remove(m.id);
     });
