@@ -15,7 +15,7 @@ function downloadCsv(game: GameMachine) {
   downloadText(resultsCsv(game), csvFileName(game));
 }
 
-export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => void }) {
+export function Podium({ game, onAgain, onErgLab }: { game: GameMachine; onAgain: () => void; onErgLab?: () => void }) {
   const order = game.ranksEntries();
   // Equal totals share a place (and are revealed together).
   const shared = sharedPlaces(game.totals, order);
@@ -77,6 +77,7 @@ export function Podium({ game, onAgain }: { game: GameMachine; onAgain: () => vo
             <button className="btn big gold" onClick={() => void championCard(game).then((b) => downloadBlob(b, championFileName(game)))}>📸 {t.champion.save}</button>
           )}
           <button className="btn big" onClick={() => downloadCsv(game)}>💾 {t.podium.save}</button>
+          {onErgLab && <button className="btn big" onClick={onErgLab}>🔬 {t.erglab.save}</button>}
           <button className="btn big red" onClick={onAgain}>{t.podium.again}</button>
         </div>
       )}

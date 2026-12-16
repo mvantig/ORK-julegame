@@ -8,10 +8,14 @@ import { SessionBuilder } from './SessionBuilder';
 import { t } from '../../i18n';
 import { listVoices } from '../../audio/voice';
 import { playSfx } from '../../audio/sfx';
+import type { ErgLab } from '../../erglab/recorder';
+import { downloadBlob } from '../storage';
 
 interface Props {
   game: GameMachine;
   onChange: () => void;
+  /** ErgLab, for its switches and buttons under More options. */
+  lab?: ErgLab;
 }
 
 /** The big "What kind of night?" cards. My session lives under More options. */
@@ -23,7 +27,7 @@ const nameOf = (id: string) => {
   return <><ObjectiveIcon id={id} fallback={e.icon ?? e.make({}).icon} className="inline" /> {e.name ?? e.make({}).name}</>;
 };
 
-export function Settings({ game, onChange }: Props) {
+export function Settings({ game, onChange, lab }: Props) {
   const s = game.settings;
   // Three big questions first; everything else sits behind "More options".
   const [more, setMore] = useState(false);
@@ -31,6 +35,8 @@ export function Settings({ game, onChange }: Props) {
   const [building, setBuilding] = useState(false);
   // A saved session waiting for its second "Delete" tap.
   const [delAsk, setDelAsk] = useState('');
+  // "Delete all ErgLab data" waits for a second tap.
+  const [labDelAsk, setLabDelAsk] = useState(false);
   const set = (patch: Partial<S>) => {
     game.updateSettings(patch);
     onChange();
@@ -281,6 +287,35 @@ export function Settings({ game, onChange }: Props) {
             <input type="range" min={0} max={500} step={25} value={s.latencyMs} onChange={(e) => set({ latencyMs: Number(e.target.value) })} />
             <span>{s.latencyMs} ms</span>
           </div>
+
+          {lab && (
+            <>
+              <div className="label">{t.erglab.setting}</div>
+              <div className="opts">
+                <Opt k="erglab" v={true} label={t.settings.on} />
+                <Opt k="erglab" v={false} label={t.settings.off} />
+                <span className="note">{t.erglab.hint}</span>
+              </div>
+              <div className="label">{t.erglab.heartRate}</div>
+              <div className="opts">
+                <Opt k="erglabHeartRate" v={false} label={t.settings.off} />
+                <Opt k="erglabHeartRate" v={true} label={t.settings.on} />
+              </div>
+              <div className="label" />
+              <div className="opts">
+                <button className="btn" onClick={() => void lab.file().then((f) => f && downloadBlob(new Blob([f.bytes as BlobPart], { type: 'application/gzip' }), f.name))}>🔬 {t.erglab.save}</button>
+                <button className={`btn ${labDelAsk ? 'active' : ''}`} onClick={() => {
+                  if (!labDelAsk) { setLabDelAsk(true); return; }
+                  setLabDelAsk(false);
+                  void lab.deleteAll().then(onChange);
+                }}>🗑 {labDelAsk ? t.erglab.deleteAsk : t.erglab.deleteAll}</button>
+                <span className="note">
+                  {lab.summary.sessions ? t.erglab.summary(lab.summary.sessions, lab.summary.waiting) : t.erglab.nothing}
+                  {lab.summary.upload && ` · ${t.erglab.uploadState[lab.summary.upload]}`}
+                </span>
+              </div>
+            </>
+          )}
         </div>
         )}
         </div>
@@ -290,7 +325,7 @@ export function Settings({ game, onChange }: Props) {
           <div className="plan-head">
             <b>{t.settings.plan}</b>
             <span>{t.settings.planCount(objectives)} · {t.settings.planTime(Math.floor(secs / 60), Math.round(secs % 60))}</span>
-            {s.order === 'random' && <button className="btn" onClick={() => { game.preparedPlan = null; onChange(); }}>🎲</button>}
+            {s.order === 'random' && <button className="btn" onClick={() => { game.reshufflePlan(); onChange(); }}>🎲</button>}
           </div>
           <ol className="plan-list">
             {s.warmup && <li className="plan-break">🔥 {t.warmup.heading}</li>}

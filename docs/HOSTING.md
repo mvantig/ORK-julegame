@@ -62,3 +62,9 @@ Offline mode still works: a laptop that opened the game with the password keeps 
 With internet but no valid cookie, the offline helper shows the password page instead of the saved game.
 Bluetooth to the PM5s is unchanged. For a local test, put `SITE_PASSWORD="test"` in `.dev.vars` (ignored by git)
 and run `npm run build` then `npx wrangler dev`.
+
+## ErgLab uploads
+
+The Worker also takes ErgLab recordings at `POST /__erglab/upload` and stores them in the R2 bucket
+`erg-party-erglab` (binding `ERGLAB` in `wrangler.jsonc`). Create that bucket in the dashboard before deploying,
+and keep `SITE_PASSWORD` set: uploads are refused without it. Setup steps and the file format: `docs/ERGLAB.md`.
