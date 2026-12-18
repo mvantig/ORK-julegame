@@ -76,6 +76,19 @@ describe('any number of ergs', () => {
     }
   });
 
+  it('Tug of War three times on 4 ergs: everyone partners each of the other three once', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const items = planFixed(['tugOfWar', 'tugOfWar', 'tugOfWar'], { players: slots(4), minutes: 5, rng: seededRng(seed) });
+      const partners = new Set<string>();
+      for (const it of items) {
+        const g = (it as { groups?: Slot[][] }).groups!;
+        expect(g).toHaveLength(2);
+        for (const side of g) partners.add([...side].sort().join('+'));
+      }
+      expect(partners.size).toBe(6); // 12, 34, 13, 24, 14, 23
+    }
+  });
+
   it('team objectives include all 8; 1 player gets only solo objectives', () => {
     const eight = planFixed(READY_SESSIONS.crewNight, { players: slots(8), minutes: 10, rng: seededRng(1) });
     const crew = eight.find((i) => i.kind === 'objective' && i.id === 'ghostCrew') as { groups?: Slot[][] };

@@ -66,5 +66,5 @@ and run `npm run build` then `npx wrangler dev`.
 ## ErgLab uploads
 
 The Worker also takes ErgLab recordings at `POST /__erglab/upload` and stores them in the R2 bucket
-`erg-party-erglab` (binding `ERGLAB` in `wrangler.jsonc`). Create that bucket in the dashboard before deploying,
-and keep `SITE_PASSWORD` set: uploads are refused without it. Setup steps and the file format: `docs/ERGLAB.md`.
+`erg-party-erglab` (binding `ERGLAB` in `wrangler.jsonc`, switched off with `//` until the bucket exists).
+Create that bucket in the dashboard first, then remove the `//`, and keep `SITE_PASSWORD` set: uploads are refused without it. Setup steps and the file format: `docs/ERGLAB.md`.
