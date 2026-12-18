@@ -107,8 +107,8 @@ export function makePairs(slots: Slot[], rng: () => number, avoid?: Slot[][]): S
 }
 
 /**
- * Who plays with whom. Team objectives: everybody together. Pairs: with 4 players a different
- * pairing each time (12|34, 13|24, 14|23); with 5 to 8, shuffled pairs (plus one 3 if odd).
+ * Who plays with whom. Team objectives: everybody together. Pairs and two-sided objectives: with 4
+ * players a different pairing each time (12|34, 13|24, 14|23); with 5 to 8, shuffled pairs (plus one 3 if odd).
  */
 export function assignGroups(items: PlanItem[], slots: Slot[], rng: () => number): PlanItem[] {
   let pairing = Math.floor(rng() * 3);
@@ -117,7 +117,9 @@ export function assignGroups(items: PlanItem[], slots: Slot[], rng: () => number
     if (it.kind !== 'objective') return it;
     const mode = objective(it.id)?.mode;
     if (mode === 'team') return { ...it, groups: [[...slots]] };
-    if (mode === 'pairs' && slots.length === 4) {
+    // With 4 players, pairs AND two-sided objectives (Tug of War) rotate partners: three in a row
+    // means everyone has rowed once with each of the other three.
+    if ((mode === 'pairs' || objective(it.id)?.sides) && slots.length === 4) {
       const [a, b, c, d] = slots;
       const options: Slot[][][] = [[[a, b], [c, d]], [[a, c], [b, d]], [[a, d], [b, c]]];
       const groups = options[pairing % 3];

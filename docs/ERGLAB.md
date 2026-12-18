@@ -78,7 +78,8 @@ opened online.
 1. **R2 Object Storage**, then **Create bucket**. Name: `erg-party-erglab`. Location: Automatic. Create.
    (Cloudflare may ask you to switch R2 on and add a payment card first. The free tier covers 10 GB.)
 2. Make sure the `erg-party` Worker has its `SITE_PASSWORD` secret (see HOSTING.md, Password).
-3. Then merge the ErgLab pull request. `wrangler.jsonc` binds the bucket as `ERGLAB`; a deploy before step 1
-   fails and leaves the old version running.
+3. Then switch uploads on in `wrangler.jsonc`: remove the `//` in front of the `r2_buckets` line (binding
+   `ERGLAB`). It ships switched off, because a deploy that names a missing bucket fails and leaves the old
+   version running. Until then the game records on the laptop and uploads answer "off".
 
 To get the files: R2, open `erg-party-erglab`, open `sessions/`, pick a day, download.
