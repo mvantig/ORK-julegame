@@ -7,10 +7,17 @@
 // Offline play still works: the offline helper (sw.js) keeps the game on the laptop after the first visit
 // with the password, and sends a "please log in" page straight through instead of the saved game.
 // Plain JS, no packages, so Cloudflare's build needs nothing extra.
+//
+// ErgLab uploads (docs/ERGLAB.md): the game sends each finished session to POST /__erglab/upload, which
+// stores it in the R2 bucket bound as ERGLAB. Only laptops that know the site password can upload, so
+// uploads stay off until SITE_PASSWORD is set; without the bucket they answer 503 and the game keeps the
+// files in the browser for later.
 
 const COOKIE = 'erg_party_pass';
 const LOGIN_PATH = '/__login';
 const YEAR_SECONDS = 365 * 24 * 60 * 60;
+const ERGLAB_PATH = '/__erglab/upload';
+const ERGLAB_MAX_BYTES = 50 * 1024 * 1024;
 // Needed before the password: browsers fetch the app manifest and its icons without cookies.
 const PUBLIC = new Set(['/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/favicon.ico']);
 
@@ -81,13 +88,43 @@ function loginPage(next, wrong) {
   });
 }
 
+function json(status, body) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+}
+
+/** One ErgLab session file into the R2 bucket, as sessions/<day>/<id>.erglab (gzip text). */
+async function erglabUpload(request, env, url, password) {
+  if (request.method !== 'POST') return json(405, { error: 'POST only' });
+  if (!password) return json(403, { error: 'ErgLab uploads need the site password (SITE_PASSWORD) to be set' });
+  if (!same(readCookie(request, COOKIE), await token(password))) return json(401, { error: 'Not logged in' });
+  if (!env.ERGLAB) return json(503, { error: 'ErgLab storage (R2 bucket binding ERGLAB) is not set up' });
+  const id = url.searchParams.get('id') || '';
+  const day = url.searchParams.get('day') || '';
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return json(400, { error: 'Bad id or day' });
+  if (Number(request.headers.get('Content-Length') || 0) > ERGLAB_MAX_BYTES) return json(413, { error: 'Too big' });
+  const body = new Uint8Array(await request.arrayBuffer());
+  if (body.length > ERGLAB_MAX_BYTES) return json(413, { error: 'Too big' });
+  if (body.length < 2 || body[0] !== 0x1f || body[1] !== 0x8b) return json(400, { error: 'Not a compressed ErgLab file' });
+  const meta = (name) => (request.headers.get(name) || '').slice(0, 64);
+  const key = `sessions/${day}/${id}.erglab`;
+  await env.ERGLAB.put(key, body, {
+    httpMetadata: { contentType: 'application/gzip' },
+    customMetadata: {
+      ergs: meta('X-ErgLab-Ergs'), pm5s: meta('X-ErgLab-Pm5s'), app: meta('X-ErgLab-App'), podium: meta('X-ErgLab-Podium'),
+      uploadedAt: new Date().toISOString(),
+    },
+  });
+  return json(201, { ok: true, key });
+}
+
 export default {
   async fetch(request, env) {
     const password = env.SITE_PASSWORD;
+    const url = new URL(request.url);
+    if (url.pathname === ERGLAB_PATH) return erglabUpload(request, env, url, password);
     // No password set in Cloudflare: the game is open, exactly as before.
     if (!password) return env.ASSETS.fetch(request);
 
-    const url = new URL(request.url);
     const expected = await token(password);
 
     if (url.pathname === LOGIN_PATH && request.method === 'POST') {

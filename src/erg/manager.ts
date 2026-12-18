@@ -24,6 +24,8 @@ export class ErgManager {
   sampleRate: SampleRateKey = '500ms';
   /** Showing the PM5's own rate: strokes wait for the status packet that carries it. */
   pm5Rate = true;
+  /** ErgLab listens here: every raw packet from every real PM5. */
+  onRaw: ((slot: Slot, p: { c: string; hex: string; t: number }) => void) | null = null;
   private lastSecond = 0;
 
   constructor(private game: GameMachine, private rng: () => number = Math.random) {}
@@ -49,6 +51,7 @@ export class ErgManager {
         pm.takenBy = (id) => SLOTS.find((o) => o !== slot && this.pm5(o)?.deviceId === id && this.pm5(o)?.status !== 'disconnected') ?? null;
         pm.rawListeners.push((p) => {
           if (this.recordingSlot === slot) this.recorder.add(p);
+          this.onRaw?.(slot, p);
         });
         this.attach(slot, pm);
       }

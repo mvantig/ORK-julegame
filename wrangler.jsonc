@@ -10,6 +10,9 @@
   "main": "./worker/index.js",
   // Keep settings typed in the dashboard when a new version deploys.
   "keep_vars": true,
+  // ErgLab: finished game recordings are uploaded into this R2 bucket (docs/ERGLAB.md).
+  // Create the bucket "erg-party-erglab" in the Cloudflare dashboard (R2) BEFORE deploying this file.
+  "r2_buckets": [{ "binding": "ERGLAB", "bucket_name": "erg-party-erglab" }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

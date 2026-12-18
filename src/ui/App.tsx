@@ -28,13 +28,28 @@ import { Title } from './screens/Title';
 import { setWakeLockActive } from './wakeLock';
 import { load, loadBaselines, loadBests, save, saveBaselines, saveBests, saveLastGame } from './storage';
 import { resultsCsv } from '../game/csv';
+import { ErgLab } from '../erglab/recorder';
+import { uploadSession } from '../erglab/upload';
+import { RecDot } from './components/RecDot';
+import { downloadBlob } from './storage';
 
 export function App() {
   const flags = useMemo(() => parseUrlFlags(window.location.search), []);
   const gameRef = useRef<GameMachine>(null as unknown as GameMachine);
   const ergsRef = useRef<ErgManager>(null as unknown as ErgManager);
+  const labRef = useRef<ErgLab>(null as unknown as ErgLab);
   if (!gameRef.current) {
-    const g = new GameMachine({ fast: flags.fast });
+    // ErgLab, the flight recorder (docs/ERGLAB.md). The game's dice come from it, so a replay makes the same picks.
+    const lab = new ErgLab({
+      uploader: uploadSession,
+      app: { version: __APP_VERSION__, built: __APP_BUILT__ },
+      device: {
+        screenW: window.screen?.width ?? window.innerWidth, screenH: window.screen?.height ?? window.innerHeight,
+        dpr: window.devicePixelRatio || 1, userAgent: navigator.userAgent, host: window.location.host,
+      },
+    });
+    labRef.current = lab;
+    const g = new GameMachine({ fast: flags.fast, rng: lab.rng });
     load(g);
     g.voiceBusy = voiceBusy; // the intro card waits for the voice to finish reading it
     g.bests = loadBests();
@@ -45,8 +60,10 @@ export function App() {
     ergsRef.current.sampleRate = g.settings.pm5SampleRate; // used when a PM5 connects
     ergsRef.current.pm5Rate = g.settings.rateSource === 'pm5';
     ergsRef.current.sync();
+    lab.attach(g, ergsRef.current); // after the saved settings and names are loaded
   }
   const game = gameRef.current;
+  const lab = labRef.current;
   if (import.meta.env.DEV) (window as unknown as { __game: GameMachine }).__game = game; // handy for debugging
   const ergs = ergsRef.current;
   const [, redraw] = useReducer((x: number) => x + 1, 0);
@@ -108,6 +125,16 @@ export function App() {
     });
     return () => stopBeat();
   }, [beatPhase, musicOn, paused]);
+
+  // ErgLab also listens to keys, clicks, errors and the tab; the Settings screen shows its numbers.
+  useEffect(() => {
+    const off = lab.attachDom(window);
+    lab.onSummary = redraw;
+    void lab.refreshSummary();
+    return off;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const saveErgLab = () => void lab.lastGameFile().then((f) => f && downloadBlob(new Blob([f.bytes as BlobPart], { type: 'application/gzip' }), f.name));
 
   // Save the results as soon as the podium starts, in case nobody clicks "Save results".
   const phase = game.phase;
@@ -284,7 +311,7 @@ export function App() {
   switch (game.phase) {
     case 'title': screen = <Title onStart={() => { game.press('space'); setJingleWanted(true); game.drainEffects().forEach(runEffect); redraw(); }} />; break;
     case 'lobby': screen = <Lobby game={game} ergs={ergs} onChange={changed} />; break;
-    case 'settings': screen = <Settings game={game} onChange={changed} />; break;
+    case 'settings': screen = <Settings game={game} onChange={changed} lab={lab} />; break;
     case 'warmup': screen = <Warmup game={game} />; break;
     case 'sleigh': screen = <Sleigh game={game} />; break;
     case 'intro': screen = <Intro game={game} />; break;
@@ -292,7 +319,7 @@ export function App() {
     case 'live': screen = <Live game={game} ergs={ergs} onReconnect={(slot) => void ergs.pm5(slot)?.reconnect().catch(() => {})} />; break;
     case 'result': screen = <Result game={game} key={`res-${game.roundIndex}`} />; break;
     case 'leaderboard': screen = <Leaderboard game={game} key={`lb-${game.roundIndex}`} />; break;
-    case 'podium': screen = <Podium game={game} onAgain={() => { game.press('escape'); redraw(); }} />; break;
+    case 'podium': screen = <Podium game={game} onAgain={() => { game.press('escape'); redraw(); }} onErgLab={lab.recording ? saveErgLab : undefined} />; break;
   }
 
   return (
@@ -308,6 +335,7 @@ export function App() {
         </div>
       )}
       {game.escArmed && <div className="esc-confirm">⚠️ {t.round.escAgain}</div>}
+      <RecDot game={game} lab={lab} onChange={changed} />
       {manual && <ManualPanel sim={manual} onChange={redraw} />}
       {debug && <DebugOverlay game={game} ergs={ergs} now={performance.now()} onChange={redraw} />}
       {(keysShown || (['title', 'lobby', 'settings'] as string[]).includes(game.phase)) && <div className="keys-hint">{t.keys}</div>}

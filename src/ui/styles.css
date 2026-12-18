@@ -963,3 +963,10 @@ button.avatar:hover { transform: scale(1.08) rotate(-4deg); }
   font-size: 3.2vh; font-weight: 900; line-height: 1; padding: 0.4vh 1.8vh; border-radius: 99vh;
   background: var(--gc); color: var(--ork-night); box-shadow: 0 0.4vh 1vh rgba(0, 0, 0, 0.35);
 }
+
+/* ---------- ErgLab: the REC dot (top right) ---------- */
+.erglab-rec { position: fixed; top: 1vh; right: 1.2vh; z-index: 6; display: flex; align-items: center; gap: 1vh; max-width: 46vw; pointer-events: none; }
+.erglab-dot { pointer-events: auto; font: inherit; font-size: 1.6vh; font-weight: 800; letter-spacing: 0.08em; padding: 0.3vh 1vh; border-radius: 99vh; border: 0.15vh solid currentColor; background: rgba(0, 0, 0, 0.35); color: var(--muted); white-space: nowrap; }
+.erglab-rec.on .erglab-dot { color: #ff5a5a; }
+button.erglab-dot { cursor: pointer; }
+.erglab-note { order: -1; font-size: 1.5vh; color: var(--muted); font-weight: 600; text-align: right; line-height: 1.2; }

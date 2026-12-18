@@ -97,6 +97,10 @@ export interface Settings {
   pm5SampleRate: '500ms' | '250ms';  // how often a PM5 sends status packets
   /** Stroke rate shown and scored: 'pm5' = exactly what the PM5 shows (default), 'instant' = per stroke, reacts at once. */
   rateSource: RateSource;
+  /** ErgLab: record this laptop's games (inputs and outputs) to improve the game. See docs/ERGLAB.md. */
+  erglab: boolean;
+  /** ErgLab: keep heart rate in the recording (health data: off unless the host switches it on). */
+  erglabHeartRate: boolean;
 }
 
 export type VoicePack = 'santa' | 'announcer' | 'computer';
@@ -106,6 +110,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pool: OBJECTIVES.map((o) => o.id), myItems: [], mySessions: [], myName: '', warmup: true, teamCup: true, finalDouble: true,
   difficulty: 'normal', voiceOn: true, musicOn: true, sfxOn: true, musicVolume: 80, sfxVolume: 80, musicStyle: 'christmas', room: 'boathouse',
   voicePack: 'santa', voiceName: '', latencyMs: 200, layout: 'grid', ergCount: 1, pm5SampleRate: '500ms', rateSource: 'pm5',
+  erglab: true, erglabHeartRate: false,
 };
 
 export const AVATARS = ['reindeer', 'snowman', 'elf', 'gingerbread', 'penguin', 'santa', 'star', 'tree'];
@@ -454,6 +459,10 @@ export class GameMachine {
   preparedPlan: PlanItem[] | null = null;
   preparePlan(): PlanItem[] {
     return (this.preparedPlan ??= this.plan());
+  }
+  /** The dice button on the settings screen: draw a new random plan. */
+  reshufflePlan() {
+    this.preparedPlan = null;
   }
 
   sample(s: ErgSample) {
