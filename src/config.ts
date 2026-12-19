@@ -24,7 +24,10 @@ export const config = {
     hitTheRate: { durationS: { short: 30, normal: 45, long: 60 }, targets: [18, 20, 22, 24, 26, 28], reactionZeroS: 15 },
     rateLadder: { stepS: { short: 12, normal: 15, long: 20 }, steps: [20, 22, 24, 26], reactionZeroS: 15 },
     splitSniper: { durationS: { short: 40, normal: 50, long: 60 }, settleS: 5, closeBandS: 1.5 },
-    freeze: { count: { short: 2, normal: 3, long: 3 }, rowS: [6, 10], easyS: 4, rates: [20, 22, 24] },
+    // Freeze: easyShare = a stroke under this share of your own power just before the call counts as easing off;
+    // stopCycles = no stroke for this many stroke cycles counts as stopping; settleS = how long after the EASY
+    // window a stop that began in it can still be seen (people sit still until "Row!").
+    freeze: { count: { short: 2, normal: 3, long: 3 }, rowS: [6, 10], easyS: 4, rates: [20, 22, 24], easyShare: 0.5, stopCycles: 1.4, settleS: 4 },
     ghostRhythm: { durationS: { short: 40, normal: 50, long: 60 }, changeS: [10, 15], rates: [18, 26], graceS: 3, maxPoints: 1000 },
     chunkClub: {
       durationS: 90, strokesPerChunk: 10, strongShare: 1.15, techniqueRate: [18, 20], techniqueRatio: 2,

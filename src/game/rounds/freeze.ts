@@ -1,14 +1,13 @@
 // Round type 4: Freeze! (versus)
-// Row at a called rate; at a random moment the voice shouts "EASY!". The first player whose stroke
-// power drops below 30 W (or 35% of their own power, whichever is higher), or who stops rowing,
-// wins most points: 1st 1000, 2nd 800, 3rd 600, 4th 400 (shared over 2-3 freezes in one round).
+// Row at a called rate; at a random moment the voice shouts "EASY!". The first player who stops pulling
+// (a stroke at under half their own power from just before the call) or stops rowing wins most points: 1st 1000, 2nd 800, 3rd 600, 4th 400 (shared over 2-3 freezes in one round).
 // Going easy BEFORE the call does not count: "Too early, elf!" and a small penalty.
 
 import type { Slot, StrokeEvent } from '../../erg/types';
 import { config } from '../../config';
 import { t } from '../../i18n';
 import { numberWords } from '../words';
-import { FREEZE_EARLY_PENALTY, freezePlacePoints, freezeThresholdW, rateStatus, withParticipation } from '../scoring';
+import { FREEZE_EARLY_PENALTY, freezePlacePoints, rateStatus, withParticipation } from '../scoring';
 import type { LaneView, RoundContext, RoundOptions, RoundResult, RoundType } from '../types';
 import { isFresh, rateGauge, rateOf } from './common';
 
@@ -43,7 +42,8 @@ export function createFreeze(opts: Partial<RoundOptions> & { plan?: Freeze[] } =
   const count = cfg.count[opts.length ?? 'normal'];
   // The timetable is drawn in start() with the game's random numbers; this one only sets the length.
   let plan = opts.plan ?? freezePlan(count, () => 0.5);
-  const durationS = plan[plan.length - 1].endS;
+  // After the last freeze everyone holds still for a few seconds, so a stop at the very end can be seen too.
+  const durationS = plan[plan.length - 1].endS + cfg.settleS;
   let ctx: RoundContext;
   let nowMs = 0;
   let current = -1;    // index of the freeze we are in
@@ -57,9 +57,18 @@ export function createFreeze(opts: Partial<RoundOptions> & { plan?: Freeze[] } =
     for (let i = 0; i < plan.length; i++) if (now < at(plan[i].endS)) return i;
     return plan.length - 1;
   };
-  const isEasy = (slot: Slot, e: StrokeEvent) => e.powerW < freezeThresholdW(ctx.baselines[slot].powerW);
+  const median = (xs: number[]) => {
+    const v = [...xs].sort((a, b) => a - b);
+    return v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : 0;
+  };
 
-  /** Work out who froze when, for one freeze. */
+  /**
+   * Work out who froze when, for one freeze. Each rower is compared with THEMSELVES just before the call
+   * (19 Dec 2026 club test: the old fixed 30 W line meant strong rowers who eased to 50-70 W never counted).
+   * - Easing off: a stroke in the EASY window at under half their power of the last strokes before the call.
+   * - Stopping: no stroke for 1.4 stroke cycles. The stop may start any time in the EASY window; the gap may
+   *   run past it (people sit still until "Row!"), so the result is only final a few seconds later.
+   */
   const judge = (i: number, slot: Slot): SlotFreeze => {
     const f = plan[i];
     const call = at(f.callAtS);
@@ -69,20 +78,34 @@ export function createFreeze(opts: Partial<RoundOptions> & { plan?: Freeze[] } =
     const rowing = ss.filter((e) => e.t >= at(f.rowFromS) && e.t < call);
     const lastBefore = rowing[rowing.length - 1];
     if (!lastBefore) return { reactionS: null, early: false };
-    // Early: the last stroke before the call was already easy.
-    if (call - lastBefore.t <= 4000 && isEasy(slot, lastBefore)) return { reactionS: null, early: true };
-    const firstEasy = ss.find((e) => e.t >= call && e.t < end && isEasy(slot, e));
-    // Stopping also counts: no stroke for 1.8 cycles after the last one.
-    const cycle = (lastBefore.driveTimeS + lastBefore.recoveryTimeS) * 1000 || 3000;
-    const next = ss.find((e) => e.t > lastBefore.t);
-    const gapEnd = lastBefore.t + 1.8 * cycle;
-    let stopAt: number | null = null;
-    if ((!next || next.t > gapEnd) && gapEnd < Math.min(end, nowMs)) {
-      // Stopped before the call: that is going easy too early, not a perfect reaction.
-      if (gapEnd < call) return { reactionS: null, early: true };
-      stopAt = gapEnd;
+    const recent = rowing.slice(-4);
+    const cycles = recent.map((e) => (e.driveTimeS + e.recoveryTimeS) * 1000).filter((c) => c > 0);
+    const cycle = median(cycles) || 3000;
+    const gap = cfg.stopCycles * cycle;
+    // Early: the last stroke before the call was already much lighter than the ones before it.
+    const prior = rowing.slice(-5, -1).map((e) => e.powerW);
+    if (call - lastBefore.t <= 4000 && prior.length >= 2 && lastBefore.powerW < cfg.easyShare * median(prior)) {
+      return { reactionS: null, early: true };
     }
-    const times = [firstEasy?.t, stopAt].filter((x): x is number => x !== undefined && x !== null);
+    const refW = median(recent.map((e) => e.powerW));
+    const after = ss.filter((e) => e.t > lastBefore.t);
+    // Stopped before the call: that is going easy too early, not a perfect reaction.
+    if ((!after[0] && lastBefore.t + gap < Math.min(call, nowMs)) || (after[0] && after[0].t > lastBefore.t + gap && lastBefore.t + gap < call)) {
+      return { reactionS: null, early: true };
+    }
+    const times: number[] = [];
+    const firstEasy = after.find((e) => e.t >= call && e.t < end && e.powerW < cfg.easyShare * refW);
+    if (firstEasy) times.push(firstEasy.t);
+    // Stopping: the first stroke (from the last one before the call) followed by a long gap. The moment they
+    // stopped is when their next stroke was due.
+    const seq = [lastBefore, ...after];
+    for (let k = 0; k < seq.length && seq[k].t < end; k++) {
+      const next = seq[k + 1];
+      if (next ? next.t > seq[k].t + gap : seq[k].t + gap <= nowMs) {
+        times.push(Math.max(call, seq[k].t + cycle));
+        break;
+      }
+    }
     if (!times.length) return { reactionS: null, early: false };
     return { reactionS: Math.max(0, (Math.min(...times) - call) / 1000), early: false };
   };
@@ -90,13 +113,16 @@ export function createFreeze(opts: Partial<RoundOptions> & { plan?: Freeze[] } =
   const finishFreeze = (i: number) => {
     for (const s of ctx.slots) res[s][i] = judge(i, s);
   };
+  /** A freeze is final once its stop gaps can no longer change: a few seconds after its EASY window. */
+  const settled = (i: number, now: number) => now >= at(plan[i].endS) + cfg.settleS * 1000 * ctx.timeScale;
+  const resultOf = (slot: Slot, i: number) => res[slot][i] ?? judge(i, slot);
 
   const pointsFor = (slot: Slot, upTo: number) => {
     let pts = 0;
     for (let i = 0; i < upTo; i++) {
-      const reactions = Object.fromEntries(ctx.slots.map((s) => [s, res[s][i]?.reactionS ?? null]));
+      const reactions = Object.fromEntries(ctx.slots.map((s) => [s, resultOf(s, i).reactionS]));
       pts += freezePlacePoints(reactions, 1 / plan.length)[slot].points;
-      if (res[slot][i]?.early) pts -= Math.round(FREEZE_EARLY_PENALTY / plan.length);
+      if (resultOf(slot, i).early) pts -= Math.round(FREEZE_EARLY_PENALTY / plan.length);
     }
     return Math.max(0, pts);
   };
@@ -115,7 +141,7 @@ export function createFreeze(opts: Partial<RoundOptions> & { plan?: Freeze[] } =
       if (!opts.plan) {
         // Same total length as promised, but random call moments and rates.
         const p = freezePlan(count, c.rng);
-        const stretch = durationS / p[p.length - 1].endS;
+        const stretch = (durationS - cfg.settleS) / p[p.length - 1].endS;
         plan = p.map((f) => ({ rate: f.rate, rowFromS: f.rowFromS * stretch, callAtS: f.callAtS * stretch, endS: f.endS * stretch }));
       }
       for (const s of c.slots) {
@@ -136,8 +162,8 @@ export function createFreeze(opts: Partial<RoundOptions> & { plan?: Freeze[] } =
     onTick(now) {
       nowMs = now;
       const i = idx(now);
+      for (let k = 0; k < plan.length; k++) if (res[ctx.slots[0]][k] === undefined && settled(k, now)) finishFreeze(k);
       if (i !== current) {
-        finishFreeze(current);
         current = i;
         called = false;
         ctx.emit({ kind: 'voice', text: t.voice.freezeRow(numberWords(plan[i].rate)), interrupt: true });
@@ -190,7 +216,7 @@ export function createFreeze(opts: Partial<RoundOptions> & { plan?: Freeze[] } =
     },
 
     result(): RoundResult {
-      if (current >= 0 && res[ctx.slots[0]]?.[current] === undefined) finishFreeze(current);
+      for (let k = 0; k < plan.length; k++) if (res[ctx.slots[0]]?.[k] === undefined) finishFreeze(k);
       const perSlot: RoundResult['perSlot'] = {};
       for (const slot of ctx.slots) {
         const pts = pointsFor(slot, plan.length);
