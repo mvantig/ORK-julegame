@@ -2,7 +2,7 @@
 // A ghost reindeer rows on screen at a rate that changes without warning every 10-15 s (18-26).
 // The ghost's rate is shown big in the call ("GHOST RATE 22") and said out loud at every change,
 // and the ghost pulses on screen at that rate, so everyone knows the common rate. Points = share of strokes within the tolerance of the
-// ghost's current rate (up to 1000), ignoring the first 3 s after each change (grace period).
+// ghost's current rate (up to 1000), ignoring the first 5 s after each change (grace period; 19 Dec 2026 club test: people needed a median 5-6 s to get on the new rate).
 // The team version (Ghost Crew) is the same round scored for the whole crew together.
 
 import type { Slot, StrokeEvent } from '../../erg/types';

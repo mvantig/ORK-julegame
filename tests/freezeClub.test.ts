@@ -8,6 +8,9 @@ import { createFreeze } from '../src/game/rounds/freeze';
 import { DEFAULT_BASELINE } from '../src/game/baseline';
 import { seededRng } from '../src/game/rng';
 import type { Slot, StrokeEvent } from '../src/erg/types';
+import { GameMachine } from '../src/game/machine';
+import { createSplitSniper } from '../src/game/rounds/splitSniper';
+import { config } from '../src/config';
 
 type Game = { plan: { rowFromS: number; callAtS: number; endS: number }[]; strokes: Partial<StrokeEvent>[] };
 
@@ -53,5 +56,88 @@ describe('Freeze! on the 19 Dec 2026 club recordings', () => {
       expect(res[s].hitShare).toBe(0);
       expect(res[s].note).toBeUndefined();
     }
+  });
+});
+
+describe('Freeze! waits for slow rowers before judging a stop (Codex review of #46)', () => {
+  it('rate 20, last stroke just before the window ends, then sitting still: still counts as a freeze', () => {
+    // Call at 8 s, window ends at 12 s; strokes every 3 s up to 11.9 s, then nothing until the next freeze.
+    const plan = [{ rowFromS: 0, callAtS: 8, endS: 12 }, { rowFromS: 12, callAtS: 30, endS: 34 }];
+    const strokes: Partial<StrokeEvent>[] = [];
+    for (const slot of [1, 2, 3, 4] as Slot[]) {
+      for (let t = 2900; t <= 11_900; t += 3000) strokes.push({ slot, t: t + slot, driveTimeS: 1, recoveryTimeS: 2, powerW: 150, instRate: 20 });
+      for (let t = 20_000; t < 30_000; t += 3000) strokes.push({ slot, t: t + slot, driveTimeS: 1, recoveryTimeS: 2, powerW: 150, instRate: 20 });
+    }
+    const res = play({ plan, strokes });
+    for (const s of [1, 2, 3, 4]) expect(res[s].hitShare).toBeGreaterThan(0);
+  });
+});
+
+// ---------- other fixes from the same recordings ----------
+
+describe('a frozen or hidden window counts as a pause (19 Dec 2026: 11 s with no ticks and no erg data)', () => {
+  const st = (slot: Slot, t: number): StrokeEvent => ({ slot, t, strokeCount: 1, driveTimeS: 0.9, recoveryTimeS: 2, powerW: 120, paceS500: 140, instRate: 20 });
+  function liveGame(stallMs: number) {
+    const g = new GameMachine({ rng: seededRng(2), settings: { order: 'mine', myItems: ['hitTheRate'], warmup: false } });
+    g.stallMs = stallMs;
+    g.tick(0);
+    g.press('space');
+    g.setSlot(1, { mode: 'manual' });
+    [1, 2, 3].forEach((n) => g.stroke(st(1, n * 1000)));
+    g.press('space');
+    g.press('space');
+    g.press('skip');
+    g.press('skip');
+    expect(g.phase).toBe('live');
+    // Row every 3 s for 10 s, then the laptop freezes for 11 s, then rowing carries on.
+    const t0 = g.now;
+    for (let t = t0; t <= t0 + 10_000; t += 100) { g.tick(t); if ((t - t0) % 3000 === 0) g.stroke(st(1, t)); }
+    for (let t = t0 + 21_000; t <= t0 + 30_000; t += 100) { g.tick(t); if ((t - t0) % 3000 === 0) g.stroke(st(1, t)); }
+    return g;
+  }
+  it('the timer and the kept-rowing check skip the frozen seconds', () => {
+    const g = liveGame(config.timing.stallMs);
+    expect(g.participation(1)).toBe(1);
+    expect(g.phaseElapsedS).toBeCloseTo(19, 0);
+  });
+  it('erg data arriving before the first tick after the stall is shifted the same way (Codex review of #47)', () => {
+    const g = new GameMachine({ rng: seededRng(2), settings: { order: 'mine', myItems: ['hitTheRate'], warmup: false } });
+    g.stallMs = config.timing.stallMs;
+    g.tick(0);
+    g.press('space');
+    g.setSlot(1, { mode: 'manual' });
+    [1, 2, 3].forEach((n) => g.stroke(st(1, n * 1000)));
+    g.press('space');
+    g.press('space');
+    g.press('skip');
+    g.press('skip');
+    const t0 = g.now;
+    for (let t = t0; t <= t0 + 10_000; t += 100) { g.tick(t); if ((t - t0) % 3000 === 0) g.stroke(st(1, t)); }
+    // The app delivers the buffered strokes first, then ticks.
+    g.stroke(st(1, t0 + 21_000));
+    g.stroke(st(1, t0 + 21_050));
+    g.tick(t0 + 21_100);
+    expect(g.phaseElapsedS).toBeCloseTo(10.1, 1);
+    expect(g.participation(1)).toBe(1);
+  });
+  it('without it, the rower would have been marked as stopping', () => {
+    const g = liveGame(Infinity);
+    expect(g.participation(1)).toBeLessThan(1);
+  });
+});
+
+describe('Split Sniper window scales with the split (19 Dec 2026: ±1 s gave almost no hits)', () => {
+  it('±4% of your own warm-up split on Normal: about ±6 s at 2:40', () => {
+    const r = createSplitSniper();
+    r.start({
+      slots: [1], baselines: { 1: { ...DEFAULT_BASELINE, splitS500: 160, measured: true } }, tolerance: 1, closeBand: 1.5,
+      durationS: 50, timeScale: 1, startMs: 0, rng: seededRng(1), emit: () => {},
+    });
+    const paces = [166, 154, 160, 163, 158, 175, 145, 161];
+    paces.forEach((p, i) => r.onStroke({ slot: 1, t: 6000 + i * 3000, strokeCount: i, driveTimeS: 0.9, recoveryTimeS: 2, powerW: 100, paceS500: p, instRate: 20 }));
+    r.onTick(30_000);
+    expect(r.result().perSlot[1].hitShare).toBeCloseTo(6 / 8);
+    const v = r.liveView(1);
+    expect(v.gauge && 'tolerance' in v.gauge && v.gauge.tolerance).toBeCloseTo(6.4);
   });
 });

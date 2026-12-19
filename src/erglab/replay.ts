@@ -2,6 +2,7 @@
 // Used by the self-check (does the rebuilt game match what was recorded?) and, in phase 2, by the
 // ErgLab replay screen. Only inputs drive the replay; outputs are there to compare against.
 
+import { config } from '../config';
 import { GameMachine } from '../game/machine';
 import { seededRng } from '../game/rng';
 import type { Baseline, Effect } from '../game/types';
@@ -17,6 +18,7 @@ export interface ReplayResult {
 export function replaySession(header: ErgLabHeader, entries: Entry[]): ReplayResult {
   const s = header.start;
   const game = new GameMachine({ fast: header.fast, rng: seededRng(header.seed), settings: s.settings, initialSlots: s.slots });
+  game.stallMs = config.timing.stallMs; // as in the app
   game.phase = s.phase;
   game.phaseStartMs = s.phaseStartMs;
   game.online = { ...s.online };
