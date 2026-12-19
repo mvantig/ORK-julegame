@@ -100,6 +100,26 @@ describe('a frozen or hidden window counts as a pause (19 Dec 2026: 11 s with no
     expect(g.participation(1)).toBe(1);
     expect(g.phaseElapsedS).toBeCloseTo(19, 0);
   });
+  it('erg data arriving before the first tick after the stall is shifted the same way (Codex review of #47)', () => {
+    const g = new GameMachine({ rng: seededRng(2), settings: { order: 'mine', myItems: ['hitTheRate'], warmup: false } });
+    g.stallMs = config.timing.stallMs;
+    g.tick(0);
+    g.press('space');
+    g.setSlot(1, { mode: 'manual' });
+    [1, 2, 3].forEach((n) => g.stroke(st(1, n * 1000)));
+    g.press('space');
+    g.press('space');
+    g.press('skip');
+    g.press('skip');
+    const t0 = g.now;
+    for (let t = t0; t <= t0 + 10_000; t += 100) { g.tick(t); if ((t - t0) % 3000 === 0) g.stroke(st(1, t)); }
+    // The app delivers the buffered strokes first, then ticks.
+    g.stroke(st(1, t0 + 21_000));
+    g.stroke(st(1, t0 + 21_050));
+    g.tick(t0 + 21_100);
+    expect(g.phaseElapsedS).toBeCloseTo(10.1, 1);
+    expect(g.participation(1)).toBe(1);
+  });
   it('without it, the rower would have been marked as stopping', () => {
     const g = liveGame(Infinity);
     expect(g.participation(1)).toBeLessThan(1);
