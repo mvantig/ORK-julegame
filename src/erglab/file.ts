@@ -34,3 +34,42 @@ export async function readSessionFile(bytes: Uint8Array): Promise<{ header: ErgL
 export function sessionFileName(header: Pick<ErgLabHeader, 'startedAt' | 'id'>): string {
   return `erglab-${header.startedAt.slice(0, 16).replace(/[:T]/g, '-')}-${header.id.slice(0, 6)}.erglab`;
 }
+
+/**
+ * Pack several files into one plain .tar (no compression: the .erglab files are already gzip).
+ * Used by "Save all ErgLab games", so a host can send every game of a club night in one file.
+ */
+export function tarFiles(files: { name: string; bytes: Uint8Array }[]): Uint8Array {
+  const enc = new TextEncoder();
+  const blocks: Uint8Array[] = [];
+  const field = (h: Uint8Array, off: number, len: number, value: string) => h.set(enc.encode(value).slice(0, len), off);
+  const octal = (n: number, len: number) => n.toString(8).padStart(len - 1, '0') + '\0';
+  const mtime = Math.floor(Date.now() / 1000);
+  for (const f of files) {
+    const h = new Uint8Array(512);
+    field(h, 0, 100, f.name);
+    field(h, 100, 8, octal(0o644, 8));
+    field(h, 108, 8, octal(0, 8));
+    field(h, 116, 8, octal(0, 8));
+    field(h, 124, 12, octal(f.bytes.length, 12));
+    field(h, 136, 12, octal(mtime, 12));
+    field(h, 148, 8, '        ');
+    h[156] = 0x30; // '0' = normal file
+    field(h, 257, 6, 'ustar\0');
+    field(h, 263, 2, '00');
+    let sum = 0;
+    for (const b of h) sum += b;
+    field(h, 148, 8, sum.toString(8).padStart(6, '0') + '\0 ');
+    blocks.push(h, f.bytes);
+    const pad = (512 - (f.bytes.length % 512)) % 512;
+    if (pad) blocks.push(new Uint8Array(pad));
+  }
+  blocks.push(new Uint8Array(1024)); // end of archive
+  const out = new Uint8Array(blocks.reduce((n, b) => n + b.length, 0));
+  let o = 0;
+  for (const b of blocks) {
+    out.set(b, o);
+    o += b.length;
+  }
+  return out;
+}

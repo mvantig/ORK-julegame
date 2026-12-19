@@ -304,6 +304,7 @@ export function Settings({ game, onChange, lab }: Props) {
               <div className="label" />
               <div className="opts">
                 <button className="btn" onClick={() => void lab.file().then((f) => f && downloadBlob(new Blob([f.bytes as BlobPart], { type: 'application/gzip' }), f.name))}>🔬 {t.erglab.save}</button>
+                <button className="btn" onClick={() => void lab.allGamesFile().then((f) => f && downloadBlob(new Blob([f.bytes as BlobPart], { type: 'application/x-tar' }), f.name))}>📦 {t.erglab.saveAll}</button>
                 <button className={`btn ${labDelAsk ? 'active' : ''}`} onClick={() => {
                   if (!labDelAsk) { setLabDelAsk(true); return; }
                   setLabDelAsk(false);
