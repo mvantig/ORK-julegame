@@ -59,6 +59,20 @@ describe('Freeze! on the 19 Dec 2026 club recordings', () => {
   });
 });
 
+describe('Freeze! waits for slow rowers before judging a stop (Codex review of #46)', () => {
+  it('rate 20, last stroke just before the window ends, then sitting still: still counts as a freeze', () => {
+    // Call at 8 s, window ends at 12 s; strokes every 3 s up to 11.9 s, then nothing until the next freeze.
+    const plan = [{ rowFromS: 0, callAtS: 8, endS: 12 }, { rowFromS: 12, callAtS: 30, endS: 34 }];
+    const strokes: Partial<StrokeEvent>[] = [];
+    for (const slot of [1, 2, 3, 4] as Slot[]) {
+      for (let t = 2900; t <= 11_900; t += 3000) strokes.push({ slot, t: t + slot, driveTimeS: 1, recoveryTimeS: 2, powerW: 150, instRate: 20 });
+      for (let t = 20_000; t < 30_000; t += 3000) strokes.push({ slot, t: t + slot, driveTimeS: 1, recoveryTimeS: 2, powerW: 150, instRate: 20 });
+    }
+    const res = play({ plan, strokes });
+    for (const s of [1, 2, 3, 4]) expect(res[s].hitShare).toBeGreaterThan(0);
+  });
+});
+
 // ---------- other fixes from the same recordings ----------
 
 describe('a frozen or hidden window counts as a pause (19 Dec 2026: 11 s with no ticks and no erg data)', () => {

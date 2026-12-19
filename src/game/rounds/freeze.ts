@@ -62,6 +62,10 @@ export function createFreeze(opts: Partial<RoundOptions> & { plan?: Freeze[] } =
     return v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : 0;
   };
 
+  /** Someone's stroke cycle in ms: the median of their last 4 strokes before the call (3 s if unknown). */
+  const cycleOf = (rowing: StrokeEvent[]) =>
+    median(rowing.slice(-4).map((e) => (e.driveTimeS + e.recoveryTimeS) * 1000).filter((c) => c > 0)) || 3000;
+
   /**
    * Work out who froze when, for one freeze. Each rower is compared with THEMSELVES just before the call
    * (19 Dec 2026 club test: the old fixed 30 W line meant strong rowers who eased to 50-70 W never counted).
@@ -79,8 +83,7 @@ export function createFreeze(opts: Partial<RoundOptions> & { plan?: Freeze[] } =
     const lastBefore = rowing[rowing.length - 1];
     if (!lastBefore) return { reactionS: null, early: false };
     const recent = rowing.slice(-4);
-    const cycles = recent.map((e) => (e.driveTimeS + e.recoveryTimeS) * 1000).filter((c) => c > 0);
-    const cycle = median(cycles) || 3000;
+    const cycle = cycleOf(rowing);
     const gap = cfg.stopCycles * cycle;
     // Early: the last stroke before the call was already much lighter than the ones before it.
     const prior = rowing.slice(-5, -1).map((e) => e.powerW);
@@ -113,8 +116,25 @@ export function createFreeze(opts: Partial<RoundOptions> & { plan?: Freeze[] } =
   const finishFreeze = (i: number) => {
     for (const s of ctx.slots) res[s][i] = judge(i, s);
   };
-  /** A freeze is final once its stop gaps can no longer change: a few seconds after its EASY window. */
-  const settled = (i: number, now: number) => now >= at(plan[i].endS) + cfg.settleS * 1000 * ctx.timeScale;
+  /**
+   * A freeze is final once nobody's stop can still appear: every rower's last stroke in the window is followed
+   * by another stroke, or by a gap long enough to be a stop at their own stroke rate (so slow rowers are not
+   * cut off, Codex review of #46), and at most 10 s after the window.
+   */
+  const settled = (i: number, now: number) => {
+    const f = plan[i];
+    const end = at(f.endS);
+    if (now < end) return false;
+    if (now >= end + 10_000 * ctx.timeScale) return true;
+    return ctx.slots.every((slot) => {
+      const ss = strokes[slot] ?? [];
+      const inWindow = ss.filter((e) => e.t >= at(f.rowFromS) && e.t < end);
+      const last = inWindow[inWindow.length - 1];
+      if (!last || ss.some((e) => e.t > last.t)) return true;
+      const gap = cfg.stopCycles * cycleOf(ss.filter((e) => e.t >= at(f.rowFromS) && e.t < at(f.callAtS)));
+      return now >= last.t + gap;
+    });
+  };
   const resultOf = (slot: Slot, i: number) => res[slot][i] ?? judge(i, slot);
 
   const pointsFor = (slot: Slot, upTo: number) => {

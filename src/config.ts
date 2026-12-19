@@ -29,9 +29,9 @@ export const config = {
     // ±1 s gave almost no hits at easy 2:40-3:45 splits; ±4% is about ±6 s at 2:40).
     splitSniper: { durationS: { short: 40, normal: 50, long: 60 }, settleS: 5, share: { easy: 0.06, normal: 0.04, hard: 0.02 } as Record<string, number> },
     // Freeze: easyShare = a stroke under this share of your own power just before the call counts as easing off;
-    // stopCycles = no stroke for this many stroke cycles counts as stopping; settleS = how long after the EASY
-    // window a stop that began in it can still be seen (people sit still until "Row!").
-    freeze: { count: { short: 2, normal: 3, long: 3 }, rowS: [6, 10], easyS: 4, rates: [20, 22, 24], easyShare: 0.5, stopCycles: 1.4, settleS: 4 },
+    // stopCycles = no stroke for this many stroke cycles counts as stopping; settleS = how long everyone holds still after the
+    // LAST freeze, so a stop at the very end can be seen (1.4 cycles at rate 20 is 4.2 s) (people sit still until "Row!").
+    freeze: { count: { short: 2, normal: 3, long: 3 }, rowS: [6, 10], easyS: 4, rates: [20, 22, 24], easyShare: 0.5, stopCycles: 1.4, settleS: 5 },
     ghostRhythm: { durationS: { short: 40, normal: 50, long: 60 }, changeS: [10, 15], rates: [18, 26], graceS: 5, maxPoints: 1000 },
     chunkClub: {
       durationS: 90, strokesPerChunk: 10, strongShare: 1.15, techniqueRate: [18, 20], techniqueRatio: 2,
