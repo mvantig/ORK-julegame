@@ -221,3 +221,34 @@ describe('ErgLab names', () => {
     expect(a.value({ 'Kari & Ola': 3 })).toEqual({ 'Rower 1a & Rower 1b': 3 });
   });
 });
+
+describe('ErgLab: save all games (19 Dec 2026)', () => {
+  it('packs every game on the laptop into one .tar that a normal tar tool can read', async () => {
+    const store = new MemoryStore();
+    clubNight({ names: ['A', 'B'], store });
+    const { lab } = clubNight({ names: ['A', 'B'], store });
+    const f = await lab.allGamesFile();
+    expect(f).not.toBeNull();
+    expect(f!.count).toBeGreaterThanOrEqual(2);
+    expect(f!.name).toMatch(/^erglab-all-games-\d{4}-\d{2}-\d{2}\.tar$/);
+    // Read the tar back: 512-byte headers, each followed by an .erglab file that opens.
+    const dec = new TextDecoder();
+    let o = 0;
+    let found = 0;
+    while (o + 512 <= f!.bytes.length) {
+      const h = f!.bytes.subarray(o, o + 512);
+      if (h.every((b) => b === 0)) break;
+      const name = dec.decode(h.subarray(0, 100)).replace(/\0.*$/s, '');
+      const size = parseInt(dec.decode(h.subarray(124, 136)).replace(/\0.*$/s, ''), 8);
+      let sum = 0;
+      h.forEach((b, i) => (sum += i >= 148 && i < 156 ? 32 : b));
+      expect(parseInt(dec.decode(h.subarray(148, 154)), 8)).toBe(sum);
+      expect(name).toMatch(/\.erglab$/);
+      const { header } = await readSessionFile(f!.bytes.slice(o + 512, o + 512 + size));
+      expect(header.format).toBe('erg-party-erglab');
+      o += 512 + Math.ceil(size / 512) * 512;
+      found++;
+    }
+    expect(found).toBe(f!.count);
+  });
+});

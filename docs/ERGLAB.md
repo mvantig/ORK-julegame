@@ -8,7 +8,7 @@ nights and improve the game. Plan and reasoning: [ErgLab plan](https://claude.ai
 - A red **● REC** dot in the top right corner while recording. On the title, lobby and settings screens it is
   a button: one tap switches recording off (the current recording is deleted) or back on.
 - One line in the lobby: "This game is recorded to improve Erg Party (no names). Tap REC to turn it off."
-- Settings, More options: ErgLab on/off, heart rate on/off, **Save ErgLab file**, **Delete all ErgLab data**,
+- Settings, More options: ErgLab on/off, heart rate on/off, **Save ErgLab file** (the current or newest session), **Save all games** (every game on this laptop in one .tar), **Delete all ErgLab data**,
   and how many sessions are on the laptop and waiting to upload.
 - Podium: **Save ErgLab file** next to Save results.
 

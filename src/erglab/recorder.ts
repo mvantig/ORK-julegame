@@ -13,7 +13,7 @@ import { seededRng } from '../game/rng';
 import { SLOTS, type Slot } from '../erg/types';
 import { Anonymizer, slotLabel } from './anon';
 import { defaultStore, type ErgLabStore } from './store';
-import { gzip, sessionFileName, sessionText } from './file';
+import { gzip, sessionFileName, sessionText, tarFiles } from './file';
 import type { Entry, EntryType, ErgLabHeader, SessionMeta } from './types';
 import { ERGLAB_FORMAT, ERGLAB_VERSION } from './types';
 
@@ -545,6 +545,24 @@ export class ErgLab {
     const m = (await this.store.list()).filter((x) => x.gameStarted).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
     if (!m) return this.file();
     return { name: sessionFileName(m.header), bytes: await gzip(sessionText(m.header, await this.store.chunks(m.id))) };
+  }
+
+  /**
+   * Every game on this laptop (sessions where a game started), packed in one .tar of .erglab files.
+   * The podium button only saves the newest game; this gets a whole club night at once.
+   */
+  async allGamesFile(): Promise<{ name: string; bytes: Uint8Array; count: number } | null> {
+    await this.flush();
+    const all = (await this.store.list()).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+    const games = all.filter((m) => m.gameStarted || (m.id === this.meta?.id && this.meta.gameStarted));
+    if (!games.length) return null;
+    const files: { name: string; bytes: Uint8Array }[] = [];
+    for (const m of games) {
+      const header = this.meta?.id === m.id ? this.meta.header : m.header;
+      files.push({ name: sessionFileName(header), bytes: await gzip(sessionText(header, await this.store.chunks(m.id))) });
+    }
+    const day = new Date().toISOString().slice(0, 10);
+    return { name: `erglab-all-games-${day}.tar`, bytes: tarFiles(files), count: files.length };
   }
 
   /** "Delete all ErgLab data": every session on this laptop, then a fresh one if recording is on. */

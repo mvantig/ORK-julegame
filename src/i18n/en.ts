@@ -612,6 +612,7 @@ export const en = {
     setting: 'ErgLab recording',
     heartRate: 'Heart rate in ErgLab',
     save: 'Save ErgLab file',
+    saveAll: 'Save all games',
     deleteAll: 'Delete all ErgLab data',
     deleteAsk: 'Tap again to delete',
     summary: (n: number, waiting: number) => `${n} session${n === 1 ? '' : 's'} on this laptop${waiting ? ` · ${waiting} waiting to upload` : ''}`,
