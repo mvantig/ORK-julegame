@@ -152,6 +152,9 @@ export interface GameOptions {
 /** Events where stopping is part of the game: no "keep rowing" factor. */
 const PAUSE_EVENTS = new Set(['freeze', 'microMayhem']);
 
+/** Screens with a running timer: P pauses them, and a frozen laptop counts as a pause. */
+const PAUSABLE: string[] = ['warmup', 'intro', 'countdown', 'live', 'result', 'leaderboard', 'sleigh'];
+
 export class GameMachine {
   phase: Phase = 'title';
   phaseStartMs = 0;
@@ -210,6 +213,11 @@ export class GameMachine {
   titles: Record<number, string> = {};
   gameDate = '';
   /** Everyone's warm-up numbers, per person (key "slot:person", see personKey). */
+  /**
+   * A gap this long between clock ticks counts as a pause (see tick). Off unless the app (and ErgLab replay)
+   * switch it on, so tests can still jump the clock.
+   */
+  stallMs = Infinity;
   baselines: Record<string, Baseline> = {};
   private warmStrokes: Record<string, StrokeEvent[]> = {};
   private warmSwapped = false;
@@ -517,7 +525,7 @@ export class GameMachine {
   }
 
   private togglePause() {
-    if (!['warmup', 'intro', 'countdown', 'live', 'result', 'leaderboard', 'sleigh'].includes(this.phase)) return;
+    if (!PAUSABLE.includes(this.phase)) return;
     if (!this.paused) {
       this.paused = true;
       this.pausedAt = this.now;
@@ -996,8 +1004,16 @@ export class GameMachine {
 
   /** Called ~10 times a second with the current time. */
   tick(nowMs: number) {
+    const gap = nowMs - this.now;
     this.now = nowMs;
     if (this.paused) return;
+    // The laptop froze or the window was hidden (19 Dec 2026: 11 s with no ticks and no erg data, then a
+    // burst). The game did not see those seconds, so they count as a pause: the timer and the "kept rowing"
+    // check carry on where they stopped, and nobody loses points for data the app never got.
+    if (gap > this.stallMs && PAUSABLE.includes(this.phase)) {
+      this.phaseStartMs += gap;
+      if (this.phase === 'live') this.livePausedMs += gap;
+    }
     const el = this.phaseElapsedS;
     const tm = config.timing;
 

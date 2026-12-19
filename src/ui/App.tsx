@@ -1,7 +1,7 @@
 // The app shell: creates the game, runs the 10 Hz game loop, handles the coach's keyboard,
 // plays sounds/voice from the game's effects, and shows the screen for the current phase.
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { parseUrlFlags } from '../config';
+import { config, parseUrlFlags } from '../config';
 import { ErgManager } from '../erg/manager';
 import { SLOTS, type Slot } from '../erg/types';
 import { GameMachine } from '../game/machine';
@@ -52,6 +52,7 @@ export function App() {
     const g = new GameMachine({ fast: flags.fast, rng: lab.rng });
     load(g);
     g.voiceBusy = voiceBusy; // the intro card waits for the voice to finish reading it
+    g.stallMs = config.timing.stallMs; // a frozen or hidden window counts as a pause
     g.bests = loadBests();
     g.knownBaselines = loadBaselines();
     for (const s of flags.simSlots) g.setSlot(s as Slot, { mode: 'bot' });

@@ -1,6 +1,6 @@
 // Round type 3: Split Sniper.
-// Each player's target is their OWN warm-up split. Points for each stroke within ±1 s/500 m
-// (±2 s on Easy, ±0.5 s on Hard), plus a bonus for every 5 in a row ("sniper streak").
+// Each player's target is their OWN warm-up split. Points for each stroke within ±4% of it
+// (±6% on Easy, ±2% on Hard), plus a bonus for every 5 in a row ("sniper streak").
 // Scoring and the lane both use each stroke's split (the PM5's split when that stroke is reported), so the
 // bar, the colour and the points always agree (see Live.tsx).
 
@@ -19,12 +19,15 @@ export function createSplitSniper(opts: Partial<RoundOptions> = {}): RoundType {
   const on: Record<number, boolean[]> = {};
   const last: Record<number, StrokeEvent | undefined> = {};
   const target = (slot: Slot) => Math.round(ctx.baselines[slot].splitS500 * 10) / 10;
-  // The spm tolerance doubles as seconds: Easy ±2 s, Normal ±1 s, Hard ±0.5 s.
-  const tol = () => ctx.tolerance;
+  // The window is a share of your own split (slower splits swing more): Easy ±6%, Normal ±4%, Hard ±2%.
+  // The difficulty is read from the rate tolerance (Easy 2, Normal 1, Hard 0.5 spm).
+  const share = () => (ctx.tolerance >= 2 ? cfg.share.easy : ctx.tolerance <= 0.5 ? cfg.share.hard : cfg.share.normal);
+  const tol = (slot: Slot) => Math.round(target(slot) * share() * 10) / 10;
+  const closeBand = (slot: Slot) => tol(slot) * 0.75;
   const statusOf = (pace: number | undefined, slot: Slot): LaneStatus => {
     if (!pace) return 'idle';
     const d = Math.abs(pace - target(slot));
-    return d <= tol() + 1e-9 ? 'on' : d <= tol() + cfg.closeBandS ? 'close' : 'off';
+    return d <= tol(slot) + 1e-9 ? 'on' : d <= tol(slot) + closeBand(slot) ? 'close' : 'off';
   };
 
   return {
@@ -47,7 +50,7 @@ export function createSplitSniper(opts: Partial<RoundOptions> = {}): RoundType {
       last[e.slot] = e;
       // Give everyone a few seconds to settle onto their split before strokes count.
       if (e.t < ctx.startMs + cfg.settleS * 1000 * ctx.timeScale || !e.paceS500) return;
-      on[e.slot].push(Math.abs(e.paceS500 - target(e.slot)) <= tol() + 1e-9);
+      on[e.slot].push(Math.abs(e.paceS500 - target(e.slot)) <= tol(e.slot) + 1e-9);
     },
 
     onTick(now) {
@@ -76,7 +79,7 @@ export function createSplitSniper(opts: Partial<RoundOptions> = {}): RoundType {
         big: { kind: 'split', value: pace },
         badge: run >= 3 ? t.splitSniper.streak(run) : undefined,
         points: Math.round(sc.points * progress),
-        gauge: { kind: 'split', value: pace, target: target(slot), tolerance: tol(), closeBand: cfg.closeBandS, span: 6 },
+        gauge: { kind: 'split', value: pace, target: target(slot), tolerance: tol(slot), closeBand: closeBand(slot), span: Math.max(6, Math.ceil(tol(slot) * 2.5)) },
       };
     },
 
