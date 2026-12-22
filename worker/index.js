@@ -1,6 +1,6 @@
 // Erg Party password gate (Cloudflare Worker in front of the game's files).
 //
-// Off until a secret named SITE_PASSWORD is added to the erg-party Worker in the Cloudflare dashboard.
+// Off until a secret named SITE_PASSWORD is added to the orkjulegame Worker in the Cloudflare dashboard.
 // With it set, a visitor sees one small page asking for the password. The right password sets a cookie
 // that lasts a year, so each laptop types it once. Changing the password logs everyone out.
 //

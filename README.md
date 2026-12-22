@@ -111,7 +111,7 @@ You only need to do steps 1 and 2 once.
    - Then your browser opens the game with 4 bots. Use **Chrome or Edge**.
    - Keep the black window open while you play. Close it to stop the game.
 
-**No install at all:** open https://erg-party.mvantig.workers.dev in Chrome or Edge. After one visit with
+**No install at all:** open https://orkjulegame.mvantig.workers.dev in Chrome or Edge. After one visit with
 internet (wait a minute, the Pre-flight check then says "Works without internet") the game also opens and
 plays with no internet. Edge can install it as an app: menu (…) → Apps → Install this site as an app.
 

@@ -1,6 +1,6 @@
 # Hosting Erg Party on Cloudflare
 
-The live game runs as a Cloudflare Worker named `erg-party` (static files only), at `erg-party.<account>.workers.dev`.
+The live game runs as a Cloudflare Worker named `orkjulegame` (static files only), at `orkjulegame.<account>.workers.dev` (renamed from `erg-party` on 21 Dec 2026; the name must match `"name"` in `wrangler.jsonc`).
 Cloudflare's dashboard set it up through Workers Builds, which runs `npm run build` and then `npx wrangler deploy`.
 `wrangler.jsonc` holds the Worker settings so each deploy uses the same ones. The Pages notes below also still apply.
 
@@ -52,7 +52,7 @@ a cookie for a year, so each laptop types it once. Changing the password logs ev
 
 To turn it on, change it, or turn it off (Cloudflare dashboard):
 
-1. Workers & Pages, open `erg-party`, then Settings, then Variables and Secrets.
+1. Workers & Pages, open `orkjulegame`, then Settings, then Variables and Secrets.
 2. Add: Type **Secret**, Variable name `SITE_PASSWORD`, Value = the password. Deploy.
    (Not "Build variables" under Build: those are only for the build step.)
 3. To change it: edit the value. To turn the gate off: delete the secret.

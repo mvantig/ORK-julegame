@@ -3,9 +3,9 @@
 // Cloudflare's deploy step runs `npx wrangler deploy`, which reads this file.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "erg-party",
+  "name": "orkjulegame",
   "compatibility_date": "2026-12-08",
-  // Keep the free erg-party.<account>.workers.dev address switched on with every deploy.
+  // Keep the free orkjulegame.<account>.workers.dev address switched on with every deploy.
   "workers_dev": true,
   "main": "./worker/index.js",
   // Keep settings typed in the dashboard when a new version deploys.
@@ -15,6 +15,8 @@
   // the laptop; uploads just answer "off" and wait. To switch uploads on: create the bucket
   // "erg-party-erglab" in the Cloudflare dashboard (R2), then remove the two slashes in front of the next line.
   // "r2_buckets": [{ "binding": "ERGLAB", "bucket_name": "erg-party-erglab" }],
+  // Branches and pull requests get a Cloudflare Preview (`npx wrangler preview`), which needs this block.
+  "previews": {},
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
