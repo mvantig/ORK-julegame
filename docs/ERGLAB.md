@@ -67,7 +67,7 @@ games and check that the replay gives the same scores (`tests/erglab.test.ts`). 
 
 ## Uploads (hosted site)
 
-At the end of each session the game sends the file to `POST /__erglab/upload` on the erg-party Worker
+At the end of each session the game sends the file to `POST /__erglab/upload` on the orkjulegame Worker
 (`worker/index.js`), which stores it in the R2 bucket `erg-party-erglab` as `sessions/<day>/<id>.erglab`.
 Only laptops logged in with the site password can upload, so uploads need `SITE_PASSWORD` to be set. Without
 internet, or on a local copy (start-game.bat), files wait in the browser and go the next time the hosted game is
@@ -77,7 +77,7 @@ opened online.
 
 1. **R2 Object Storage**, then **Create bucket**. Name: `erg-party-erglab`. Location: Automatic. Create.
    (Cloudflare may ask you to switch R2 on and add a payment card first. The free tier covers 10 GB.)
-2. Make sure the `erg-party` Worker has its `SITE_PASSWORD` secret (see HOSTING.md, Password).
+2. Make sure the `orkjulegame` Worker has its `SITE_PASSWORD` secret (see HOSTING.md, Password).
 3. Then switch uploads on in `wrangler.jsonc`: remove the `//` in front of the `r2_buckets` line (binding
    `ERGLAB`). It ships switched off, because a deploy that names a missing bucket fails and leaves the old
    version running. Until then the game records on the laptop and uploads answer "off".
